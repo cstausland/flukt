@@ -1,0 +1,41 @@
+// A made-up 150 kg satellite for low orbits, as a vehicle file: its mass and inertia, its drag
+// and the push of sunlight on it. ../../satellite_orbit.jsonc flies it. All data is made up.
+{
+  "$schema": "../../../schema/flukt-vehicle.schema.json",
+  "format_version": 1,
+  "kind": "vehicle",
+
+  "name": "Example satellite",
+  "version": "1.0.0",
+  "description": "A made-up 150 kg satellite with a long axis, for low orbits",
+  "authors": ["Flukt examples"],
+  "license": "MIT",
+  "sources": ["Made up"],
+  "fidelity": "Rigid body; drag and radiation pressure on one constant area (a cannonball), without their moments",
+  "keywords": ["satellite", "low Earth orbit", "6-DOF"],
+
+  "parameters": {
+    "drag_coefficient": { "value": 2.2, "unit": "1", "range": [1.8, 3.0],
+                          "description": "Drag coefficient on the reference area",
+                          "uncertainty": { "normal": { "sd": 0.1 } } },
+    "reflectivity": { "value": 1.3, "unit": "1", "range": [1.0, 2.0],
+                      "description": "Radiation pressure coefficient: 1 absorbs all sunlight, 2 reflects all of it straight back",
+                      "uncertainty": { "normal": { "sd": 0.05 } } }
+  },
+  "outputs": {
+    "sunlight.illumination": "Fraction of the Sun's disc seen from the satellite: 0 in the Earth's shadow, 1 in full sunlight"
+  },
+
+  "setup": {
+    "motion": "6dof",
+    // The smallest moment of inertia about body z, the largest about body y: pointing z at the
+    // Earth and y across the orbit is then stable under the gravity-gradient torque.
+    "vehicle": { "mass": 150, "reference_area": 1.2, "inertia": [40, 50, 15] },
+
+    "models": {
+      // Drag needs an atmosphere; a scenario without one switches it off.
+      "drag": { "type": "drag_only", "cd": "drag_coefficient" },
+      "sunlight": { "type": "radiation_pressure", "area": 1.2, "cr": "reflectivity", "shadow": "conical" }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+// NASA's F-16 (vehicles/f16) lands: from 300 ft on a 3-degree glide path at 150 knots, it
+// flares, touches down on its main wheels, lowers its nose and brakes to a stop. NASA's model
+// is an aircraft in flight; its landing gear here is made up: invented positions, struts and
+// tyres in the size of an F-16's, and a skid at the tail.
+//
+// NASA's simple control system stabilises around its design point at cruise (288 knots), so
+// it is off here. A "pilot" of PID controllers moves NASA's pilot inputs instead: the stick
+// holds the flight path, the lateral stick the wings level, the pedals the heading (and steer
+// the nose wheel on the ground). The trim finds the stick, the throttle and the pitch for the
+// glide path at 150 knots. There is no model of flaps, speed brakes or ground effect.
+//
+// Run it with:  flukt run examples/f16_landing.jsonc
+{
+  "format_version": 1,
+  "description": "NASA F-16 approach, flare, touchdown and braked rollout",
+
+  "vehicle": { "file": "vehicles/f16/vehicle.jsonc" },
+
+  "run": { "central_body": "earth", "integration_frame": "earth_fixed", "terrain": 5 },
+
+  "setup": {
+    "variables": {
+      "pitch0": { "initial": 0.2 },
+      "brakes": { "initial": 0.0 },
+      // The flight path the stick holds: 3 degrees down, then the flare.
+      "path_target": "-0.0524",
+      // The pitch at touchdown, from which the nose is lowered.
+      "touchdown_pitch": { "initial": 0.0 }
+    },
+
+    "initial_state": {
+      // 300 ft above the runway, heading north, on the glide path at 150 knots.
+      "position": { "geodetic": { "latitude": { "value": 36.0, "unit": "deg" },
+                                  "longitude": { "value": -75.7, "unit": "deg" },
+                                  "altitude": 96.44 } },
+      "velocity": { "ned": { "value": [149.794, 0, 7.851], "unit": "kt" } },
+      "attitude": { "euler": { "yaw": 0, "pitch": "pitch0", "roll": 0 } },
+      "angular_velocity": { "ned": [0, 0, 0] }
+    },
+
+    "trim": {
+      "adjust": ["f16_control.longStkTrim", "f16_control.throttleTrim", "pitch0"],
+      "zero": ["aero.airspeed_rate", "aero.alpha_rate", "motion.angular_acceleration.y"]
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      // Landing gear, from the aerodynamic reference point (near the centre of mass).
+      "nose_gear": { "type": "landing_gear", "position": [4.0, 0, 1.75], "stiffness": 200000,
+                     "damping": 20000, "steering": "0.3 * f16_control.pedal" },
+      "left_gear": { "type": "landing_gear", "position": [-0.6, -1.18, 1.75], "stiffness": 280000,
+                     "damping": 40000, "brake": "brakes" },
+      "right_gear": { "type": "landing_gear", "position": [-0.6, 1.18, 1.75], "stiffness": 280000,
+                      "damping": 40000, "brake": "brakes" },
+      "tail_skid": { "type": "landing_gear", "kind": "skid", "position": [-6.0, 0, 0.3],
+                     "stiffness": 300000, "damping": 20000, "friction": 0.4 }
+    },
+
+    // The pilot. Positive stick pulls the nose up, positive lateral stick rolls right,
+    // positive pedal yaws right.
+    "controllers": {
+      "path": { "type": "pid", "rate": 50, "measurement": "geo.flight_path_angle",
+                "setpoint": "path_target", "kp": 3.0, "ki": 1.0, "kd": 0.0,
+                "min": -0.6, "max": 0.6, "output": "f16_control.longStk" },
+      "wings": { "type": "pid", "rate": 50, "measurement": "body.roll", "setpoint": 0,
+                 "kp": 2.0, "kd": 0.5, "min": -0.5, "max": 0.5, "output": "f16_control.latStk" },
+      "heading": { "type": "pid", "rate": 50, "measurement": "body.yaw", "setpoint": 0,
+                   "kp": 2.0, "ki": 0.2, "kd": 0.5, "min": -0.5, "max": 0.5, "output": "f16_control.pedal" }
+    },
+
+    "integrator": { "rtol": 1e-8, "atol": 1e-8 },
+
+    "record": {
+      "landing": {
+        "variables": ["time", "geo.height_above_terrain", "launch.slant_range", "aero.airspeed",
+                      "aero.alpha", "body.pitch", "geo.flight_path_angle", "f16_control.longStk",
+                      "f16_control.PWR", "nose_gear.normal_force", "left_gear.normal_force",
+                      "tail_skid.normal_force"],
+        "every": 0.25,
+        "units": { "aero.airspeed": "kt", "aero.alpha": "deg", "body.pitch": "deg",
+                   "geo.flight_path_angle": "deg" },
+        "file": "f16_landing.json"
+      }
+    }
+  },
+
+  "phases": [
+    { "name": "approach", "until": "geo.height_above_terrain <= 10" },
+    // Round out to a sink of about 2 m/s, at the approach's power.
+    { "name": "flare",
+      "variables": { "path_target": "clamp(-0.0524 + 0.003 * (10 - geo.height_above_terrain), -0.0524, -0.03)" },
+      "until": "left_gear.normal_force + right_gear.normal_force > 0" },
+    // On the ground: throttle to idle, the nose lowered at 3 degrees a second, then the brakes.
+    { "name": "rollout",
+      "at_start": { "f16_control.throttleTrim": 0, "touchdown_pitch": "body.pitch" },
+      "controllers": {
+        "path": { "active": false },
+        "derotation": { "type": "pid", "rate": 50, "measurement": "body.pitch",
+                        "setpoint": "max(touchdown_pitch - 0.052 * phase.time, -0.1)",
+                        "kp": 3.0, "ki": 1.0, "min": -0.6, "max": 0.6,
+                        "output": "f16_control.longStk" } },
+      "events": { "brake": { "when": "nose_gear.normal_force > 0", "set": { "brakes": 0.5 } } },
+      "until": { "when": "geo.speed < 0.5", "next": "end" } }
+  ]
+}

@@ -1,0 +1,3580 @@
+{
+  "$defs": {
+    "assignments": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/number_or_expression"
+              },
+              {
+                "$ref": "#/$defs/quantity"
+              }
+            ]
+          },
+          {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/number_or_expression"
+                },
+                {
+                  "$ref": "#/$defs/quantity"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        ]
+      },
+      "description": "Stored variables and their new values: numbers, expressions or values with units, or lists of them for vectors",
+      "type": "object"
+    },
+    "callback": {
+      "additionalProperties": false,
+      "properties": {
+        "callback": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": [
+            "string",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "callback"
+      ],
+      "type": "object"
+    },
+    "condition": {
+      "description": "A condition such as \"geo.altitude < 0\"",
+      "type": "string"
+    },
+    "controller": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "accel_bias": {
+              "description": "Fixed bias of the accelerometers"
+            },
+            "accel_bias_sd": {
+              "description": "Standard deviation of the bias drawn when the unit is switched on (per run)"
+            },
+            "accel_bias_walk": {
+              "description": "Random walk of the bias, per root second (rate or acceleration random walk)"
+            },
+            "accel_noise_density": {
+              "description": "White noise density; each sample averages it over the sample interval"
+            },
+            "accel_range": {
+              "description": "Largest value measured (optional)"
+            },
+            "accel_resolution": {
+              "description": "Quantization step (0 for none)"
+            },
+            "accel_scale_factor": {
+              "description": "Scale factor error, as a fraction"
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "bias": {
+              "description": "Fixed bias of the pressure"
+            },
+            "bias_sd": {
+              "description": "Standard deviation of the bias drawn when the unit is switched on (per run)"
+            },
+            "boresight": {
+              "description": "The direction the sensor looks, body frame"
+            },
+            "callback": {
+              "type": "string"
+            },
+            "correlation_time": {
+              "description": "Correlation time of that error (0 makes it white)"
+            },
+            "feedforward": {
+              "description": "Added to the output"
+            },
+            "field_bias": {
+              "description": "Fixed bias of the magnetometer"
+            },
+            "field_bias_sd": {
+              "description": "Standard deviation of the bias drawn when the unit is switched on (per run)"
+            },
+            "field_bias_walk": {
+              "description": "Random walk of the bias, per root second (rate or acceleration random walk)"
+            },
+            "field_noise_density": {
+              "description": "White noise density; each sample averages it over the sample interval"
+            },
+            "field_of_view": {
+              "description": "Half-angle of its cone of view (60 degrees)"
+            },
+            "field_range": {
+              "description": "Largest value measured (optional)"
+            },
+            "field_resolution": {
+              "description": "Quantization step (0 for none)"
+            },
+            "field_scale_factor": {
+              "description": "Scale factor error, as a fraction"
+            },
+            "gyro_bias": {
+              "description": "Fixed bias of the gyros"
+            },
+            "gyro_bias_sd": {
+              "description": "Standard deviation of the bias drawn when the unit is switched on (per run)"
+            },
+            "gyro_bias_walk": {
+              "description": "Random walk of the bias, per root second (rate or acceleration random walk)"
+            },
+            "gyro_noise_density": {
+              "description": "White noise density; each sample averages it over the sample interval"
+            },
+            "gyro_range": {
+              "description": "Largest value measured (optional)"
+            },
+            "gyro_resolution": {
+              "description": "Quantization step (0 for none)"
+            },
+            "gyro_scale_factor": {
+              "description": "Scale factor error, as a fraction"
+            },
+            "kd": {
+              "description": "Derivative gain"
+            },
+            "ki": {
+              "description": "Integral gain"
+            },
+            "kp": {
+              "description": "Proportional gain"
+            },
+            "lua": {
+              "type": [
+                "string",
+                "object"
+              ]
+            },
+            "max": {
+              "description": "Highest output (optional)"
+            },
+            "measurement": {
+              "description": "The value to control"
+            },
+            "min": {
+              "description": "Lowest output (optional)"
+            },
+            "min_illumination": {
+              "description": "The fraction of the Sun's disk it needs to see the Sun"
+            },
+            "misalignment": {
+              "description": "Small rotation of the sensor axes from the body axes"
+            },
+            "noise": {
+              "description": "Standard deviation of the error about each axis, per sample"
+            },
+            "output": {
+              "description": "the stored variable that receives the output"
+            },
+            "period": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/quantity"
+                }
+              ]
+            },
+            "position": {
+              "description": "Where the unit is, body frame from the reference point; default the centre of mass"
+            },
+            "position_error_sd": {
+              "description": "Standard deviation of the correlated position error: north, east, down"
+            },
+            "position_noise": {
+              "description": "Standard deviation of the white noise of the position: north, east, down"
+            },
+            "rate": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/quantity"
+                }
+              ]
+            },
+            "resolution": {
+              "description": "Quantization step of the altitude"
+            },
+            "setpoint": {
+              "description": "The value it should have"
+            },
+            "setting": {
+              "description": "Altimeter setting: the pressure that reads zero altitude (QNH or QFE)"
+            },
+            "soft_iron": {
+              "description": "How the vehicle's soft iron distorts the field: the matrix that maps the true field to the field at the sensor (identity when there is none)"
+            },
+            "sunlight": {
+              "description": "The name of the \"sunlight\" model that gives the Sun's direction"
+            },
+            "type": {
+              "enum": [
+                "barometric_altimeter",
+                "gnss",
+                "imu",
+                "magnetometer",
+                "pid",
+                "star_tracker",
+                "sun_sensor"
+              ],
+              "type": "string"
+            },
+            "velocity_noise": {
+              "description": "Standard deviation of the white noise of the velocity: north, east, down"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "definition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar_definition"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/scalar_definition"
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "event": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "lua": {
+          "type": [
+            "string",
+            "object"
+          ]
+        },
+        "set": {
+          "$ref": "#/$defs/assignments"
+        },
+        "when": {
+          "$ref": "#/$defs/condition"
+        }
+      },
+      "type": "object"
+    },
+    "expression": {
+      "description": "An expression of variables, such as \"2 * aero.mach\"",
+      "type": "string"
+    },
+    "extensions": {
+      "additionalProperties": {
+        "type": "object"
+      },
+      "description": "Data for other tools, which Flukt does not read: objects named \"owner.name\"",
+      "propertyNames": {
+        "pattern": "^[^.]+\\..+$"
+      },
+      "type": "object"
+    },
+    "integrator": {
+      "additionalProperties": false,
+      "properties": {
+        "atol": {
+          "type": "number"
+        },
+        "initial_step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            }
+          ]
+        },
+        "max_step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            }
+          ]
+        },
+        "method": {
+          "enum": [
+            "euler",
+            "midpoint",
+            "rk4",
+            "bs32",
+            "dopri5",
+            "dop853"
+          ]
+        },
+        "rtol": {
+          "type": "number"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            }
+          ]
+        },
+        "tolerances": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "atol": {
+                "type": "number"
+              },
+              "rtol": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "lua_function": {
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "type": [
+            "string",
+            "array"
+          ]
+        },
+        "lua": {
+          "type": [
+            "string",
+            "object"
+          ]
+        }
+      },
+      "required": [
+        "lua"
+      ],
+      "type": "object"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/model_actuator"
+        },
+        {
+          "$ref": "#/$defs/model_added_mass"
+        },
+        {
+          "$ref": "#/$defs/model_axisymmetric"
+        },
+        {
+          "$ref": "#/$defs/model_buoyancy"
+        },
+        {
+          "$ref": "#/$defs/model_coefficients"
+        },
+        {
+          "$ref": "#/$defs/model_constant"
+        },
+        {
+          "$ref": "#/$defs/model_custom"
+        },
+        {
+          "$ref": "#/$defs/model_dipole"
+        },
+        {
+          "$ref": "#/$defs/model_discrete_gust"
+        },
+        {
+          "$ref": "#/$defs/model_drag_only"
+        },
+        {
+          "$ref": "#/$defs/model_exponential"
+        },
+        {
+          "$ref": "#/$defs/model_force"
+        },
+        {
+          "$ref": "#/$defs/model_gravity_gradient"
+        },
+        {
+          "$ref": "#/$defs/model_harmonics"
+        },
+        {
+          "$ref": "#/$defs/model_horizontal"
+        },
+        {
+          "$ref": "#/$defs/model_igrf"
+        },
+        {
+          "$ref": "#/$defs/model_j2"
+        },
+        {
+          "$ref": "#/$defs/model_landing_gear"
+        },
+        {
+          "$ref": "#/$defs/model_magnetic_dipole"
+        },
+        {
+          "$ref": "#/$defs/model_mars"
+        },
+        {
+          "$ref": "#/$defs/model_moment"
+        },
+        {
+          "$ref": "#/$defs/model_ned"
+        },
+        {
+          "$ref": "#/$defs/model_nrlmsise00"
+        },
+        {
+          "$ref": "#/$defs/model_ocean_tides"
+        },
+        {
+          "$ref": "#/$defs/model_parachute"
+        },
+        {
+          "$ref": "#/$defs/model_plates"
+        },
+        {
+          "$ref": "#/$defs/model_point_mass"
+        },
+        {
+          "$ref": "#/$defs/model_propeller"
+        },
+        {
+          "$ref": "#/$defs/model_radiation_pressure"
+        },
+        {
+          "$ref": "#/$defs/model_reaction_wheel"
+        },
+        {
+          "$ref": "#/$defs/model_sgp4"
+        },
+        {
+          "$ref": "#/$defs/model_solid_tides"
+        },
+        {
+          "$ref": "#/$defs/model_stagnation_heating"
+        },
+        {
+          "$ref": "#/$defs/model_sunlight"
+        },
+        {
+          "$ref": "#/$defs/model_third_body"
+        },
+        {
+          "$ref": "#/$defs/model_thrust"
+        },
+        {
+          "$ref": "#/$defs/model_turbulence"
+        },
+        {
+          "$ref": "#/$defs/model_us1976"
+        },
+        {
+          "$ref": "#/$defs/model_wmm"
+        }
+      ],
+      "description": "A model: \"type\" and the type's parameters and options"
+    },
+    "model_actuator": {
+      "additionalProperties": false,
+      "description": "An actuator whose position follows a command, through a first-order lag or a second-order system, with optional limits on its rate and position.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "command": {
+          "$ref": "#/$defs/definition",
+          "description": "The commanded position"
+        },
+        "damping": {
+          "$ref": "#/$defs/definition",
+          "description": "Damping ratio (order 2)"
+        },
+        "initial": {
+          "description": "The position at the start"
+        },
+        "max": {
+          "$ref": "#/$defs/definition",
+          "description": "Highest position (optional)"
+        },
+        "min": {
+          "$ref": "#/$defs/definition",
+          "description": "Lowest position (optional)"
+        },
+        "natural_frequency": {
+          "$ref": "#/$defs/definition",
+          "description": "Natural frequency (order 2) [rad/s]"
+        },
+        "order": {
+          "description": "1 for a first-order lag, 2 for a second-order system"
+        },
+        "rate_limit": {
+          "$ref": "#/$defs/definition",
+          "description": "Largest rate of the position (optional) [1/s]"
+        },
+        "time_constant": {
+          "$ref": "#/$defs/definition",
+          "description": "Time constant of the lag (order 1) [s]"
+        },
+        "type": {
+          "const": "actuator"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_added_mass": {
+      "additionalProperties": false,
+      "description": "The added mass of the fluid the body sets moving (Kirchhoff's equations): for airships, balloons and parachutes, whose added mass is a large part of their own.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "coupling": {
+          "$ref": "#/$defs/definition",
+          "description": "Coupling of the fluid's momentum and the body's rotation (the upper right block of the 6 x 6 added mass matrix); zero when not set [kg m]"
+        },
+        "inertia": {
+          "$ref": "#/$defs/definition",
+          "description": "Added moment of inertia for rotation about the body axes, about the reference point; zero when not set [kg m^2]"
+        },
+        "mass": {
+          "$ref": "#/$defs/definition",
+          "description": "Added mass for motion along the body axes: three numbers (a diagonal matrix) or all nine, row by row. For a sphere, half the mass of the fluid it displaces [kg]"
+        },
+        "reference_point": {
+          "$ref": "#/$defs/definition",
+          "description": "Point about which the added mass is given, usually the centre of the displaced volume, body frame, from the vehicle's reference point; the centre of mass when not set [m]"
+        },
+        "type": {
+          "const": "added_mass"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_axisymmetric": {
+      "additionalProperties": false,
+      "description": "Aerodynamics of an axisymmetric body in the plane of the total angle of attack: axial force, normal force, pitching moment, pitch and roll damping, roll moment, and the Magnus force and moment of its spin.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "ca": {
+          "$ref": "#/$defs/definition",
+          "description": "Axial force coefficient (positive backwards)"
+        },
+        "cl": {
+          "$ref": "#/$defs/definition",
+          "description": "Roll moment coefficient, for example from fin cant"
+        },
+        "clp": {
+          "$ref": "#/$defs/definition",
+          "description": "Roll damping coefficient, per p L / (2 V)"
+        },
+        "cm": {
+          "$ref": "#/$defs/definition",
+          "description": "Pitching moment coefficient about the reference point, in the plane of the total angle of attack; positive raises the nose further"
+        },
+        "cmq": {
+          "$ref": "#/$defs/definition",
+          "description": "Pitch and yaw damping coefficient, per q L / (2 V)"
+        },
+        "cn": {
+          "$ref": "#/$defs/definition",
+          "description": "Normal force coefficient, positive against the crossflow; usually a table of aero.mach and aero.alpha_total"
+        },
+        "cnp": {
+          "$ref": "#/$defs/definition",
+          "description": "Magnus moment coefficient about the reference point, per p L / (2 V): about -c, the way a positive Magnus force ahead of the reference point would turn the body"
+        },
+        "cyp": {
+          "$ref": "#/$defs/definition",
+          "description": "Magnus force coefficient, per p L / (2 V) with p the spin: along x x c, where c is the direction of the crossflow (usually proportional to the angle of attack: C_Npa sin(alpha_total))"
+        },
+        "reference_area": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference area [m^2]"
+        },
+        "reference_length": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference length (usually the diameter) [m]"
+        },
+        "reference_point": {
+          "$ref": "#/$defs/definition",
+          "description": "Point where the forces act and about which cm is given, body frame, from the vehicle's reference point. With cm = 0 this is the centre of pressure. [m]"
+        },
+        "type": {
+          "const": "axisymmetric"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_buoyancy": {
+      "additionalProperties": false,
+      "description": "The buoyancy of the air or water the vehicle displaces: the weight of the displaced fluid, upwards, at the centre of buoyancy.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "center": {
+          "$ref": "#/$defs/definition",
+          "description": "The centre of buoyancy (the centroid of the displaced volume), body frame, from the vehicle's reference point; the centre of mass when not set, with no moment [m]"
+        },
+        "density": {
+          "$ref": "#/$defs/definition",
+          "description": "The density of the fluid displaced [kg/m^3]"
+        },
+        "type": {
+          "const": "buoyancy"
+        },
+        "volume": {
+          "$ref": "#/$defs/definition",
+          "description": "The volume displaced: the envelope of a balloon or an airship with its gas, or a body's own volume [m^3]"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_change": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/model"
+        },
+        {
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "type"
+            ]
+          },
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "added_mass_coefficient": {},
+            "air_temperature": {},
+            "amplitude": {},
+            "angle": {},
+            "anomalous_oxygen": {},
+            "ap": {},
+            "area": {},
+            "axis": {},
+            "body": {},
+            "brake": {},
+            "ca": {},
+            "cd": {},
+            "center": {},
+            "cl": {},
+            "clp": {},
+            "cm": {},
+            "cmq": {},
+            "cn": {},
+            "cnp": {},
+            "coefficient": {},
+            "coefficients": {},
+            "command": {},
+            "components": {},
+            "cornering": {},
+            "coulomb_friction": {},
+            "coupling": {},
+            "cr": {},
+            "cyp": {},
+            "damping": {},
+            "damping_rebound": {},
+            "degree": {},
+            "density": {},
+            "dipole": {},
+            "direction": {},
+            "drag_area": {},
+            "earth_radiation": {},
+            "earth_resolution": {},
+            "exit_area": {},
+            "f107": {},
+            "f107a": {},
+            "fill_time": {},
+            "force_axes": {},
+            "force_coefficients": {},
+            "frame": {},
+            "friction": {},
+            "from_direction": {},
+            "g": {},
+            "gamma": {},
+            "gas_constant": {},
+            "geomagnetic": {},
+            "inertia": {},
+            "inflation_exponent": {},
+            "initial": {},
+            "initial_speed": {},
+            "intensity": {},
+            "interval": {},
+            "j2": {},
+            "kind": {},
+            "length": {},
+            "lines_per_decade": {},
+            "local_time": {},
+            "longest_wavelength": {},
+            "mass": {},
+            "max": {},
+            "max_speed": {},
+            "max_torque": {},
+            "mean_pole": {},
+            "min": {},
+            "minimum_temperature": {},
+            "moment_axes": {},
+            "moment_coefficients": {},
+            "mu": {},
+            "natural_frequency": {},
+            "nose_radius": {},
+            "order": {},
+            "pivot": {},
+            "plates": {},
+            "pole_tide": {},
+            "position": {},
+            "power_coefficient": {},
+            "presliding": {},
+            "pressure": {},
+            "probability_of_exceedance": {},
+            "propellant_flow": {},
+            "radius": {},
+            "rate_limit": {},
+            "reefing": {},
+            "reference_area": {},
+            "reference_chord": {},
+            "reference_force": {},
+            "reference_length": {},
+            "reference_point": {},
+            "reference_pressure": {},
+            "reference_span": {},
+            "relaxation_length": {},
+            "rolling_friction": {},
+            "rotor": {},
+            "scale_height": {},
+            "scale_length": {},
+            "sea_level_pressure": {},
+            "secondary_waves": {},
+            "severity": {},
+            "shadow": {},
+            "shape": {},
+            "shortest_wavelength": {},
+            "sigma": {},
+            "solar_flux": {},
+            "space_weather": {},
+            "span": {},
+            "specific_impulse": {},
+            "spectrum": {},
+            "speed": {},
+            "start": {},
+            "steering": {},
+            "stiffness": {},
+            "stream": {},
+            "sunlight": {},
+            "surface_density": {},
+            "surface_pressure": {},
+            "temperature": {},
+            "temperature_offset": {},
+            "thrust_coefficient": {},
+            "tide_system": {},
+            "time_constant": {},
+            "tle": {},
+            "torque": {},
+            "type": {
+              "type": "string"
+            },
+            "viscous_friction": {},
+            "volume": {},
+            "wind_from": {},
+            "wind_speed_20ft": {}
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A model: \"type\" and its settings; or, for a model defined elsewhere (an included file, setup), some of its settings, or null to remove it"
+    },
+    "model_coefficients": {
+      "additionalProperties": false,
+      "description": "Aerodynamic force and moment from coefficients, for any shape: force coefficients along the body axes or as drag, side force and lift, and rolling, pitching and yawing moment coefficients about a reference point.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "force_axes": {
+          "description": "Axes of the force coefficients",
+          "enum": [
+            "body",
+            "stability",
+            "wind"
+          ]
+        },
+        "force_coefficients": {
+          "$ref": "#/$defs/definition",
+          "description": "With \"force_axes\": \"body\", along the body x, y and z axes; with \"stability\" or \"wind\", drag (positive backwards), side force (positive to the right) and lift (positive up)"
+        },
+        "moment_axes": {
+          "description": "Axes of the moment coefficients",
+          "enum": [
+            "body",
+            "stability"
+          ]
+        },
+        "moment_coefficients": {
+          "$ref": "#/$defs/definition",
+          "description": "Rolling (on the span), pitching (on the chord) and yawing (on the span) moment coefficients about the reference point, positive right wing down, nose up and nose right"
+        },
+        "reference_area": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference area [m^2]"
+        },
+        "reference_chord": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference length of the pitching moment, usually the mean aerodynamic chord [m]"
+        },
+        "reference_point": {
+          "$ref": "#/$defs/definition",
+          "description": "Moment reference point, body frame, from the vehicle's reference point [m]"
+        },
+        "reference_span": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference length of the rolling and yawing moments, usually the wing span [m]"
+        },
+        "type": {
+          "const": "coefficients"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_constant": {
+      "additionalProperties": false,
+      "description": "Constant gravity along the local vertical.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "g": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational acceleration [m/s^2]"
+        },
+        "type": {
+          "const": "constant"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_custom": {
+      "additionalProperties": false,
+      "description": "Density, pressure and temperature given by the user, for example as tables of geo.altitude. The speed of sound follows from the temperature.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "density": {
+          "$ref": "#/$defs/definition",
+          "description": "Air density [kg/m^3]"
+        },
+        "gamma": {
+          "$ref": "#/$defs/definition",
+          "description": "Ratio of specific heats"
+        },
+        "gas_constant": {
+          "$ref": "#/$defs/definition",
+          "description": "Specific gas constant [J/kg K]"
+        },
+        "pressure": {
+          "$ref": "#/$defs/definition",
+          "description": "Static pressure [Pa]"
+        },
+        "temperature": {
+          "$ref": "#/$defs/definition",
+          "description": "Temperature [K]"
+        },
+        "type": {
+          "const": "custom"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_dipole": {
+      "additionalProperties": false,
+      "description": "The field of a magnetic dipole at the centre of the central body, fixed in it.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "dipole": {
+          "$ref": "#/$defs/definition",
+          "description": "The dipole moment, in the central body's fixed frame: for the Earth about 7.7e22 A m^2, pointing to the south of the geographic axis [A m^2]"
+        },
+        "type": {
+          "const": "dipole"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_discrete_gust": {
+      "additionalProperties": false,
+      "description": "A discrete gust of one-minus-cosine shape: the air's velocity rises as (1 - cos(pi x / length)) / 2 of the amplitude over the distance x flown into it, and then holds (MIL-F-8785C) or falls back over the same length.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "amplitude": {
+          "$ref": "#/$defs/definition",
+          "description": "The gust's full velocity, in the frame of \"frame\" [m/s]"
+        },
+        "frame": {
+          "description": "The amplitude's frame: north-east-down, or the flight path's axes (x along it, y to its right, z completing them)",
+          "enum": [
+            "ned",
+            "path"
+          ]
+        },
+        "length": {
+          "$ref": "#/$defs/definition",
+          "description": "Distance over which the gust rises to its full velocity [m]"
+        },
+        "shape": {
+          "description": "pulse: rises and falls back over twice the length; ramp: rises and holds",
+          "enum": [
+            "pulse",
+            "ramp"
+          ]
+        },
+        "start": {
+          "$ref": "#/$defs/definition",
+          "description": "Time at which the vehicle enters the gust [s]"
+        },
+        "type": {
+          "const": "discrete_gust"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_drag_only": {
+      "additionalProperties": false,
+      "description": "Drag opposite the air-relative velocity: dynamic pressure * reference area * cd.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "cd": {
+          "$ref": "#/$defs/definition",
+          "description": "Drag coefficient"
+        },
+        "reference_area": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference area [m^2]"
+        },
+        "type": {
+          "const": "drag_only"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_exponential": {
+      "additionalProperties": false,
+      "description": "Density falling exponentially with altitude, at a constant temperature.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "air_temperature": {
+          "$ref": "#/$defs/definition",
+          "description": "Temperature, for pressure and speed of sound [K]"
+        },
+        "scale_height": {
+          "$ref": "#/$defs/definition",
+          "description": "Altitude over which density falls by a factor e [m]"
+        },
+        "surface_density": {
+          "$ref": "#/$defs/definition",
+          "description": "Density at altitude zero [kg/m^3]"
+        },
+        "type": {
+          "const": "exponential"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_force": {
+      "additionalProperties": false,
+      "description": "A force given entirely by its components, in a chosen frame.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "components": {
+          "$ref": "#/$defs/definition",
+          "description": "Force components in the chosen frame [N]"
+        },
+        "frame": {
+          "description": "Frame of the components: the integration frame, local north-east-down at the vehicle, or the body frame",
+          "enum": [
+            "integration",
+            "ned",
+            "body"
+          ]
+        },
+        "type": {
+          "const": "force"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_gravity_gradient": {
+      "additionalProperties": false,
+      "description": "The gravity-gradient torque of a point-mass central body on the vehicle's mass distribution.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "mu": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational parameter of the central body [m^3/s^2]"
+        },
+        "type": {
+          "const": "gravity_gradient"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_harmonics": {
+      "additionalProperties": false,
+      "description": "Gravity from a spherical-harmonic field, such as EGM2008, read from an ICGEM file or given as a list of coefficients.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "coefficients": {
+          "description": "An ICGEM file (.gfc), or a list of [n, m, C, S], fully normalized"
+        },
+        "degree": {
+          "description": "Highest degree used (default: all)"
+        },
+        "mu": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational parameter (default: the field file's, else the central body's) [m^3/s^2]"
+        },
+        "order": {
+          "description": "Highest order used (default: the degree)"
+        },
+        "radius": {
+          "description": "Reference radius of the coefficients, m (default: the file's, else the central body's equatorial radius)"
+        },
+        "type": {
+          "const": "harmonics"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_horizontal": {
+      "additionalProperties": false,
+      "description": "Horizontal wind given by its speed and the direction it blows from, clockwise from north, as in weather reports.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "from_direction": {
+          "$ref": "#/$defs/definition",
+          "description": "Direction the wind blows from, clockwise from north [rad]"
+        },
+        "speed": {
+          "$ref": "#/$defs/definition",
+          "description": "Wind speed [m/s]"
+        },
+        "type": {
+          "const": "horizontal"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_igrf": {
+      "additionalProperties": false,
+      "description": "The Earth's main magnetic field from IGRF-14, the International Geomagnetic Reference Field of IAGA: spherical harmonics to degree 13, 1900 to 2030.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "igrf"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_j2": {
+      "additionalProperties": false,
+      "description": "Gravity with the J2 term of the central body's flattening.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "j2": {
+          "$ref": "#/$defs/definition",
+          "description": "Second zonal harmonic (no default for bodies other than the Earth)"
+        },
+        "mu": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational parameter [m^3/s^2]"
+        },
+        "radius": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference radius of J2 [m]"
+        },
+        "type": {
+          "const": "j2"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_landing_gear": {
+      "additionalProperties": false,
+      "description": "A point that touches the ground (run.terrain): a wheel on a sprung and damped strut, with rolling friction, brakes, steering and a tyre's cornering, or a skid that slides with friction. Friction holds the point still below its limit.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "brake": {
+          "$ref": "#/$defs/definition",
+          "description": "A wheel's brake, from 0 (off) to 1 (full: the friction coefficient)"
+        },
+        "cornering": {
+          "$ref": "#/$defs/definition",
+          "description": "A tyre's cornering stiffness per newton of load: side force per radian of slip angle, divided by the load [1/rad]"
+        },
+        "damping": {
+          "$ref": "#/$defs/definition",
+          "description": "Damping of the strut while it compresses [N s/m]"
+        },
+        "damping_rebound": {
+          "$ref": "#/$defs/definition",
+          "description": "Damping while the strut extends; the same as \"damping\" when not set [N s/m]"
+        },
+        "friction": {
+          "$ref": "#/$defs/definition",
+          "description": "Friction coefficient of sliding: a skid's in every direction, a tyre's across its heading and with the brakes full on (0.8 on dry concrete, 0.3 to 0.5 wet, 0.1 on ice)"
+        },
+        "kind": {
+          "description": "A wheel that rolls along its heading, or a skid that slides in every direction",
+          "enum": [
+            "wheel",
+            "skid"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/definition",
+          "description": "The point that touches the ground with the strut fully extended (the bottom of the tyre), body frame, from the vehicle's reference point [m]"
+        },
+        "presliding": {
+          "$ref": "#/$defs/definition",
+          "description": "How far the contact gives before friction is fully developed: the bristles' length (along a wheel's heading, and in every direction for a skid) [m]"
+        },
+        "relaxation_length": {
+          "$ref": "#/$defs/definition",
+          "description": "How far a tyre rolls before its side force builds up (about its radius) [m]"
+        },
+        "rolling_friction": {
+          "$ref": "#/$defs/definition",
+          "description": "A wheel's rolling friction coefficient"
+        },
+        "steering": {
+          "$ref": "#/$defs/definition",
+          "description": "A wheel's heading from the body x axis, about the body z axis (positive to the right) [rad]"
+        },
+        "stiffness": {
+          "$ref": "#/$defs/definition",
+          "description": "Stiffness of the strut (or the skid) [N/m]"
+        },
+        "type": {
+          "const": "landing_gear"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_magnetic_dipole": {
+      "additionalProperties": false,
+      "description": "A magnetic dipole in the vehicle, such as magnetorquers (with the dipole a controller commands) or the residual dipole of its electronics, and the torque m x B the field (\"magnetic\") exerts on it.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "dipole": {
+          "$ref": "#/$defs/definition",
+          "description": "The dipole moment, body frame [A m^2]"
+        },
+        "type": {
+          "const": "magnetic_dipole"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_mars": {
+      "additionalProperties": false,
+      "description": "The atmosphere of Mars as NASA Glenn Research Center's engineering fit gives it: pressure falling exponentially with altitude, the temperature linear in two layers, held at a minimum above where the fit falls below it.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "gamma": {
+          "$ref": "#/$defs/definition",
+          "description": "Ratio of specific heats (carbon dioxide)"
+        },
+        "gas_constant": {
+          "$ref": "#/$defs/definition",
+          "description": "Specific gas constant (the fit's, for carbon dioxide) [J/kg K]"
+        },
+        "minimum_temperature": {
+          "$ref": "#/$defs/definition",
+          "description": "The temperature does not fall below this (the fit reaches it at 53 km) [K]"
+        },
+        "surface_pressure": {
+          "$ref": "#/$defs/definition",
+          "description": "Pressure at altitude zero (the fit's 0.699 kPa) [Pa]"
+        },
+        "type": {
+          "const": "mars"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_moment": {
+      "additionalProperties": false,
+      "description": "A moment about the centre of mass given entirely by its components, in a chosen frame.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "components": {
+          "$ref": "#/$defs/definition",
+          "description": "Moment components in the chosen frame [N m]"
+        },
+        "frame": {
+          "description": "Frame of the components: the body frame, local north-east-down at the vehicle, or the integration frame",
+          "enum": [
+            "body",
+            "ned",
+            "integration"
+          ]
+        },
+        "type": {
+          "const": "moment"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_ned": {
+      "additionalProperties": false,
+      "description": "Wind given as the north, east and down components of the air's velocity relative to the ground, for example as tables of geo.altitude.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "components": {
+          "$ref": "#/$defs/definition",
+          "description": "North, east and down velocity of the air relative to the ground [m/s]"
+        },
+        "type": {
+          "const": "ned"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_nrlmsise00": {
+      "additionalProperties": false,
+      "description": "NRLMSISE-00, the Naval Research Laboratory's model of the air from the ground to the exosphere, which follows the Sun's activity, the Earth's magnetic activity, the time of day, the season and the place.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "anomalous_oxygen": {
+          "description": "Include anomalous oxygen (hot O and O+, above 500 km) in the density, as the model's authors advise for drag"
+        },
+        "ap": {
+          "$ref": "#/$defs/definition",
+          "description": "Daily Ap index of geomagnetic activity (with the 3-hour history: all seven values); if not set, from the file"
+        },
+        "f107": {
+          "$ref": "#/$defs/definition",
+          "description": "F10.7 solar flux of the day before (observed, not adjusted to 1 au); if not set, from the file of the option space_weather [sfu]"
+        },
+        "f107a": {
+          "$ref": "#/$defs/definition",
+          "description": "81-day mean of the observed F10.7, centred on the day; if not set, from the file [sfu]"
+        },
+        "geomagnetic": {
+          "description": "Ap as the daily value, or as the history of 3-hour values over the last 57 hours",
+          "enum": [
+            "daily",
+            "3_hour"
+          ]
+        },
+        "local_time": {
+          "description": "Local solar time from the Sun's direction (as the model defines it), or from UT and longitude alone (as NRL's examples compute it)",
+          "enum": [
+            "apparent",
+            "mean"
+          ]
+        },
+        "space_weather": {
+          "description": "CelesTrak's space weather file (SW-All.csv; \"flukt download space_weather\"), for the parameters that are not set"
+        },
+        "type": {
+          "const": "nrlmsise00"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_ocean_tides": {
+      "additionalProperties": false,
+      "description": "The change of the Earth's gravity as the ocean tides move water, from the FES2004 model as IERS Conventions (2010) give it, and the ocean pole tide.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "coefficients": {
+          "description": "The IERS file of FES2004's coefficients (\"flukt download fes2004\")"
+        },
+        "degree": {
+          "description": "Highest degree used (FES2004 goes to 100)"
+        },
+        "interval": {
+          "description": "Seconds between the moments where the tides are computed exactly; between them they are interpolated (0: exactly at every evaluation)"
+        },
+        "mean_pole": {
+          "description": "The pole the pole tide is counted from: the secular pole of the conventions as updated in 2018, or the mean pole of 2010 (as Orekit uses)",
+          "enum": [
+            "secular",
+            "2010"
+          ]
+        },
+        "mu": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational parameter of the field the coefficients belong to [m^3/s^2]"
+        },
+        "order": {
+          "description": "Highest order used (default: the degree)"
+        },
+        "pole_tide": {
+          "description": "Add the ocean pole tide (needs Earth orientation data with polar motion)"
+        },
+        "radius": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference radius of the field the coefficients belong to [m]"
+        },
+        "secondary_waves": {
+          "description": "Add the smaller waves interpolated from the main ones (Table 6.7 of the conventions)"
+        },
+        "type": {
+          "const": "ocean_tides"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_parachute": {
+      "additionalProperties": false,
+      "description": "A parachute: drag that grows from deployment (when the model becomes active) as the canopy fills, in reefed stages if given, with the air the canopy carries.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "added_mass_coefficient": {
+          "$ref": "#/$defs/definition",
+          "description": "k in the mass of air the canopy carries, k rho CdS^(3/2); none when not set"
+        },
+        "drag_area": {
+          "$ref": "#/$defs/definition",
+          "description": "The drag area CdS of the open canopy, its last stage [m^2]"
+        },
+        "fill_time": {
+          "$ref": "#/$defs/definition",
+          "description": "How long the canopy takes to fill to its last stage, from the stage before (from deployment without reefing); zero opens it at once [s]"
+        },
+        "inflation_exponent": {
+          "$ref": "#/$defs/definition",
+          "description": "n in the filling curve (t / t_fill)^n: 1 grows the drag area evenly, higher values late"
+        },
+        "position": {
+          "$ref": "#/$defs/definition",
+          "description": "Where the risers attach, body frame, from the vehicle's reference point; the centre of mass when not set [m]"
+        },
+        "reefing": {
+          "description": "Reefed stages before the canopy opens fully: a list of {\"drag_area\": ..., \"until\": ..., \"fill_time\": ...}, each held until its \"until\" (seconds after deployment); \"fill_time\" (default 0) is how long the stage takes to fill from the one before"
+        },
+        "type": {
+          "const": "parachute"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_plates": {
+      "additionalProperties": false,
+      "description": "The vehicle's surfaces as flat plates, each with its area, outward normal, position and optical properties: the push of sunlight (with a \"sunlight\" model), of the Earth's albedo and infrared (Knocke's model), and drag in free-molecular flow, with their moments. The plates may turn together about an axis, as a solar array that follows the Sun.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "angle": {
+          "$ref": "#/$defs/definition",
+          "description": "How far the plates are turned about \"axis\" (right-handed), with an axis [rad]"
+        },
+        "axis": {
+          "description": "The axis the plates turn about by \"angle\", body frame"
+        },
+        "earth_radiation": {
+          "description": "true adds the Earth's albedo and infrared (needs \"sunlight\")"
+        },
+        "earth_resolution": {
+          "description": "Angular size (rad) of the pieces the visible Earth is cut into for its radiation"
+        },
+        "pivot": {
+          "description": "A point on that axis, body frame"
+        },
+        "plates": {
+          "description": "The plates: a list of {\"area\", \"normal\", \"position\", \"specular\", \"diffuse\", \"drag_coefficient\"} (m^2, the outward normal and where the forces act in the body frame, the fractions of light reflected like a mirror and diffusely, and the drag coefficient on the area facing the flow)"
+        },
+        "sunlight": {
+          "description": "The name of a \"sunlight\" model: with it, the push of sunlight"
+        },
+        "type": {
+          "const": "plates"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_point_mass": {
+      "additionalProperties": false,
+      "description": "Gravity of a point mass at the centre of the central body.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "mu": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational parameter [m^3/s^2]"
+        },
+        "type": {
+          "const": "point_mass"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_propeller": {
+      "additionalProperties": false,
+      "description": "A propeller on one of the vehicle's rotors: thrust and power coefficients, usually tables of the rotor's advance ratio, give the thrust along its axis and the air's torque against its turning.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "power_coefficient": {
+          "$ref": "#/$defs/definition",
+          "description": "C_P = P / (rho n^3 D^5), likewise"
+        },
+        "rotor": {
+          "description": "The rotor (vehicle.rotors) the propeller turns on, with its \"diameter\" and \"position\" (the hub); the propeller pulls along its axis"
+        },
+        "thrust_coefficient": {
+          "$ref": "#/$defs/definition",
+          "description": "C_T = T / (rho n^2 D^4), usually a table of vehicle.<rotor>.advance_ratio (and of the blade pitch, for a variable-pitch propeller)"
+        },
+        "type": {
+          "const": "propeller"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_radiation_pressure": {
+      "additionalProperties": false,
+      "description": "Solar radiation pressure on a vehicle of constant cross-section, with the shadow of the central body.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "area": {
+          "$ref": "#/$defs/definition",
+          "description": "Cross-section facing the Sun [m^2]"
+        },
+        "cr": {
+          "$ref": "#/$defs/definition",
+          "description": "Reflectivity coefficient: 1 absorbs all light, 2 reflects it all back"
+        },
+        "interval": {
+          "description": "Seconds between the points of the Sun's ephemeris that are interpolated"
+        },
+        "pressure": {
+          "$ref": "#/$defs/definition",
+          "description": "Radiation pressure of sunlight at 1 au (absorbed) [N/m^2]"
+        },
+        "shadow": {
+          "description": "Shadow of the central body: with a penumbra, a sharp cylinder, or none",
+          "enum": [
+            "conical",
+            "cylindrical",
+            "none"
+          ]
+        },
+        "type": {
+          "const": "radiation_pressure"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_reaction_wheel": {
+      "additionalProperties": false,
+      "description": "A reaction or momentum wheel: a motor turns one of the vehicle's rotors, whose speed is this model's state (give the rotor \"speed\": \"<this model>.speed\"); the torque that turns the wheel turns the vehicle the other way.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "coulomb_friction": {
+          "$ref": "#/$defs/definition",
+          "description": "Friction torque that does not depend on the speed (fading in below 0.1 rad/s) [N m]"
+        },
+        "initial_speed": {
+          "description": "The wheel's speed at the start, rad/s"
+        },
+        "max_speed": {
+          "$ref": "#/$defs/definition",
+          "description": "The wheel's top speed, where the motor cannot drive it faster [rad/s]"
+        },
+        "max_torque": {
+          "$ref": "#/$defs/definition",
+          "description": "The motor's largest torque [N m]"
+        },
+        "rotor": {
+          "description": "The rotor (vehicle.rotors) the wheel is, with its axis and inertia"
+        },
+        "torque": {
+          "$ref": "#/$defs/definition",
+          "description": "The motor torque commanded, usually by a controller [N m]"
+        },
+        "type": {
+          "const": "reaction_wheel"
+        },
+        "viscous_friction": {
+          "$ref": "#/$defs/definition",
+          "description": "Friction torque per rad/s of the wheel's speed [N m s]"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_sgp4": {
+      "additionalProperties": false,
+      "description": "An object whose orbit a two-line element set (TLE) gives, propagated by SGP4/SDP4: its position and velocity, and where it is from the vehicle.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "tle": {
+          "description": "The two lines of the TLE, as a list of strings (three with a name line first)"
+        },
+        "type": {
+          "const": "sgp4"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_solid_tides": {
+      "additionalProperties": false,
+      "description": "The change of the Earth's gravity as the Sun and the Moon deform the solid Earth, and as polar motion does (the pole tide), as IERS Conventions (2010) give it.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "interval": {
+          "description": "Seconds between the points of the Sun's and the Moon's ephemeris that are interpolated"
+        },
+        "mean_pole": {
+          "description": "The pole the pole tide is counted from: the secular pole of the conventions as updated in 2018, or the mean pole of 2010 (as Orekit uses)",
+          "enum": [
+            "secular",
+            "2010"
+          ]
+        },
+        "mu": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational parameter of the field the coefficients belong to [m^3/s^2]"
+        },
+        "pole_tide": {
+          "description": "Add the solid Earth pole tide (needs Earth orientation data with polar motion)"
+        },
+        "radius": {
+          "$ref": "#/$defs/definition",
+          "description": "Reference radius of the field the coefficients belong to [m]"
+        },
+        "tide_system": {
+          "description": "The tide system of the gravity field (the \"tide_system\" of its ICGEM file): a zero-tide field already holds the permanent tide, which is then left out here",
+          "enum": [
+            "zero_tide",
+            "tide_free"
+          ]
+        },
+        "type": {
+          "const": "solid_tides"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_stagnation_heating": {
+      "additionalProperties": false,
+      "description": "The convective heat flux at the stagnation point of a blunt nose (Sutton and Graves), and the heat load, its integral over time.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "coefficient": {
+          "$ref": "#/$defs/definition",
+          "description": "Sutton and Graves's constant of the atmosphere: 1.7415e-4 for the Earth, 1.9027e-4 for Mars (the defaults there) [kg^0.5/m]"
+        },
+        "nose_radius": {
+          "$ref": "#/$defs/definition",
+          "description": "Radius of the nose's curvature [m]"
+        },
+        "type": {
+          "const": "stagnation_heating"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_sunlight": {
+      "additionalProperties": false,
+      "description": "Where the Sun is seen from the vehicle and how much of its disk the central body leaves visible, and the flux of its light: for flat plates and sun sensors.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "interval": {
+          "description": "Seconds between the points of the Sun's ephemeris that are interpolated"
+        },
+        "shadow": {
+          "description": "Shadow of the central body: with a penumbra, a sharp cylinder, or none",
+          "enum": [
+            "conical",
+            "cylindrical",
+            "none"
+          ]
+        },
+        "solar_flux": {
+          "$ref": "#/$defs/definition",
+          "description": "The Sun's flux at 1 au (the total solar irradiance) [W/m^2]"
+        },
+        "type": {
+          "const": "sunlight"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_third_body": {
+      "additionalProperties": false,
+      "description": "The gravity of a third body, such as the Sun or the Moon, as a point mass: its pull on the vehicle less its pull on the central body.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "body": {
+          "description": "The body: \"sun\", \"moon\", a planet or \"earth\""
+        },
+        "interval": {
+          "description": "Seconds between the ephemeris points that are interpolated"
+        },
+        "mu": {
+          "$ref": "#/$defs/definition",
+          "description": "Gravitational parameter (default: the body's, with its satellites) [m^3/s^2]"
+        },
+        "type": {
+          "const": "third_body"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_thrust": {
+      "additionalProperties": false,
+      "description": "Thrust along the body x axis, or along a given direction, with a correction for ambient pressure: reference_force + (reference_pressure - ambient pressure) * exit_area.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "direction": {
+          "$ref": "#/$defs/definition",
+          "description": "Thrust direction in the body frame (any length); the body x axis if not set"
+        },
+        "exit_area": {
+          "$ref": "#/$defs/definition",
+          "description": "Nozzle exit area, for the pressure correction and the jet damping across the exit [m^2]"
+        },
+        "position": {
+          "$ref": "#/$defs/definition",
+          "description": "Centre of the nozzle's exit, where the thrust acts, body frame, from the vehicle's reference point. With it, a six-degree-of-freedom flight adds the terms of the changing mass (jet damping and others). If not set: the centre of mass, no moment and no such terms [m]"
+        },
+        "propellant_flow": {
+          "$ref": "#/$defs/definition",
+          "description": "Propellant mass flow, given directly instead of specific_impulse [kg/s]"
+        },
+        "reference_force": {
+          "$ref": "#/$defs/definition",
+          "description": "Thrust at the reference pressure [N]"
+        },
+        "reference_pressure": {
+          "$ref": "#/$defs/definition",
+          "description": "Ambient pressure at which force is given; 0 means force is the vacuum thrust [Pa]"
+        },
+        "specific_impulse": {
+          "$ref": "#/$defs/definition",
+          "description": "Specific impulse at the reference pressure; mass flow = reference_force / (Isp g0) [s]"
+        },
+        "type": {
+          "const": "thrust"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_turbulence": {
+      "additionalProperties": false,
+      "description": "Atmospheric turbulence as MIL-F-8785C defines it, with the Dryden or von Karman spectrum: velocities along and across the flight path and, with the vehicle's span, the rotation of the air. A field frozen in the air, sampled along the distance flown through it; each run's realisation follows from its seed (random.seed). See turbulence.md.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "intensity": {
+          "description": "Intensities and scale lengths from MIL-F-8785C by altitude, or given",
+          "enum": [
+            "mil_f_8785c",
+            "custom"
+          ]
+        },
+        "lines_per_decade": {
+          "description": "Spectral lines per factor of ten in wavelength, per component"
+        },
+        "longest_wavelength": {
+          "description": "The longest wavelength of the turbulence, in metres"
+        },
+        "probability_of_exceedance": {
+          "description": "For the intensity from 2000 ft: 0.2, 0.1, 1e-2, 1e-3, 1e-4, 1e-5 or 1e-6; default from the severity: 1e-2, 1e-3 or 1e-5"
+        },
+        "scale_length": {
+          "$ref": "#/$defs/definition",
+          "description": "Scale lengths of u, v and w (custom intensity) [m]"
+        },
+        "severity": {
+          "description": "Sets the defaults of the wind speed at 20 ft and the probability of exceedance",
+          "enum": [
+            "light",
+            "moderate",
+            "severe"
+          ]
+        },
+        "shortest_wavelength": {
+          "description": "The shortest wavelength of the turbulence, in metres"
+        },
+        "sigma": {
+          "$ref": "#/$defs/definition",
+          "description": "Intensities of u, v and w along the flight path's axes (custom intensity) [m/s]"
+        },
+        "span": {
+          "description": "The vehicle's span in metres; with it, the rotation of the air"
+        },
+        "spectrum": {
+          "description": "The form of the spectra",
+          "enum": [
+            "von_karman",
+            "dryden"
+          ]
+        },
+        "stream": {
+          "description": "Name of the random stream; default the model's name"
+        },
+        "type": {
+          "const": "turbulence"
+        },
+        "wind_from": {
+          "$ref": "#/$defs/definition",
+          "description": "Direction the mean wind blows from, clockwise from north: the axes of the low-altitude model [rad]"
+        },
+        "wind_speed_20ft": {
+          "$ref": "#/$defs/definition",
+          "description": "Wind speed 20 ft (6 m) above the ground, which sets the low-altitude intensities; default from the severity: 15, 30 or 45 knots [m/s]"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_us1976": {
+      "additionalProperties": false,
+      "description": "US Standard Atmosphere 1976 up to 1000 km, continued above; or a day off the standard, warmer or colder at every pressure level and with another sea-level pressure.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "sea_level_pressure": {
+          "$ref": "#/$defs/definition",
+          "description": "Pressure at altitude zero (QNH) [Pa]"
+        },
+        "temperature_offset": {
+          "$ref": "#/$defs/definition",
+          "description": "Temperature above the standard's at every pressure level (ISA + offset), in full up to 71 km of pressure altitude and fading out by 86 km [K]"
+        },
+        "type": {
+          "const": "us1976"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "model_wmm": {
+      "additionalProperties": false,
+      "description": "The Earth's main magnetic field from the World Magnetic Model 2025 of NOAA and NGA: spherical harmonics to degree 12, 2025 to 2030.",
+      "properties": {
+        "active": {
+          "description": "false switches it off",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "wmm"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "motion": {
+      "anyOf": [
+        {
+          "enum": [
+            "3dof",
+            "6dof",
+            "rail",
+            "held"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "attitude": {
+              "enum": [
+                "air_velocity",
+                "earth_velocity",
+                "inertial_velocity",
+                "launch",
+                "command"
+              ]
+            },
+            "pitch": {
+              "$ref": "#/$defs/definition"
+            },
+            "type": {
+              "enum": [
+                "3dof",
+                "6dof",
+                "rail",
+                "held"
+              ]
+            },
+            "variable_mass": {
+              "type": "boolean"
+            },
+            "yaw": {
+              "$ref": "#/$defs/definition"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "number_or_expression": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "part": {
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "center_of_mass": {
+          "$ref": "#/$defs/variable"
+        },
+        "density": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            }
+          ]
+        },
+        "inertia": {
+          "$ref": "#/$defs/variable"
+        },
+        "length": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            }
+          ]
+        },
+        "mass": {
+          "$ref": "#/$defs/variable"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            }
+          ]
+        },
+        "shape": {
+          "enum": [
+            "cylinder",
+            "hollow_cylinder",
+            "tank"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "quantity": {
+      "additionalProperties": false,
+      "description": "A number (or a list) with its unit, such as {\"value\": 35000, \"unit\": \"ft\"}",
+      "properties": {
+        "unit": {
+          "description": "Such as ft, kt, deg, lbf, kg m^2",
+          "type": "string"
+        },
+        "value": {
+          "items": {
+            "type": "number"
+          },
+          "type": [
+            "number",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "recorder": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "every": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "const": "step"
+                },
+                {
+                  "$ref": "#/$defs/quantity"
+                }
+              ]
+            },
+            "file": {
+              "description": "The file to write; its extension names the format: .json, .csv, .parquet or .mat",
+              "pattern": "\\.([Jj][Ss][Oo][Nn]|[Cc][Ss][Vv]|[Pp][Aa][Rr][Qq][Uu][Ee][Tt]|[Mm][Aa][Tt])$",
+              "type": "string"
+            },
+            "units": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Units to record variables in, such as {\"geo.altitude\": \"ft\"}",
+              "type": "object"
+            },
+            "variables": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "rotor": {
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/variable"
+        },
+        "diameter": {
+          "$ref": "#/$defs/variable"
+        },
+        "inertia": {
+          "$ref": "#/$defs/variable"
+        },
+        "position": {
+          "$ref": "#/$defs/variable"
+        },
+        "speed": {
+          "$ref": "#/$defs/variable"
+        }
+      },
+      "required": [
+        "axis",
+        "inertia",
+        "speed"
+      ],
+      "type": "object"
+    },
+    "scalar_definition": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/quantity"
+        },
+        {
+          "$ref": "#/$defs/expression"
+        },
+        {
+          "$ref": "#/$defs/table"
+        },
+        {
+          "$ref": "#/$defs/lua_function"
+        },
+        {
+          "$ref": "#/$defs/callback"
+        }
+      ],
+      "description": "A number, a value with a unit, an expression, a table, a Lua function or a callback"
+    },
+    "stored": {
+      "additionalProperties": false,
+      "properties": {
+        "initial": {
+          "description": "The starting value (a number, or a list for a vector)"
+        },
+        "rate": {
+          "description": "Its rate of change, which makes it integrated"
+        },
+        "unit": {
+          "description": "Its unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "initial"
+      ],
+      "type": "object"
+    },
+    "table": {
+      "additionalProperties": false,
+      "properties": {
+        "input_scale": {
+          "type": [
+            "number",
+            "array"
+          ]
+        },
+        "input_units": {
+          "description": "The units of the breakpoints, one per input",
+          "type": [
+            "string",
+            "array"
+          ]
+        },
+        "inputs": {
+          "type": [
+            "string",
+            "array"
+          ]
+        },
+        "out_of_range": {
+          "anyOf": [
+            {
+              "enum": [
+                "error",
+                "clamp",
+                "linear"
+              ]
+            },
+            {
+              "items": {
+                "enum": [
+                  "error",
+                  "clamp",
+                  "linear"
+                ]
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "table": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "axes": {
+                  "type": "array"
+                },
+                "values": {
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "A CSV or JSON file, or {\"axes\", \"values\"}"
+        },
+        "unit": {
+          "description": "The unit of the table's values",
+          "type": "string"
+        },
+        "value_scale": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "table",
+        "inputs"
+      ],
+      "type": "object"
+    },
+    "variable": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/definition"
+        },
+        {
+          "$ref": "#/$defs/stored"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Configuration files of Flukt 0.1.0. Generated by `flukt schema`; Flukt's own checks remain the authority.",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "include": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "monte_carlo": {
+      "type": "object"
+    },
+    "phases": {
+      "anyOf": [
+        {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "at_start": {
+                "$ref": "#/$defs/assignments"
+              },
+              "based_on": {
+                "type": "string"
+              },
+              "controllers": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/controller"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "events": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/event"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "integrator": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/integrator"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lua_after_step": {
+                "type": [
+                  "string",
+                  "object",
+                  "null"
+                ]
+              },
+              "lua_at_end": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              },
+              "lua_at_start": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              },
+              "models": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/model_change"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "modes": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "description": "Modes of the vehicle file whose settings the phase applies"
+              },
+              "motion": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/motion"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "record": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/recorder"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "releases": {
+                "description": "Bodies that leave the vehicle as the phase begins",
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "parameters": {
+                      "additionalProperties": {
+                        "$ref": "#/$defs/number_or_expression"
+                      },
+                      "type": "object"
+                    },
+                    "position": {
+                      "description": "Its centre of mass, body frame, from the vehicle's reference point",
+                      "items": {
+                        "$ref": "#/$defs/number_or_expression"
+                      },
+                      "maxItems": 3,
+                      "minItems": 3,
+                      "type": "array"
+                    },
+                    "profile": {
+                      "type": "string"
+                    },
+                    "vehicle": {
+                      "description": "The released body's vehicle file",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "until": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/condition"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "next": {
+                            "type": "string"
+                          },
+                          "when": {
+                            "$ref": "#/$defs/condition"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  {
+                    "items": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/condition"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "next": {
+                              "type": "string"
+                            },
+                            "when": {
+                              "$ref": "#/$defs/condition"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  }
+                ]
+              },
+              "variables": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/variable"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "vehicle": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "center_of_mass": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "inertia": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "mass": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "parts": {
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/part"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "type": "object"
+                      },
+                      "reference_area": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "reference_length": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "rotors": {
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/rotor"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "at_start": {
+                "$ref": "#/$defs/assignments"
+              },
+              "based_on": {
+                "type": "string"
+              },
+              "controllers": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/controller"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "events": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/event"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "integrator": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/integrator"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lua_after_step": {
+                "type": [
+                  "string",
+                  "object",
+                  "null"
+                ]
+              },
+              "lua_at_end": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              },
+              "lua_at_start": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              },
+              "models": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/model_change"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "modes": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "description": "Modes of the vehicle file whose settings the phase applies"
+              },
+              "motion": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/motion"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "record": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/recorder"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "releases": {
+                "description": "Bodies that leave the vehicle as the phase begins",
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "parameters": {
+                      "additionalProperties": {
+                        "$ref": "#/$defs/number_or_expression"
+                      },
+                      "type": "object"
+                    },
+                    "position": {
+                      "description": "Its centre of mass, body frame, from the vehicle's reference point",
+                      "items": {
+                        "$ref": "#/$defs/number_or_expression"
+                      },
+                      "maxItems": 3,
+                      "minItems": 3,
+                      "type": "array"
+                    },
+                    "profile": {
+                      "type": "string"
+                    },
+                    "vehicle": {
+                      "description": "The released body's vehicle file",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "until": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/condition"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "next": {
+                            "type": "string"
+                          },
+                          "when": {
+                            "$ref": "#/$defs/condition"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  {
+                    "items": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/condition"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "next": {
+                              "type": "string"
+                            },
+                            "when": {
+                              "$ref": "#/$defs/condition"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  }
+                ]
+              },
+              "variables": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/variable"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "vehicle": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "center_of_mass": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "inertia": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "mass": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "parts": {
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/part"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "type": "object"
+                      },
+                      "reference_area": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "reference_length": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "rotors": {
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/rotor"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "description": "Changes to the phases of the vehicle's profile, by name",
+          "type": "object"
+        }
+      ]
+    },
+    "plugins": {
+      "description": "The plugins whose types this file uses (plugins.md)",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "run": {
+      "additionalProperties": false,
+      "properties": {
+        "central_body": {
+          "type": [
+            "string",
+            "object"
+          ]
+        },
+        "earth_orientation": {
+          "anyOf": [
+            {
+              "enum": [
+                "simple",
+                "frozen",
+                "full"
+              ]
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "description": "A table or constants, or a file of the IERS (finals2000A or EOP 20 C04)",
+                  "type": [
+                    "object",
+                    "string"
+                  ]
+                },
+                "file": {
+                  "description": "The Moon: JPL's orientation file, such as moon_pa_de440_200625.bpc",
+                  "type": "string"
+                },
+                "frame": {
+                  "enum": [
+                    "mean_earth",
+                    "principal_axes"
+                  ]
+                },
+                "interval": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "$ref": "#/$defs/quantity"
+                    }
+                  ]
+                },
+                "mode": {
+                  "enum": [
+                    "simple",
+                    "frozen",
+                    "full"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "ephemerides": {
+          "description": "\"erfa\" (the default), or a JPL ephemeris file such as de440s.bsp",
+          "type": "string"
+        },
+        "epoch": {
+          "description": "ISO 8601 date and time with its scale, such as \"2027-06-01T12:00:00Z\"",
+          "type": "string"
+        },
+        "integration_frame": {
+          "type": "string"
+        },
+        "lua": {
+          "additionalProperties": false,
+          "properties": {
+            "libraries": {
+              "type": "array"
+            },
+            "scripts": {
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "max_steps": {
+          "type": "number"
+        },
+        "orientation": {
+          "anyOf": [
+            {
+              "enum": [
+                "simple",
+                "frozen",
+                "full"
+              ]
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "description": "A table or constants, or a file of the IERS (finals2000A or EOP 20 C04)",
+                  "type": [
+                    "object",
+                    "string"
+                  ]
+                },
+                "file": {
+                  "description": "The Moon: JPL's orientation file, such as moon_pa_de440_200625.bpc",
+                  "type": "string"
+                },
+                "frame": {
+                  "enum": [
+                    "mean_earth",
+                    "principal_axes"
+                  ]
+                },
+                "interval": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "$ref": "#/$defs/quantity"
+                    }
+                  ]
+                },
+                "mode": {
+                  "enum": [
+                    "simple",
+                    "frozen",
+                    "full"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "seed": {
+          "description": "Seed of the random numbers (turbulence, sensors): random.seed",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sensitivities": {
+          "additionalProperties": false,
+          "description": "Carry the state transition matrix along each run, and the sensitivities to the stored variables in \"parameters\" (analysis.md)",
+          "properties": {
+            "parameters": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "terrain": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/quantity"
+            },
+            {
+              "$ref": "#/$defs/table"
+            }
+          ],
+          "description": "The height of the ground: a number, or a table over geo.latitude and geo.longitude (geo.north and geo.east on a flat Earth)"
+        }
+      },
+      "type": "object"
+    },
+    "setup": {
+      "additionalProperties": false,
+      "properties": {
+        "controllers": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/controller"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "events": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/event"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initial_state": {
+          "additionalProperties": false,
+          "properties": {
+            "angular_velocity": {
+              "type": "object"
+            },
+            "attitude": {
+              "type": "object"
+            },
+            "orbit": {
+              "type": "object"
+            },
+            "position": {
+              "type": "object"
+            },
+            "tle": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "velocity": {
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "integrator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integrator"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lua_after_step": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ]
+        },
+        "models": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/model_change"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/motion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/recorder"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/condition"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "trim": {
+          "additionalProperties": false,
+          "properties": {
+            "adjust": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "max_iterations": {
+              "type": "number"
+            },
+            "tolerance": {
+              "type": "number"
+            },
+            "zero": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/variable"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vehicle": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "center_of_mass": {
+                  "$ref": "#/$defs/variable"
+                },
+                "inertia": {
+                  "$ref": "#/$defs/variable"
+                },
+                "mass": {
+                  "$ref": "#/$defs/variable"
+                },
+                "parts": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/part"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                },
+                "reference_area": {
+                  "$ref": "#/$defs/variable"
+                },
+                "reference_length": {
+                  "$ref": "#/$defs/variable"
+                },
+                "rotors": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/rotor"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "vehicle": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "changes": {
+              "additionalProperties": false,
+              "properties": {
+                "controllers": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": {
+                        "$ref": "#/$defs/controller"
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "events": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/event"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "integrator": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/integrator"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lua_after_step": {
+                  "type": [
+                    "string",
+                    "object",
+                    "null"
+                  ]
+                },
+                "models": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": {
+                        "$ref": "#/$defs/model_change"
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "motion": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/motion"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "record": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": {
+                        "$ref": "#/$defs/recorder"
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "variables": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": {
+                        "$ref": "#/$defs/variable"
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "vehicle": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "center_of_mass": {
+                          "$ref": "#/$defs/variable"
+                        },
+                        "inertia": {
+                          "$ref": "#/$defs/variable"
+                        },
+                        "mass": {
+                          "$ref": "#/$defs/variable"
+                        },
+                        "parts": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/part"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "type": "object"
+                        },
+                        "reference_area": {
+                          "$ref": "#/$defs/variable"
+                        },
+                        "reference_length": {
+                          "$ref": "#/$defs/variable"
+                        },
+                        "rotors": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/rotor"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "file": {
+              "description": "The vehicle file",
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "$ref": "#/$defs/variable"
+              },
+              "type": "object"
+            },
+            "outside_envelope": {
+              "enum": [
+                "warn",
+                "stop"
+              ]
+            },
+            "parameters": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/$defs/quantity"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "profile": {
+              "description": "The profile to fly; null removes one that an included file gives",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "description": "The vehicle file this configuration flies"
+    }
+  },
+  "required": [
+    "format_version"
+  ],
+  "title": "Flukt configuration",
+  "type": "object"
+}

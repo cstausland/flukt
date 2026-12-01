@@ -1,0 +1,20 @@
+# Build output
+/build/
+/out/
+/dist/
+*.egg-info/
+
+# Local CMake settings, such as compiler paths on one machine
+CMakeUserPresets.json
+
+# Editors and IDEs
+/.vs/
+/.vscode/
+/.idea/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+/.venv/
+/.pytest_cache/

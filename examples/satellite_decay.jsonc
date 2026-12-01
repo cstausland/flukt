@@ -1,0 +1,51 @@
+// A small satellite slowly falling in the thin air of low orbit, for ten days: the Earth's
+// oblateness (J2) and drag in NRLMSISE-00, the Naval Research Laboratory's model of the upper
+// atmosphere, which follows the Sun's activity, the time of day and the season.
+// The vehicle is made up (the size of a 3U CubeSat).
+// Run it with:  flukt run examples/satellite_decay.jsonc
+{
+  "format_version": 1,
+  "description": "Small satellite decaying in low orbit, with drag in NRLMSISE-00",
+
+  "run": {
+    "central_body": "earth",
+    "epoch": "2024-03-01T00:00:00Z"
+  },
+
+  "setup": {
+    "vehicle": { "mass": 4.0, "reference_area": 0.03 },
+
+    "initial_state": {
+      // A circular orbit at 300 km, inclined 51.6 degrees.
+      "position": { "cartesian": [6678137, 0, 0], "frame": "inertial" },
+      "velocity": { "cartesian": [0, 4798.9, 6054.7], "frame": "inertial" }
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      // The Sun's activity is given here as numbers: F10.7 of the day before, its 81-day mean,
+      // and the daily geomagnetic index Ap. For the measured (and predicted) values day by day,
+      // fetch CelesTrak's file with "flukt download space_weather" and write instead
+      //   "atmosphere": { "type": "nrlmsise00", "space_weather": "SW-All.csv" }
+      "atmosphere": { "type": "nrlmsise00", "f107": 160, "f107a": 150, "ap": 12 },
+      "drag": { "type": "drag_only", "cd": 2.2 }
+    },
+
+    "integrator": {
+      "method": "dop853", "rtol": 1e-10, "atol": 1e-6,
+      "tolerances": { "state.position": { "rtol": 0, "atol": 1e-3 } }
+    },
+
+    "stop": "time >= 10 * 86400 || geo.altitude < 150000",
+
+    "record": {
+      "decay": {
+        "variables": ["time", "geo.altitude", "geo.latitude", "orbit.semi_major_axis",
+                      "atmosphere.density", "atmosphere.temperature", "atmosphere.local_time",
+                      "atmosphere.exospheric_temperature"],
+        "every": 300,
+        "file": "satellite_decay.json"
+      }
+    }
+  }
+}

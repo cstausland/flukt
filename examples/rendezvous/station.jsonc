@@ -1,0 +1,21 @@
+// A made-up space station of 400 t in a circular orbit at 400 km, the target of rendezvous.jsonc.
+// It runs alone too:  flukt run examples/rendezvous/station.jsonc
+{
+  "format_version": 1,
+  "description": "A made-up space station in low orbit",
+
+  "run": { "central_body": "earth", "epoch": "2027-03-01T06:00:00Z", "earth_orientation": "simple" },
+
+  "setup": {
+    "vehicle": { "mass": 400000 },
+    "initial_state": {
+      "orbit": { "semi_major_axis": 6778137, "eccentricity": 0,
+                 "inclination": { "value": 51.6, "unit": "deg" },
+                 "right_ascension": { "value": 30, "unit": "deg" },
+                 "true_anomaly": 0 }
+    },
+    "models": { "gravity": { "type": "j2" } },
+    "integrator": { "method": "dop853", "rtol": 1e-12, "atol": 1e-9 },
+    "stop": "time >= 3600"
+  }
+}

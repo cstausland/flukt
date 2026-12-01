@@ -1,0 +1,44 @@
+// The spent first stage of the made-up two-stage launcher (../example_launcher), as a vehicle
+// file of its own. The launcher releases it at separation; a run of its own then flies it back
+// to the ground from the state the launcher's run records (see first_stage_impact.py).
+// All data is made up.
+{
+  "$schema": "../../../schema/flukt-vehicle.schema.json",
+  "format_version": 1,
+  "kind": "vehicle",
+
+  "name": "Example launcher's spent first stage",
+  "version": "1.0.0",
+  "description": "The empty first stage of the example two-stage launcher, falling after separation",
+  "authors": ["Flukt examples"],
+  "license": "MIT",
+  "sources": ["Made up"],
+  "fidelity": "Point mass; a tumbling stage's drag as one coefficient, without lift",
+  "keywords": ["launcher", "spent stage", "impact"],
+
+  "parameters": {
+    "residual_propellant": { "value": 0.0, "unit": "kg", "range": [0, 10000],
+                             "description": "Propellant left in the stage at separation" },
+    "drag_coefficient": { "value": 1.0, "unit": "1", "range": [0.5, 2.0],
+                          "description": "Drag coefficient of the tumbling stage, on its cross-section",
+                          "uncertainty": { "truncated_normal": { "sd": 0.15, "min": -0.4, "max": 0.4 } } }
+  },
+
+  "setup": {
+    "vehicle": {
+      "reference_area": 1.13,
+      "parts": {
+        "structure": { "mass": 900, "center_of_mass": [0, 0, 0] },
+        "residual": { "mass": "residual_propellant", "center_of_mass": [0, 0, 0] }
+      }
+    },
+    "models": {
+      "drag": { "type": "drag_only", "cd": "drag_coefficient" }
+    },
+    "motion": { "type": "3dof", "attitude": "air_velocity" }
+  },
+
+  "profiles": {
+    "falling": { "description": "Falling to the ground", "phases": [ { "name": "falling" } ] }
+  }
+}

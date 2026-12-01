@@ -1,0 +1,55 @@
+// A made-up camera drone that keeps station next to a target which the host program moves.
+// camera_drone.py uses it to film the parachute descent of the rocket in lua_recovery.jsonc:
+// it steps both simulations to the same times and, in between, gives the drone the rocket's
+// position and velocity. The drone's controller is lua/drone.lua. All data is made up.
+//
+// The drone is a point mass: its rotors give a force in any direction, set by its controller.
+{
+  "format_version": 1,
+  "description": "Camera drone keeping station next to a moving target",
+
+  "run": {
+    "central_body": "flat_earth",
+    "lua": { "scripts": { "drone": "lua/drone.lua" } }
+  },
+
+  "setup": {
+    "variables": {
+      // Where the drone starts: north-east-down coordinates of the flat Earth (m, m/s).
+      "start_north": { "initial": 0.0 },
+      "start_east": { "initial": 20.0 },
+      "start_down": { "initial": -100.0 },
+      "start_velocity_north": { "initial": 0.0 },
+      "start_velocity_east": { "initial": 0.0 },
+      "start_velocity_down": { "initial": 0.0 },
+      // Set by the host program between steps.
+      "target_position": { "initial": [0.0, 0.0, -100.0] },
+      "target_velocity": { "initial": [0.0, 0.0, 0.0] },
+      // Set by the drone's controller, held between its runs (N, north-east-down).
+      "rotor_force": { "initial": [0.0, 0.0, 0.0] }
+    },
+
+    "initial_state": {
+      "position": { "cartesian": ["start_north", "start_east", "start_down"] },
+      "velocity": { "ned": ["start_velocity_north", "start_velocity_east", "start_velocity_down"] }
+    },
+
+    "vehicle": { "mass": 2.0, "reference_area": 0.08 },
+
+    "models": {
+      "gravity": { "type": "constant" },
+      "atmosphere": { "type": "us1976" },
+      "drag": { "type": "drag_only", "cd": 1.0 },
+      "rotors": { "type": "force", "frame": "ned",
+                  "components": ["rotor_force.x", "rotor_force.y", "rotor_force.z"] }
+    },
+
+    "controllers": {
+      "station_keeping": { "lua": "station_keeping", "rate": 20 }
+    },
+
+    "record": {
+      "track": { "variables": ["time", "state.position", "state.velocity", "rotor_force"], "every": 0.1 }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+// A group: the camera drone of camera_drone.jsonc films the small rocket of lua_recovery.jsonc
+// under its main parachute, as camera_drone.py does by hand. The drone joins the group when the
+// main parachute opens, 15 m beyond its station and 10 m higher, moving with the rocket; ten
+// times a second it is told where the rocket is. All data is made up.
+//
+// Run it with:  flukt run examples/camera_drone_group.jsonc
+{
+  "format_version": 1,
+  "kind": "group",
+  "description": "A camera drone films a rocket's parachute descent",
+
+  "members": {
+    "rocket": { "configuration": "lua_recovery.jsonc" },
+    "drone": {
+      "configuration": "camera_drone.jsonc",
+      // When the main parachute opens (chute_area becomes 2.5 m^2), from where and how fast
+      // the rocket is then; the drone's station is 20 m east of the rocket.
+      "joins": {
+        "when": "rocket.chute_area > 2",
+        "values": {
+          "start_north": "rocket.state.position.x",
+          "start_east": "rocket.state.position.y + 35",
+          "start_down": "rocket.state.position.z - 10",
+          "start_velocity_north": "rocket.state.velocity.x",
+          "start_velocity_east": "rocket.state.velocity.y",
+          "start_velocity_down": "rocket.state.velocity.z"
+        }
+      }
+    }
+  },
+
+  "exchange": { "every": 0.1 },
+
+  "links": {
+    "drone.target_position": { "from": "rocket.state.position" },
+    "drone.target_velocity": { "from": "rocket.state.velocity" }
+  },
+
+  "relative": {
+    "filming": { "from": "drone", "to": "rocket", "frame": "fixed" }
+  },
+
+  // The rocket's run ends when it lands.
+  "stop": "rocket.geo.altitude < 0",
+
+  "record": {
+    "filming": {
+      "variables": ["time", "filming.position", "filming.range", "rocket.geo.altitude"],
+      "every": 0.5,
+      "file": "camera_drone_group.json"
+    }
+  }
+}

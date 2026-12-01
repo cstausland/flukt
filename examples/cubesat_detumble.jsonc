@@ -1,0 +1,75 @@
+// A made-up 3U CubeSat, tumbling at some 10 degrees per second after it leaves its deployer,
+// is slowed by its magnetorquers with the B-dot law: each torquer's dipole opposes the change of
+// the field its magnetometer measures, m = -k dB/dt, within the torquers' 0.2 A m^2. The
+// Earth's field is IGRF-14. All the vehicle's data is made up.
+//
+// Run it with:  flukt run examples/cubesat_detumble.jsonc
+{
+  "format_version": 1,
+  "description": "A tumbling CubeSat slowed by magnetorquers with the B-dot law",
+
+  "run": { "central_body": "earth", "epoch": "2026-03-01T00:00:00Z" },
+
+  "setup": {
+    "motion": "6dof",
+    // 4 kg in 10 x 10 x 34 cm, the long axis along x.
+    "vehicle": { "mass": 4.0, "inertia": [0.0067, 0.0419, 0.0419] },
+    "initial_state": {
+      // A sun-synchronous orbit at about 500 km.
+      "orbit": { "semi_major_axis": 6878137, "eccentricity": 0.001,
+                 "inclination": { "value": 97.4, "unit": "deg" },
+                 "right_ascension": { "value": 40, "unit": "deg" },
+                 "argument_of_periapsis": 0, "true_anomaly": 0 },
+      "attitude": { "lvlh": { "yaw": 0, "pitch": 0, "roll": 0 } },
+      "angular_velocity": { "inertial": [0.10, -0.12, 0.08] }
+    },
+
+    "variables": {
+      // The torquers' commanded dipoles, A m^2, which the controllers assign.
+      "dipole_x": { "initial": 0.0 },
+      "dipole_y": { "initial": 0.0 },
+      "dipole_z": { "initial": 0.0 },
+      // How fast it turns, degrees per second.
+      "spin_rate": "57.29577951308232 * sqrt(state.angular_velocity.x^2 + state.angular_velocity.y^2 + state.angular_velocity.z^2)"
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      "magnetic": { "type": "igrf" },
+      "torquers": { "type": "magnetic_dipole", "dipole": ["dipole_x", "dipole_y", "dipole_z"] },
+      // The residual dipole of the electronics.
+      "residual": { "type": "magnetic_dipole", "dipole": [0.002, -0.001, 0.003] },
+      "gradient": { "type": "gravity_gradient" }
+    },
+
+    "controllers": {
+      // A magnetometer with a little noise, read twice a second.
+      "mag": { "type": "magnetometer", "rate": 2,
+               "field_noise_density": [1e-8, 1e-8, 1e-8], "field_resolution": 1e-9 },
+      // The B-dot law, one axis each: a PID controller with only a derivative gain outputs
+      // -kd times the change of the measured field over its period. Controllers due at the
+      // same time run in name order, so the magnetometer ("mag") samples first.
+      "torque_x": { "type": "pid", "rate": 1, "measurement": "mag.field.x", "kd": 2e4,
+                  "min": -0.2, "max": 0.2, "output": "dipole_x" },
+      "torque_y": { "type": "pid", "rate": 1, "measurement": "mag.field.y", "kd": 2e4,
+                  "min": -0.2, "max": 0.2, "output": "dipole_y" },
+      "torque_z": { "type": "pid", "rate": 1, "measurement": "mag.field.z", "kd": 2e4,
+                  "min": -0.2, "max": 0.2, "output": "dipole_z" }
+    },
+
+    "integrator": { "rtol": 1e-9, "atol": 1e-9 },
+
+    "stop": "time >= 10800",
+
+    "record": {
+      "detumble": {
+        "variables": ["time", "spin_rate", "state.angular_velocity", "magnetic.field_body",
+                      "dipole_x", "dipole_y", "dipole_z", "geo.latitude", "geo.altitude"],
+        "every": 10,
+        "units": { "state.angular_velocity": "deg/s",
+                   "geo.latitude": "deg" },
+        "file": "cubesat_detumble.json"
+      }
+    }
+  }
+}

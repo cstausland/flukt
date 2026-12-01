@@ -1,0 +1,13 @@
+# The CMake package of Flukt: find_package(flukt) gives
+#   flukt::flukt   the C++ library (C++20)
+#   flukt::plugin  the header a plugin is built with (flukt_plugin.h)
+# and flukt_add_plugin(<name> <sources>...) to build a plugin (plugins.md).
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+if(NOT EMSCRIPTEN)
+    find_dependency(Threads)
+endif()
+include("${CMAKE_CURRENT_LIST_DIR}/fluktTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/FluktPlugin.cmake")
+check_required_components(flukt)

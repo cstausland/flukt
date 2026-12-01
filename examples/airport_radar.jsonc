@@ -1,0 +1,63 @@
+// A group: a made-up surveillance radar on a hill 70 km south of the light aircraft's field
+// (light_aircraft.jsonc) watches its flight. The radar stands 70 m above the ellipsoid, the
+// field 50 m; the Earth's curve hides the aircraft on the ground, so the radar picks it up in
+// the climb, follows it through the cruise, and loses it behind the horizon on the approach.
+// All numbers are made up.
+//
+// What it shows:
+// - a site, a fixed point on the Earth, and a radar on it that observes a member;
+// - errors that grow with range: noise as definitions of the radar's true range, and a
+//   probability of detection that falls towards the edge of its range;
+// - the radar's outputs: what it measured, whether that is valid and how old, and the truth
+//   beside them; events when the aircraft rises above the horizon and sinks below it.
+//
+// Run it with:  flukt run examples/airport_radar.jsonc
+{
+  "format_version": 1,
+  "kind": "group",
+  "description": "A surveillance radar 70 km away follows a light aircraft's flight",
+
+  "members": {
+    "plane": { "configuration": "light_aircraft.jsonc" }
+  },
+
+  "exchange": { "every": 1 },
+
+  "sites": {
+    "hill": { "latitude": { "value": 57.37, "unit": "deg" },
+              "longitude": { "value": 12.0, "unit": "deg" }, "altitude": 70 }
+  },
+
+  "sensors": {
+    // An antenna that turns once every 4.8 s, reporting the aircraft's range, azimuth (from
+    // north) and elevation in the site's north-east-down axes.
+    "radar": {
+      "on": "hill", "observes": "plane", "period": 4.8, "frame": "local",
+      "max_range": { "value": 110, "unit": "km" },
+      "range_sd": "15 + 2e-4 * radar.true_range",
+      "azimuth_sd": { "value": 0.15, "unit": "deg" },
+      "elevation_sd": { "value": 0.3, "unit": "deg" },
+      "range_resolution": 5,
+      // The echo weakens as the fourth power of the range.
+      "detection_probability": "0.99 - 0.4 * (radar.true_range / 110000)^4"
+    }
+  },
+
+  "events": {
+    "above_horizon": { "when": "radar.visible > 0.5", "message": "the aircraft rises above the radar's horizon" },
+    "below_horizon": { "when": "radar.visible < 0.5", "message": "the aircraft sinks below the radar's horizon" }
+  },
+
+  "record": {
+    "radar": {
+      "variables": ["time", "radar.range", "radar.true_range", "radar.azimuth",
+                    "radar.true_azimuth", "radar.elevation", "radar.true_elevation",
+                    "radar.valid", "radar.visible", "radar.age",
+                    "plane.geo.height_above_terrain"],
+      "every": 0.8,
+      "units": { "radar.azimuth": "deg", "radar.true_azimuth": "deg",
+                 "radar.elevation": "deg", "radar.true_elevation": "deg" },
+      "file": "airport_radar.json"
+    }
+  }
+}

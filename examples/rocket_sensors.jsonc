@@ -1,0 +1,46 @@
+// The rocket of six_dof_rocket.jsonc with the sensors a flight computer would read: an IMU at
+// 200 Hz with the errors of a typical MEMS unit, a barometric altimeter at 50 Hz and a GNSS
+// receiver at 10 Hz. They do not steer the rocket here; the recorder keeps what they measured
+// next to the truth, to compare. Their errors follow from run.seed. See docs/sensors.md.
+//
+// Run it with:  flukt run examples/rocket_sensors.jsonc
+{
+  "format_version": 1,
+  "description": "Small rocket with an IMU, a barometric altimeter and a GNSS receiver",
+  "include": ["six_dof_rocket.jsonc"],
+
+  "run": { "seed": 1 },
+
+  "setup": {
+    "controllers": {
+      // A MEMS IMU behind the nose: biases of 20 mg and 0.2 deg/s, drawn at switch-on; noise of
+      // 150 ug/sqrt(Hz) and 0.01 deg/s/sqrt(Hz); a range of 16 g and 2000 deg/s.
+      "imu": {
+        "type": "imu", "rate": 200, "position": [-0.5, 0, 0],
+        "accel_bias_sd": [0.196, 0.196, 0.196], "accel_noise_density": [0.00147, 0.00147, 0.00147],
+        "accel_bias_walk": [0.0005, 0.0005, 0.0005], "accel_range": 156.9,
+        "gyro_bias_sd": [0.0035, 0.0035, 0.0035], "gyro_noise_density": [0.000175, 0.000175, 0.000175],
+        "gyro_bias_walk": [0.00002, 0.00002, 0.00002], "gyro_range": 34.9,
+        "misalignment": [0.001, -0.002, 0.001]
+      },
+      // A barometer with 2 Pa of noise (about 17 cm near the ground).
+      "baro": { "type": "barometric_altimeter", "rate": 50, "noise": 2.0, "bias_sd": 10.0 },
+      // A GNSS receiver: 1.5 m and 3 m of correlated error, and 5 cm/s of velocity noise.
+      "gnss": {
+        "type": "gnss", "rate": 10, "position_error_sd": [1.5, 1.5, 3.0], "correlation_time": 30,
+        "position_noise": [0.3, 0.3, 0.6], "velocity_noise": [0.05, 0.05, 0.1]
+      }
+    },
+
+    "record": {
+      "trajectory": null,
+      "sensors": {
+        "variables": ["time", "geo.altitude", "baro.altitude", "gnss.altitude",
+                      "motion.specific_force", "body.c_int_body", "imu.specific_force",
+                      "state.angular_velocity", "imu.angular_velocity"],
+        "every": 0.05,
+        "file": "rocket_sensors.json"
+      }
+    }
+  }
+}

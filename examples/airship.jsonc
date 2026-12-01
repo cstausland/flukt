@@ -1,0 +1,126 @@
+// A small non-rigid airship (a blimp) cruising at 15 m/s, 500 m up, then turning on its rudder.
+// A made-up craft with invented numbers: an envelope 50 m long and 12.5 m across (4091 m^3 of
+// helium), a gondola below with two propellers, and four tail fins.
+//
+// An airship weighs about as much as the air it displaces, so three things that hardly matter
+// for an aeroplane dominate its flight:
+// - buoyancy carries almost all its weight; it flies 70 kg heavy, and the hull's lift at a
+//   small angle of attack carries the rest;
+// - the air the hull sets moving is a large part of its inertia: Lamb's added mass of a
+//   prolate spheroid of fineness 4 (k1 = 0.082 along it, k2 = 0.860 across, k' = 0.608 in
+//   rotation), with Munk's moment, which turns the hull broadside to the flow and which the
+//   fins and their damping must overcome;
+// - the centre of mass hangs 1.5 m below the centre of buoyancy, which rights it in pitch
+//   and roll like a pendulum.
+// The aerodynamic coefficients are those of the fins and the hull's friction: Munk's moment is
+// in the added mass, not in them.
+//
+// Run it with:  flukt run examples/airship.jsonc
+{
+  "format_version": 1,
+  "description": "Airship cruising and turning, with buoyancy, added mass and propellers",
+
+  "run": { "central_body": "earth", "integration_frame": "earth_fixed" },
+
+  "setup": {
+    "motion": "6dof",
+
+    "variables": {
+      // Controls, in radians: positive elevator pitches the nose down, positive rudder turns
+      // right. The trim sets the elevator and the propellers' speed.
+      "elevator": { "initial": 0.0, "unit": "rad" },
+      "rudder": { "initial": 0.0, "unit": "rad" },
+      "prop_speed": { "initial": 90.0, "unit": "rad/s" },
+      "pitch0": { "initial": 0.03, "unit": "rad" },
+      // Non-dimensional body rates relative to the air, over half the length.
+      "p_hat": "aero.angular_velocity.x * 25 / aero.airspeed",
+      "q_hat": "aero.angular_velocity.y * 25 / aero.airspeed",
+      "r_hat": "aero.angular_velocity.z * 25 / aero.airspeed"
+    },
+
+    "vehicle": {
+      // Envelope, gondola, fins, engines, crew and the helium. From the centre of the
+      // envelope's volume: the centre of mass is 1.5 m below it.
+      "mass": 4845,
+      "center_of_mass": [0, 0, 1.5],
+      "inertia": [60000, 600000, 600000],
+      // The volume to the power 2/3, the usual reference area of airships, and the length.
+      "reference_area": 256,
+      "reference_length": 50,
+      // Counter-rotating propellers either side of the gondola.
+      "rotors": {
+        "left_prop": { "axis": [1, 0, 0], "inertia": 2, "diameter": 2.4,
+                       "position": [-1, -4, 4], "speed": "prop_speed" },
+        "right_prop": { "axis": [1, 0, 0], "inertia": 2, "diameter": 2.4,
+                        "position": [-1, 4, 4], "speed": "-prop_speed" }
+      }
+    },
+
+    "initial_state": {
+      "position": { "geodetic": { "latitude": { "value": 52.0, "unit": "deg" },
+                                  "longitude": { "value": 5.0, "unit": "deg" },
+                                  "altitude": 500 } },
+      "velocity": { "ned": [15, 0, 0] },
+      "attitude": { "euler": { "yaw": 0, "pitch": "pitch0", "roll": 0 } },
+      "angular_velocity": { "ned": [0, 0, 0] }
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "lift": { "type": "buoyancy", "volume": 4091, "center": [0, 0, 0] },
+      // Lamb's coefficients times the displaced air, and the displaced air's moment of
+      // inertia (rho V (a^2 + b^2) / 5) times k'.
+      "carried_air": {
+        "type": "added_mass",
+        "mass": ["0.082 * lift.displaced_mass", "0.860 * lift.displaced_mass", "0.860 * lift.displaced_mass"],
+        "inertia": [0, "0.608 * lift.displaced_mass * (25^2 + 6.25^2) / 5",
+                       "0.608 * lift.displaced_mass * (25^2 + 6.25^2) / 5"],
+        "reference_point": [0, 0, 0]
+      },
+      "aerodynamics": {
+        "type": "coefficients", "force_axes": "stability",
+        "force_coefficients": ["0.03 + 0.4 * aero.alpha^2 + 0.4 * aero.beta^2",
+                               "-0.6 * aero.beta - 0.1 * rudder",
+                               "0.6 * aero.alpha - 0.3 * elevator"],
+        "moment_coefficients": ["-0.05 * p_hat",
+                                "-0.36 * aero.alpha - 0.4 * q_hat - 0.12 * elevator",
+                                "0.36 * aero.beta - 0.4 * r_hat + 0.12 * rudder"],
+        "reference_span": 50, "reference_chord": 50
+      },
+      "left_engine": { "type": "propeller", "rotor": "left_prop",
+                       "thrust_coefficient": "0.12 - 0.11 * vehicle.left_prop.advance_ratio",
+                       "power_coefficient": "0.06 - 0.025 * vehicle.left_prop.advance_ratio" },
+      "right_engine": { "type": "propeller", "rotor": "right_prop",
+                        "thrust_coefficient": "0.12 - 0.11 * vehicle.right_prop.advance_ratio",
+                        "power_coefficient": "0.06 - 0.025 * vehicle.right_prop.advance_ratio" }
+    },
+
+    // Level, unaccelerated flight: the elevator, the propellers' speed and the pitch.
+    "trim": {
+      "adjust": ["elevator", "prop_speed", "pitch0"],
+      "zero": ["aero.airspeed_rate", "aero.alpha_rate", "motion.angular_acceleration.y"]
+    },
+
+    // After a minute, six degrees of right rudder.
+    "events": {
+      "turn": { "when": "time >= 60", "set": { "rudder": { "value": 6, "unit": "deg" } } }
+    },
+
+    "integrator": { "rtol": 1e-9, "atol": 1e-9 },
+
+    "record": {
+      "flight": {
+        "variables": ["time", "geo.altitude", "aero.airspeed", "aero.alpha", "aero.beta",
+                      "body.pitch", "body.roll", "body.yaw", "elevator", "rudder",
+                      "left_engine.thrust", "left_engine.power", "carried_air.moment.y"],
+        "every": 1,
+        "units": { "aero.alpha": "deg", "aero.beta": "deg", "body.pitch": "deg",
+                   "body.roll": "deg", "body.yaw": "deg", "elevator": "deg", "rudder": "deg" },
+        "file": "airship.json"
+      }
+    },
+
+    "stop": "time >= 240"
+  }
+}

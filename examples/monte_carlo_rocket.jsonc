@@ -1,0 +1,60 @@
+// A Monte Carlo study of the example rocket (vehicles/example_rocket) on its nominal profile,
+// with its parachute: where does it land, and how high does it fly, when its launch angle,
+// motor, drag and the wind vary? All data is made up.
+//
+// Run it with:  flukt monte-carlo examples/monte_carlo_rocket.jsonc --out results
+// or in Python: flukt.Model.from_file("examples/monte_carlo_rocket.jsonc").monte_carlo()
+//
+// The motor's and the drag's uncertainties come from the vehicle file
+// ("vehicle_uncertainties"); the launch angle and the wind are this study's. Each dispersed
+// quantity is a stored variable, so every run shares one setup and only starts from other
+// values. Run i depends only on the seed and i, on every platform and with any number of
+// threads, so a single run can be repeated on its own.
+{
+  "format_version": 1,
+  "description": "Monte Carlo study of the example rocket",
+
+  "vehicle": "vehicles/example_rocket/vehicle.jsonc",
+
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial", "epoch": "2027-06-01T12:00:00Z" },
+
+  "setup": {
+    "variables": {
+      // The launch angle and the wind, which the study draws.
+      "launch_elevation": { "initial": 1.45 },
+      "wind_speed": { "initial": 0.0 },
+      "wind_from": { "initial": 0.0 }
+    },
+
+    "initial_state": {
+      "position": { "geodetic": { "latitude": 1.07, "longitude": 0.27, "altitude": 10.0 } },
+      "attitude": { "launch": { "azimuth": 1.0, "elevation": "launch_elevation" } }
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "wind": { "type": "horizontal", "speed": "wind_speed", "from_direction": "wind_from" }
+    },
+
+    "events": { "apogee": { "when": "geo.velocity_ned.z > 0 && geo.speed > 1" } },
+
+    "stop": "geo.altitude < 0"
+  },
+
+  "monte_carlo": {
+    "runs": 1000,
+    "seed": 2026,
+    // The vehicle's own uncertainties: its motor's thrust and its drag.
+    "vehicle_uncertainties": true,
+    "dispersions": {
+      "launch_elevation": { "normal": { "mean": 1.45, "sd": 0.01 } },
+      "wind_speed": { "uniform": { "min": 0.0, "max": 8.0 } },
+      "wind_from": { "uniform": { "min": 0.0, "max": 6.283185307179586 } }
+    },
+    // At the end of each run (the landing).
+    "outputs": ["time", "geo.latitude", "geo.longitude", "launch.slant_range", "geo.speed"],
+    // With each entry of the event log: the apogee among them.
+    "event_outputs": ["geo.altitude", "geo.speed", "aero.mach"]
+  }
+}

@@ -1,0 +1,70 @@
+// A group: the approach of rendezvous.jsonc, but the supply craft is no longer told the truth.
+// A radar on the station measures where the craft is, in the station's local orbit frame, once
+// a second, with noise that grows with the range; the station radios each measurement to the
+// craft with the time it was made, half a second late, and one message in ten is lost. The
+// craft's guidance (tracked.lua) keeps an estimate from the messages with an alpha-beta filter
+// and steers by it. All data is made up.
+//
+// Run it with:  flukt run examples/rendezvous/radar_approach.jsonc
+{
+  "format_version": 1,
+  "kind": "group",
+  "description": "A supply craft approaches a station, steering by the station's radar",
+
+  "members": {
+    "station": { "configuration": "station.jsonc" },
+    // The craft of chaser.jsonc, with the guidance of tracked.lua and the variables it keeps.
+    "chaser": {
+      "configuration": "chaser.jsonc",
+      "changes": {
+        "run": { "lua": { "scripts": { "approach": "tracked.lua" } } },
+        "setup": {
+          "variables": {
+            "track_position": { "initial": [0, 0, 0] },
+            "track_time": { "initial": -1 },
+            "estimate_position": { "initial": [0, 0, 0] },
+            "estimate_velocity": { "initial": [0, 0, 0] },
+            "estimate_time": { "initial": -1 },
+            "command": { "initial": [0, 0, 0] }
+          }
+        }
+      }
+    }
+  },
+
+  "exchange": { "every": 1 },
+
+  "sensors": {
+    // The station's rendezvous radar, in the station's local orbit frame: 4.5 m of noise in the
+    // range at 2 km, 0.7 m at the hold point; a milliradian in the angles.
+    "radar": {
+      "on": "station", "observes": "chaser", "rate": 1, "frame": "lvlh",
+      "max_range": 5000,
+      "range_sd": "0.5 + 0.002 * radar.true_range",
+      "azimuth_sd": 0.001, "elevation_sd": 0.001
+    }
+  },
+
+  // The radio: the measurement and its time in one message, which arrives whole or not at all.
+  "links": {
+    "chaser.track_position": { "from": "radar.position", "message": "track", "latency": 0.5, "dropouts": 0.1 },
+    "chaser.track_time": { "from": "radar.measured_at", "message": "track", "latency": 0.5, "dropouts": 0.1 }
+  },
+
+  // The truth, to compare with.
+  "relative": {
+    "approach": { "from": "station", "to": "chaser", "frame": "lvlh" }
+  },
+
+  "stop": "time >= 3600",
+
+  "record": {
+    "approach": {
+      "variables": ["time", "approach.position", "approach.velocity", "radar.position",
+                    "chaser.estimate_position", "chaser.estimate_velocity", "approach.range",
+                    "chaser.command"],
+      "every": 10,
+      "file": "radar_approach.json"
+    }
+  }
+}

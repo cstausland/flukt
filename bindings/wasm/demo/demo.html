@@ -1,0 +1,426 @@
+<title>Flukt in the Browser</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+  /* Layout: a workbench. Configuration on the left, the flight's results on the right;
+     one column on narrow screens. */
+  :root {
+    --bg: #eef2f4;
+    --panel: #ffffff;
+    --ink: #13212b;
+    --muted: #556774;
+    --line: #d3dce2;
+    --accent: #0a6a89;
+    --accent-ink: #ffffff;
+    --grid: #e3e9ed;
+    --ok: #1d7448;
+    --bad: #b03a14;
+    --code: #f7f9fa;
+    --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-head: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1418; --panel: #141d23; --ink: #dbe5eb; --muted: #8fa2ae; --line: #253139;
+      --accent: #5cb7d5; --accent-ink: #06222c; --grid: #1c272e; --ok: #63c992; --bad: #f08a5f;
+      --code: #10181d; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1418; --panel: #141d23; --ink: #dbe5eb; --muted: #8fa2ae; --line: #253139;
+    --accent: #5cb7d5; --accent-ink: #06222c; --grid: #1c272e; --ok: #63c992; --bad: #f08a5f;
+    --code: #10181d; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-ui);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 32px;
+  }
+  .page { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+  h1 { font: 600 1.75rem/1.15 var(--font-head); margin: 0; letter-spacing: 0.01em; text-wrap: balance; }
+  .lede { margin: 0; color: var(--muted); max-width: 70ch; }
+  .build { font: 0.8rem var(--font-mono); color: var(--muted); }
+  .bench { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+  h2 { font: 600 0.78rem/1 var(--font-ui); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0; }
+  label { font-size: 0.85rem; color: var(--muted); display: grid; gap: 4px; }
+  select, button, textarea { font: inherit; color: var(--ink); }
+  select { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; min-width: 0; max-width: 100%; }
+  textarea {
+    width: 100%; min-height: 440px; resize: vertical; background: var(--code); border: 1px solid var(--line);
+    border-radius: 4px; padding: 10px; font: 0.8rem/1.45 var(--font-mono); tab-size: 2; white-space: pre; overflow: auto;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .row > label { flex: 1 1 160px; }
+  button { border-radius: 4px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button:hover { filter: brightness(1.06); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hint { margin: 0; font-size: 0.82rem; color: var(--muted); }
+  .status { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; }
+  .pill { font: 600 0.75rem/1 var(--font-ui); text-transform: uppercase; letter-spacing: 0.07em; padding: 5px 8px; border-radius: 3px; border: 1px solid currentColor; }
+  .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); }
+  .figure { display: grid; gap: 2px; }
+  .figure b { font: 500 1.05rem var(--font-mono); font-variant-numeric: tabular-nums; }
+  .figure span { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .message { margin: 0; font-size: 0.9rem; }
+  .error { margin: 0; padding: 10px 12px; border: 1px solid var(--bad); border-radius: 4px; color: var(--bad); font: 0.85rem/1.45 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #csvbox { min-height: 120px; }
+  .chart { position: relative; width: 100%; height: 340px; }
+  .chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .log { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+  th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 500; }
+  td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  td.phase { white-space: nowrap; color: var(--muted); }
+  footer { color: var(--muted); font-size: 0.8rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="page">
+  <header>
+    <h1>Flukt in the Browser</h1>
+    <span class="build" id="build">loading the simulator…</span>
+    <p class="lede">The flight simulator compiled to WebAssembly and running in this page. Pick an example, change its configuration if you like, and run it again; nothing leaves your computer.</p>
+  </header>
+
+  <div class="bench">
+    <section class="panel" aria-labelledby="config-title">
+      <h2 id="config-title">Configuration</h2>
+      <div class="row">
+        <label for="example">Example
+          <select id="example"></select>
+        </label>
+        <button class="primary" id="run" type="button">Run</button>
+      </div>
+      <p class="hint" id="example-note"></p>
+      <label for="editor">The example's configuration file (JSON with comments)
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </label>
+      <p class="hint">Files it includes, tables and other data come with the page and stay as they are.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="results-title">
+      <h2 id="results-title">Flight</h2>
+      <div class="status" id="status"></div>
+      <p class="message" id="message"></p>
+      <pre class="error" id="error" hidden></pre>
+      <div class="row">
+        <label for="recorder">Recording
+          <select id="recorder"></select>
+        </label>
+        <label for="xcol">Horizontal axis
+          <select id="xcol"></select>
+        </label>
+        <label for="ycol">Vertical axis
+          <select id="ycol"></select>
+        </label>
+        <button id="copy" type="button">Copy CSV</button>
+      </div>
+      <textarea id="csvbox" readonly hidden aria-label="The recording as CSV, selected for copying"></textarea>
+      <div class="chart"><canvas id="chart" role="img" aria-label="Chart of the selected columns"></canvas></div>
+      <h2>Event log</h2>
+      <div class="log">
+        <table>
+          <thead><tr><th scope="col">Time, s</th><th scope="col">Phase</th><th scope="col">Event</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <footer>Flukt, a simulation framework for flying rigid bodies. The vehicles in the examples are made up, except NASA's F-16 from its public check cases. Times are measured in this browser.</footer>
+</div>
+
+<!-- FLUKT_FILES -->
+<script>/* FLUKT_MODULE */</script>
+<script>
+(function () {
+  "use strict";
+  const files = {};
+  document.querySelectorAll('script[type="text/plain"][data-path]').forEach((s) => {
+    files[s.dataset.path] = s.textContent;
+  });
+
+  // The examples, with the columns to show first. Columns not in a recording are skipped.
+  const EXAMPLES = [
+    { file: "flat_earth_rocket.jsonc", name: "Small rocket over a flat Earth", x: "time", y: "geo.altitude" },
+    { file: "six_dof_rocket.jsonc", name: "Rocket in a crosswind, six degrees of freedom", x: "time", y: "aero.alpha_total" },
+    { file: "controlled_rocket.jsonc", name: "Rocket with a pitch autopilot", x: "time", y: "body.pitch" },
+    { file: "lua_recovery.jsonc", name: "Parachute recovery written in Lua", x: "time", y: "geo.altitude" },
+    { file: "five_phase_rocket.jsonc", name: "Two-burn rocket in five phases", x: "time", y: "geo.altitude" },
+    { file: "launch_to_orbit.jsonc", name: "Two-stage launch into a 200 km orbit", x: "time", y: "geo.altitude" },
+    { file: "satellite_orbit.jsonc", name: "Satellite in low orbit for a day", x: "time", y: "geo.altitude" },
+    { file: "lunar_orbit.jsonc", name: "Probe in orbit around the Moon", x: "time", y: "geo.altitude" },
+    { file: "f16.jsonc", name: "NASA F-16, trimmed level flight", x: "time", y: "geo.altitude" },
+    { file: "f16_circle.jsonc", name: "NASA F-16 circling the North Pole", x: "time", y: "body.roll" },
+  ].filter((e) => files[e.file] !== undefined);
+
+  const $ = (id) => document.getElementById(id);
+  const ui = { example: $("example"), editor: $("editor"), run: $("run"), status: $("status"),
+               message: $("message"), error: $("error"), recorder: $("recorder"), xcol: $("xcol"),
+               ycol: $("ycol"), copy: $("copy"), chart: $("chart"), events: $("events"),
+               note: $("example-note"), build: $("build"), csvbox: $("csvbox") };
+  let flukt = null;
+  let result = null; // { recordings: { name: recording }, csv: { name: text } }
+
+  for (const e of EXAMPLES) {
+    const o = document.createElement("option");
+    o.value = e.file;
+    o.textContent = e.name;
+    ui.example.append(o);
+  }
+
+  function description(text) {
+    const m = text.match(/"description"\s*:\s*"([^"]*)"/);
+    return m ? m[1] : "";
+  }
+
+  function loadExample() {
+    const text = files[ui.example.value];
+    ui.editor.value = text;
+    ui.note.textContent = ui.example.value + (description(text) ? ": " + description(text) : "");
+  }
+
+  function fmt(x, digits) {
+    if (!isFinite(x)) return String(x);
+    const a = Math.abs(x);
+    if (a !== 0 && (a >= 1e6 || a < 1e-3)) return x.toExponential(2);
+    return x.toLocaleString("en-US", { maximumFractionDigits: digits ?? 3 });
+  }
+
+  function figure(label, value) {
+    const d = document.createElement("div");
+    d.className = "figure";
+    const b = document.createElement("b");
+    b.textContent = value;
+    const s = document.createElement("span");
+    s.textContent = label;
+    d.append(b, s);
+    return d;
+  }
+
+  function run() {
+    if (!flukt) return;
+    ui.error.hidden = true;
+    ui.csvbox.hidden = true;
+    ui.status.replaceChildren();
+    ui.message.textContent = "";
+    let model = null, sim = null;
+    try {
+      const t0 = performance.now();
+      model = flukt.Model.fromText(ui.editor.value, { files });
+      const t1 = performance.now();
+      sim = model.simulation();
+      const status = sim.run();
+      const t2 = performance.now();
+      const st = sim.statistics();
+      const pill = document.createElement("span");
+      pill.className = "pill " + (status === "finished" ? "ok" : "bad");
+      pill.textContent = status;
+      ui.status.append(pill,
+        figure("simulated", fmt(sim.time, 1) + " s"),
+        figure("computed", fmt(t2 - t1, 1) + " ms"),
+        figure("set up", fmt(t1 - t0, 1) + " ms"),
+        figure("steps", fmt(st.steps, 0)),
+        figure("evaluations", fmt(st.evaluations, 0)));
+      ui.message.textContent = sim.message;
+      result = { recordings: {}, csv: {} };
+      for (const name of sim.recorderNames()) {
+        result.recordings[name] = sim.results(name);
+        result.csv[name] = sim.csv(name);
+      }
+      showEvents(sim.events());
+    } catch (e) {
+      ui.error.textContent = e.message || String(e);
+      ui.error.hidden = false;
+      result = null;
+      ui.events.replaceChildren();
+    } finally {
+      if (sim) sim.delete();
+      if (model) model.delete();
+    }
+    fillRecorders();
+  }
+
+  function showEvents(events) {
+    const rows = events.map((e) => {
+      const tr = document.createElement("tr");
+      const t = document.createElement("td"); t.className = "num"; t.textContent = e.time.toFixed(3);
+      const p = document.createElement("td"); p.className = "phase"; p.textContent = e.phase;
+      const x = document.createElement("td"); x.textContent = e.text;
+      tr.append(t, p, x);
+      return tr;
+    });
+    ui.events.replaceChildren(...rows);
+  }
+
+  function options(select, names, preferred) {
+    const keep = select.value;
+    select.replaceChildren(...names.map((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; return o; }));
+    select.value = names.includes(preferred) ? preferred : names.includes(keep) ? keep : names[0] ?? "";
+  }
+
+  function fillRecorders() {
+    const names = result ? Object.keys(result.recordings) : [];
+    options(ui.recorder, names, names[0]);
+    ui.recorder.disabled = ui.xcol.disabled = ui.ycol.disabled = ui.copy.disabled = names.length === 0;
+    fillColumns(true);
+  }
+
+  function fillColumns(defaults) {
+    const rec = result?.recordings[ui.recorder.value];
+    const cols = rec ? rec.columns : [];
+    const ex = EXAMPLES.find((e) => e.file === ui.example.value) || {};
+    options(ui.xcol, cols, defaults ? ex.x : undefined);
+    options(ui.ycol, cols, defaults ? (cols.includes(ex.y) ? ex.y : cols[1]) : undefined);
+    draw();
+  }
+
+  // Values in units people read: degrees for angles, km for long distances.
+  function scaled(rec, name) {
+    const i = rec.columns.indexOf(name);
+    const unit = rec.units[i] || "";
+    const data = rec.data[name];
+    if (unit === "rad") return { data: Array.from(data, (v) => v * 180 / Math.PI), unit: "deg" };
+    if (unit === "rad/s") return { data: Array.from(data, (v) => v * 180 / Math.PI), unit: "deg/s" };
+    let big = 0;
+    for (const v of data) if (isFinite(v)) big = Math.max(big, Math.abs(v));
+    if (unit === "m" && big > 2e4) return { data: Array.from(data, (v) => v / 1000), unit: "km" };
+    return { data: Array.from(data), unit };
+  }
+
+  function niceTicks(lo, hi, count) {
+    if (!(hi > lo)) { const d = Math.abs(lo) || 1; lo -= d * 0.5; hi += d * 0.5; }
+    const raw = (hi - lo) / count;
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw);
+    const start = Math.ceil(lo / step) * step;
+    const ticks = [];
+    for (let v = start; v <= hi + step * 1e-9; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    return { ticks, lo, hi };
+  }
+
+  function draw() {
+    const canvas = ui.chart;
+    const box = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(box.width * dpr));
+    canvas.height = Math.max(1, Math.round(box.height * dpr));
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, box.width, box.height);
+    const css = getComputedStyle(document.documentElement);
+    const color = (n) => css.getPropertyValue(n).trim();
+    const rec = result?.recordings[ui.recorder.value];
+    g.font = "12px " + color("--font-mono");
+    if (!rec || rec.rows === 0) {
+      g.fillStyle = color("--muted");
+      g.fillText(result ? "This recording has no rows." : "Run a flight to see its results.", 12, 24);
+      return;
+    }
+    const xs = scaled(rec, ui.xcol.value), ys = scaled(rec, ui.ycol.value);
+    let xlo = Infinity, xhi = -Infinity, ylo = Infinity, yhi = -Infinity;
+    for (let i = 0; i < xs.data.length; ++i) {
+      const x = xs.data[i], y = ys.data[i];
+      if (!isFinite(x) || !isFinite(y)) continue;
+      xlo = Math.min(xlo, x); xhi = Math.max(xhi, x); ylo = Math.min(ylo, y); yhi = Math.max(yhi, y);
+    }
+    if (!isFinite(xlo)) return;
+    const tx = niceTicks(xlo, xhi, Math.max(3, Math.floor(box.width / 110)));
+    const ty = niceTicks(ylo, yhi, 6);
+    const left = 64, right = 16, top = 12, bottom = 44;
+    const w = box.width - left - right, h = box.height - top - bottom;
+    const px = (x) => left + (x - tx.lo) / (tx.hi - tx.lo) * w;
+    const py = (y) => top + h - (y - ty.lo) / (ty.hi - ty.lo) * h;
+    g.strokeStyle = color("--grid");
+    g.lineWidth = 1;
+    g.fillStyle = color("--muted");
+    g.textAlign = "right"; g.textBaseline = "middle";
+    for (const v of ty.ticks) {
+      const y = Math.round(py(v)) + 0.5;
+      g.beginPath(); g.moveTo(left, y); g.lineTo(left + w, y); g.stroke();
+      g.fillText(fmt(v, 4), left - 8, y);
+    }
+    g.textAlign = "center"; g.textBaseline = "top";
+    for (const v of tx.ticks) {
+      const x = Math.round(px(v)) + 0.5;
+      g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + h); g.stroke();
+      g.fillText(fmt(v, 4), x, top + h + 6);
+    }
+    g.fillText(ui.xcol.value + (xs.unit ? ", " + xs.unit : ""), left + w / 2, top + h + 24);
+    g.save();
+    g.translate(14, top + h / 2); g.rotate(-Math.PI / 2);
+    g.textBaseline = "middle";
+    g.fillText(ui.ycol.value + (ys.unit ? ", " + ys.unit : ""), 0, 0);
+    g.restore();
+    g.strokeStyle = color("--line");
+    g.strokeRect(left + 0.5, top + 0.5, w, h);
+    g.strokeStyle = color("--accent");
+    g.lineWidth = 1.75;
+    g.lineJoin = "round";
+    g.beginPath();
+    let pen = false, last = null;
+    for (let i = 0; i < xs.data.length; ++i) {
+      const x = xs.data[i], y = ys.data[i];
+      if (!isFinite(x) || !isFinite(y)) { pen = false; continue; }
+      if (pen) g.lineTo(px(x), py(y)); else g.moveTo(px(x), py(y));
+      pen = true; last = [px(x), py(y)];
+    }
+    g.stroke();
+    if (last) {
+      g.fillStyle = color("--accent");
+      g.beginPath(); g.arc(last[0], last[1], 3.5, 0, 2 * Math.PI); g.fill();
+    }
+  }
+
+  async function copyCsv() {
+    const text = result?.csv[ui.recorder.value];
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      ui.copy.textContent = "Copied";
+    } catch {
+      // The clipboard was refused: show the text, selected, for the viewer's own Copy.
+      ui.csvbox.value = text;
+      ui.csvbox.hidden = false;
+      ui.csvbox.select();
+      ui.copy.textContent = "Selected below";
+    }
+    setTimeout(() => { ui.copy.textContent = "Copy CSV"; }, 2500);
+  }
+
+  ui.example.addEventListener("change", () => { loadExample(); run(); });
+  ui.run.addEventListener("click", run);
+  ui.editor.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); }
+  });
+  ui.recorder.addEventListener("change", () => fillColumns(false));
+  ui.xcol.addEventListener("change", draw);
+  ui.ycol.addEventListener("change", draw);
+  ui.copy.addEventListener("click", copyCsv);
+  new ResizeObserver(draw).observe(ui.chart);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  loadExample();
+  fillRecorders();
+  createFlukt().then((module) => {
+    flukt = module;
+    ui.build.textContent = "version " + flukt.version() + (flukt.hasErfa() ? ", with ERFA" : "") +
+      (flukt.hasLua() ? ", with Lua" : "") + ". Ctrl+Enter runs.";
+    run();
+  }).catch((e) => {
+    ui.build.textContent = "the simulator could not start";
+    ui.error.textContent = String(e);
+    ui.error.hidden = false;
+  });
+})();
+</script>

@@ -1,0 +1,362 @@
+{
+ "source": "F16_prop.dml",
+ "shots": [
+  {
+   "name": "lower left corner of envelope, idle",
+   "inputs": {
+    "f16_prop.PWR": 0.0,
+    "f16_prop.ALT": 0.0,
+    "f16_prop.RMACH": 0.0
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 1060.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {}
+  },
+  {
+   "name": "lower left corner of envelope, mil power",
+   "inputs": {
+    "f16_prop.PWR": 50.0,
+    "f16_prop.ALT": 0.0,
+    "f16_prop.RMACH": 0.0
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 12680.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {}
+  },
+  {
+   "name": "lower left corner of envelope, max power",
+   "inputs": {
+    "f16_prop.PWR": 100.0,
+    "f16_prop.ALT": 0.0,
+    "f16_prop.RMACH": 0.0
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 20000.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {}
+  },
+  {
+   "name": "lower RIGHT corner of envelope, max power",
+   "inputs": {
+    "f16_prop.PWR": 100.0,
+    "f16_prop.ALT": 0.0,
+    "f16_prop.RMACH": 1.0
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 28885.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {}
+  },
+  {
+   "name": "upper corner of envelope, idle",
+   "inputs": {
+    "f16_prop.PWR": 0.0,
+    "f16_prop.ALT": 50000.0,
+    "f16_prop.RMACH": 1.0
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 700.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {}
+  },
+  {
+   "name": "upper corner of envelope, mil power",
+   "inputs": {
+    "f16_prop.PWR": 50.0,
+    "f16_prop.ALT": 50000.0,
+    "f16_prop.RMACH": 1.0
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 2310.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {}
+  },
+  {
+   "name": "upper corner of envelope, max power",
+   "inputs": {
+    "f16_prop.PWR": 100.0,
+    "f16_prop.ALT": 50000.0,
+    "f16_prop.RMACH": 1.0
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 5057.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {
+    "f16_prop.PWR": 100.0,
+    "f16_prop.ALT": 50000.0,
+    "f16_prop.RMACH": 1.0,
+    "f16_prop.MIL_PWR": 50.0,
+    "f16_prop.T_IDLE": 700.0,
+    "f16_prop.T_MIL": 2310.0,
+    "f16_prop.T_MAX": 5057.0,
+    "f16_prop.FEX": 5057.0,
+    "f16_prop.FEY": 0.0,
+    "f16_prop.FEZ": 0.0,
+    "f16_prop.TEL": 0.0,
+    "f16_prop.TEM": 0.0,
+    "f16_prop.TEN": 0.0
+   }
+  },
+  {
+   "name": "middle of envelope, less than mil power",
+   "inputs": {
+    "f16_prop.PWR": 42.3,
+    "f16_prop.ALT": 23507.0,
+    "f16_prop.RMACH": 0.625
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 5319.3491,
+     "tol": 0.001
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {
+    "f16_prop.PWR": 42.3,
+    "f16_prop.ALT": 23507.0,
+    "f16_prop.RMACH": 0.625,
+    "f16_prop.MIL_PWR": 50.0,
+    "f16_prop.T_IDLE": -179.37848750000015,
+    "f16_prop.T_MIL": 6320.299000000001,
+    "f16_prop.T_MAX": 12450.615062500001,
+    "f16_prop.FEX": 5319.3486669250005,
+    "f16_prop.FEY": 0.0,
+    "f16_prop.FEZ": 0.0,
+    "f16_prop.TEL": 0.0,
+    "f16_prop.TEM": 0.0,
+    "f16_prop.TEN": 0.0
+   }
+  },
+  {
+   "name": "middle of envelope, greater than mil power",
+   "inputs": {
+    "f16_prop.PWR": 88.3,
+    "f16_prop.ALT": 33537.0,
+    "f16_prop.RMACH": 0.895
+   },
+   "outputs": {
+    "f16_prop.FEX": {
+     "value": 9298.8926,
+     "tol": 0.0006
+    },
+    "f16_prop.FEY": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.FEZ": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEL": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEM": {
+     "value": 0.0,
+     "tol": 1e-05
+    },
+    "f16_prop.TEN": {
+     "value": 0.0,
+     "tol": 1e-05
+    }
+   },
+   "internal": {
+    "f16_prop.PWR": 88.3,
+    "f16_prop.ALT": 33537.0,
+    "f16_prop.RMACH": 0.895,
+    "f16_prop.MIL_PWR": 50.0,
+    "f16_prop.T_IDLE": -110.98638749999992,
+    "f16_prop.T_MIL": 4919.699275,
+    "f16_prop.T_MAX": 10636.6610975,
+    "f16_prop.FEX": 9298.892031035,
+    "f16_prop.FEY": 0.0,
+    "f16_prop.FEZ": 0.0,
+    "f16_prop.TEL": 0.0,
+    "f16_prop.TEM": 0.0,
+    "f16_prop.TEN": 0.0
+   }
+  }
+ ]
+}

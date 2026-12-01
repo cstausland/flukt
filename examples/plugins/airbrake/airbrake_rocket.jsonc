@@ -1,0 +1,59 @@
+// The small rocket of flat_earth_rocket.jsonc with an airbrake, made of the types of the example
+// plugin (airbrake_plugin.c): its drag comes from a drag area, the "airbrake" controller opens the
+// brake above 600 m, and the brake's opening follows with a first-order lag.
+//
+// Build the plugin (see airbrake_plugin.c), then run it with:
+//   flukt run airbrake_rocket.jsonc --plugin <the built airbrake_plugin library>
+{
+  "format_version": 1,
+  "description": "Small rocket with an airbrake, from the example plugin",
+  // Flukt says clearly if the plugin is not loaded.
+  "plugins": ["example_airbrake"],
+
+  "run": { "central_body": "flat_earth" },
+
+  "setup": {
+    "variables": {
+      // Set by the controller: 1 open, 0 closed.
+      "brake_command": { "initial": 0 }
+    },
+
+    "initial_state": {
+      "position": { "local": { "altitude": 2.0 } },
+      "velocity": { "launch": { "speed": 30.0, "azimuth": 0.0, "elevation": { "value": 80, "unit": "deg" } } }
+    },
+
+    "vehicle": {
+      "mass": { "initial": 25.0, "rate": "-thrust.mass_flow" },
+      "reference_area": 0.0177
+    },
+
+    "models": {
+      "gravity": { "type": "constant" },
+      "atmosphere": { "type": "us1976" },
+      "thrust": {
+        "type": "thrust",
+        "reference_force": { "table": "../../data/small_motor.csv", "inputs": ["phase.time"], "out_of_range": "clamp" },
+        "specific_impulse": 230.0
+      },
+      // The brake opens over half a second.
+      "brake": { "type": "first_order_lag", "command": "brake_command", "time_constant": 0.5 },
+      // The body's drag area, and up to 0.02 m^2 more with the brake open.
+      "drag": { "type": "drag_area", "cd_area": "0.0177 * 0.45 + 0.02 * brake.value" }
+    },
+
+    "controllers": {
+      "airbrake": { "type": "airbrake", "rate": 20, "open_above": 600, "output": "brake_command" }
+    },
+
+    "record": {
+      "trajectory": {
+        "variables": ["time", "geo.altitude", "geo.speed", "brake.value", "drag.force"],
+        "every": 0.1,
+        "file": "airbrake_rocket.json"
+      }
+    },
+
+    "stop": "geo.altitude < 0"
+  }
+}

@@ -1,0 +1,124 @@
+// A made-up small rocket with six degrees of freedom, as a vehicle file: a structure and a
+// propellant grain that burns from its bore outwards, a motor from a thrust table, the
+// aerodynamics of an axisymmetric body with damping, and a parachute. Its profiles: "nominal"
+// (rail, powered and coasting flight, parachute from the apogee) and "ballistic" (no
+// parachute). ../../six_dof_rocket.jsonc and ../../monte_carlo_rocket.jsonc fly it.
+// All data is made up.
+//
+// Check it with:  flukt check examples/vehicles/example_rocket/vehicle.jsonc --run
+{
+  "$schema": "../../../schema/flukt-vehicle.schema.json",
+  "format_version": 1,
+  "kind": "vehicle",
+
+  "name": "Example rocket",
+  "version": "1.0.0",
+  "description": "A made-up small rocket, 25 kg at lift-off, with a solid motor and a parachute",
+  "authors": ["Flukt examples"],
+  "license": "MIT",
+  "sources": ["Made up"],
+  "fidelity": "Rigid body with six degrees of freedom; normal force linear in the sine of the angle of attack; drag from one table of Mach number; the parachute as drag only, without its own dynamics",
+  "keywords": ["rocket", "sounding rocket", "6-DOF", "parachute"],
+
+  "parameters": {
+    "thrust_factor": { "value": 1.0, "unit": "1", "range": [0.9, 1.1],
+                       "description": "Factor on the motor's thrust; the mass flow follows",
+                       "uncertainty": { "truncated_normal": { "sd": 0.02, "min": -0.06, "max": 0.06 } } },
+    "drag_factor": { "value": 1.0, "unit": "1", "range": [0.7, 1.3],
+                     "description": "Factor on the axial force (drag) coefficient",
+                     "uncertainty": { "normal": { "sd": 0.05 } } },
+    "parachute_area": { "value": 0.8, "unit": "m^2", "range": [0.1, 3.0],
+                        "description": "Area of the parachute's canopy" }
+  },
+  "inputs": {
+    "rail_length": { "unit": "m", "default": 5.0,
+                     "description": "Length of the launch rail the rocket leaves (the launch site's)" }
+  },
+  "outputs": {
+    "thrust.force": "Thrust of the motor, integration frame",
+    "vehicle.grain.mass": "Propellant left"
+  },
+
+  // The drag table's range of Mach numbers.
+  "envelope": { "aero.mach": { "max": 6.0 } },
+
+  "setup": {
+    "variables": {
+      "rocket.motor_thrust": { "table": "data/motor.csv", "inputs": ["time"], "out_of_range": "clamp" },
+      "rocket.axial_force_coefficient": { "table": "data/drag_coefficient.csv", "inputs": ["aero.mach"], "out_of_range": "clamp" }
+    },
+
+    "vehicle": {
+      "reference_area": 0.0177,
+      "reference_length": 0.15,
+      // The mass, the centre of mass and the inertia follow from the parts. Positions are in
+      // the body frame (x forward) from the nose tip, so they are negative.
+      "parts": {
+        // Everything but the propellant: its centre of mass, and its principal moments of
+        // inertia about it (roll, pitch, yaw).
+        "structure": { "mass": 21.9, "center_of_mass": [-0.93, 0, 0], "inertia": [0.05, 5.6, 5.6] },
+        // A grain that burns from its bore outwards. It lies behind the centre of mass, which
+        // therefore moves forward as it burns.
+        "grain": {
+          "shape": "hollow_cylinder", "radius": 0.05, "length": 0.5, "density": 1750,
+          "position": [-1.5, 0, 0],
+          "mass": { "initial": 3.1, "rate": "-thrust.mass_flow" }
+        }
+      }
+    },
+
+    "models": {
+      "thrust": {
+        "type": "thrust",
+        "reference_force": "thrust_factor * rocket.motor_thrust",
+        "specific_impulse": 230.0,
+        // The centre of the nozzle's exit. With it, the flight includes jet damping and the
+        // other terms of the changing mass.
+        "position": [-1.85, 0, 0]
+      },
+      "aerodynamics": {
+        "type": "axisymmetric",
+        "ca": "drag_factor * rocket.axial_force_coefficient",
+        // Normal force slope of 12 per radian, acting at the centre of pressure 1.4 m behind the nose.
+        "cn": "12 * sin(aero.alpha_total)",
+        "reference_point": [-1.4, 0, 0],
+        "cmq": -150,
+        "clp": -5
+      }
+    }
+  },
+
+  "modes": {
+    // Under the parachute: its drag on the rocket's reference area, and the rocket follows
+    // the airflow without rotating.
+    "parachute": {
+      "models": { "parachute": { "type": "drag_only", "cd": "1.5 * parachute_area / 0.0177" } },
+      "motion": "3dof"
+    }
+  },
+
+  "profiles": {
+    "nominal": {
+      "description": "Rail, powered and coasting flight with six degrees of freedom, parachute from the apogee",
+      "phases": [
+        { "name": "rail", "motion": "rail", "until": "launch.slant_range >= rail_length" },
+        { "name": "flight", "motion": "6dof", "until": "geo.velocity_ned.z > 0 && geo.speed > 1" },
+        { "name": "descent", "modes": ["parachute"] }
+      ]
+    },
+    "ballistic": {
+      "description": "Rail, then flight with six degrees of freedom to the ground, without the parachute",
+      "phases": [
+        { "name": "rail", "motion": "rail", "until": "launch.slant_range >= rail_length" },
+        { "name": "flight", "motion": "6dof" }
+      ]
+    }
+  },
+  "default_profile": "nominal",
+
+  "checks": [
+    { "name": "ballistic", "description": "The ballistic profile in a crosswind, against this version's own results",
+      "scenario": "checks/ballistic.jsonc", "recorder": "check", "reference": "checks/ballistic_reference.csv",
+      "tolerances": { "default": { "rtol": 1e-6, "atol": 1e-6 } } }
+  ]
+}

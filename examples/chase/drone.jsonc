@@ -1,0 +1,51 @@
+// A made-up fast camera drone of 2 kg that keeps station beside the light aircraft of
+// ../light_aircraft.jsonc, flown together with it by chase.jsonc. It is told the aircraft's
+// position and velocity in the Earth-fixed frame at every moment (target_position and
+// target_velocity), and its controller (chase.lua) holds it 40 m west of the aircraft and
+// 15 m above it. Alone, it holds that point beside the aircraft's starting place.
+{
+  "format_version": 1,
+  "description": "A camera drone that keeps station beside an aircraft",
+
+  // The aircraft's world: the round Earth, integrated in the Earth-fixed frame, the ground 50 m
+  // above the ellipsoid.
+  "run": {
+    "central_body": "earth",
+    "integration_frame": "earth_fixed",
+    "terrain": 50,
+    "lua": { "scripts": { "chase": "chase.lua" } }
+  },
+
+  "setup": {
+    "vehicle": { "mass": 2.0, "reference_area": 0.02 },
+
+    "variables": {
+      // The aircraft's position and velocity, Earth-fixed frame: given by the group. Alone, the
+      // aircraft's starting point, at rest.
+      "target_position": { "initial": [3314052.514, 704423.608, 5385780.923] },
+      "target_velocity": { "initial": [0, 0, 0] },
+      // The rotors' force, north-east-down, which the controller sets.
+      "rotor_force": { "initial": [0, 0, -19.6] }
+    },
+
+    // 40 m west of the aircraft's starting point and 15 m above it, hovering.
+    "initial_state": {
+      "position": { "geodetic": { "latitude": { "value": 58.0, "unit": "deg" },
+                                  "longitude": { "value": 11.99932356, "unit": "deg" },
+                                  "altitude": 65.94 } },
+      "velocity": { "ned": [0, 0, 0] }
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "drag": { "type": "drag_only", "cd": 0.5 },
+      "rotors": { "type": "force", "frame": "ned",
+                  "components": ["rotor_force.x", "rotor_force.y", "rotor_force.z"] }
+    },
+
+    "controllers": {
+      "station_keeping": { "lua": "station_keeping", "rate": 20 }
+    }
+  }
+}

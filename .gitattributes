@@ -1,0 +1,11 @@
+# Keep line endings as LF in the repository and in working copies on every platform.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.bsp binary
+*.bpc binary

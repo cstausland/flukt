@@ -1,0 +1,67 @@
+// NASA's F-16 (vehicles/f16) trimmed for level flight and flown straight for three minutes,
+// with its control system's autopilot off, as in NASA's check case 11. The vehicle file holds
+// the aircraft; this file holds the flight: where it starts, the trim, the world it flies
+// through and what to record.
+//
+// Run it with:  flukt run examples/f16.jsonc
+// f16_circle.jsonc includes this file and flies the other profile of the vehicle.
+{
+  "format_version": 1,
+  "description": "NASA F-16 in trimmed level flight",
+
+  "vehicle": { "file": "vehicles/f16/vehicle.jsonc" },
+
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial" },
+
+  "setup": {
+    "variables": {
+      // The pitch attitude at the start, which the trim adjusts.
+      "pitch0": { "initial": 0.046 }
+    },
+
+    // The world the aircraft flies through.
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" }
+    },
+
+    // NASA's starting point: 10,013 ft over the Outer Banks of North Carolina, heading
+    // north-east at 565.7 ft/s (Mach 0.53). Numbers can be given in any unit, as here in NASA's
+    // own (units.md); Flukt converts them to SI units.
+    "initial_state": {
+      "position": { "geodetic": { "latitude": { "value": 36.019167, "unit": "deg" },
+                                  "longitude": { "value": -75.674444, "unit": "deg" },
+                                  "altitude": { "value": 10013, "unit": "ft" } } },
+      "velocity": { "ned": { "value": [400, 400, 0], "unit": "ft/s" } },
+      "attitude": { "euler": { "yaw": { "value": 45, "unit": "deg" }, "pitch": "pitch0", "roll": 0 } },
+      // Turning with the local horizon as the aircraft moves over the curved Earth, as in
+      // steady level flight.
+      "angular_velocity": { "ned": [0, 0, 0] }
+    },
+
+    // Level, unaccelerated flight with the autopilot off: the pilot's trimmed stick and
+    // throttle, and the pitch attitude.
+    "trim": {
+      "adjust": ["f16_control.longStkTrim", "f16_control.throttleTrim", "pitch0"],
+      "zero": ["aero.airspeed_rate", "aero.alpha_rate", "motion.angular_acceleration.y"]
+    },
+
+    "integrator": { "rtol": 1e-10, "atol": 1e-8 },
+
+    "record": {
+      "flight": {
+        "variables": ["time", "geo.latitude", "geo.longitude", "geo.altitude", "aero.airspeed",
+                      "aero.mach", "aero.alpha", "body.yaw", "body.pitch", "body.roll",
+                      "f16_control.el", "f16_control.ail", "f16_control.rdr", "f16_control.PWR"],
+        "every": 0.5,
+        // Recorded in the units of NASA's check data; the files that include this one inherit
+        // them for their recorder "flight".
+        "units": { "geo.altitude": "ft", "aero.airspeed": "kt",
+                   "body.yaw": "deg", "body.pitch": "deg", "body.roll": "deg" },
+        "file": "f16.json"
+      }
+    },
+
+    "stop": "time >= 180"
+  }
+}

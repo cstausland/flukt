@@ -1,0 +1,44 @@
+// The made-up example rocket (vehicles/example_rocket) with six degrees of freedom: it leaves a
+// launch rail, weathercocks into a crosswind, and its centre of mass moves forward as the
+// propellant burns. Its mass properties follow from its parts, and the nozzle's position adds
+// jet damping and the other terms of the changing mass. It flies the vehicle's "ballistic"
+// profile, without the parachute, to the ground.
+// Run it with:  flukt run examples/six_dof_rocket.jsonc
+{
+  "format_version": 1,
+  "description": "Small rocket with six degrees of freedom in a crosswind",
+
+  "vehicle": { "file": "vehicles/example_rocket/vehicle.jsonc", "profile": "ballistic" },
+
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial", "epoch": "2027-06-01T12:00:00Z" },
+
+  "setup": {
+    "initial_state": {
+      "position": { "geodetic": { "latitude": 1.07, "longitude": 0.27, "altitude": 10.0 } },
+      "attitude": { "launch": { "azimuth": 1.0, "elevation": 1.45 } }
+    },
+
+    // The world: gravity, the air, and a crosswind from the north.
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "wind": { "type": "horizontal", "speed": 5.0, "from_direction": 0.0 }
+    },
+
+    "events": {
+      "apogee": { "when": "geo.velocity_ned.z > 0 && geo.speed > 1" }
+    },
+
+    "record": {
+      "trajectory": {
+        "variables": ["time", "geo.altitude", "geo.speed", "aero.mach", "aero.alpha_total",
+                      "body.pitch", "body.yaw", "body.angular_velocity_earth", "vehicle.mass",
+                      "vehicle.center_of_mass.x"],
+        "every": 0.05,
+        "file": "six_dof_rocket.json"
+      }
+    },
+
+    "stop": "geo.altitude < 0"
+  }
+}

@@ -1,0 +1,9 @@
+# Made-up motor for the examples: thrust against burn time.
+# time [s], thrust [N]
+time,thrust
+0.0,0
+0.1,2500
+0.5,2200
+3.0,2000
+3.5,300
+3.6,0

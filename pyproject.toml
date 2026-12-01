@@ -1,0 +1,73 @@
+# The Python package: the module, the command-line program `flukt`, and the examples.
+#   pip install flukt        (ready-built wheels)
+#   pip install .            (from the source: needs a C++20 compiler and CMake 3.25 or newer)
+
+[build-system]
+requires = ["scikit-build-core>=0.11", "pybind11>=3.0"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "flukt"
+dynamic = ["version"]
+description = "Simulation of flying rigid bodies: rockets, aircraft and orbits, set up in JSON"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "third_party/json/LICENSE.MIT", "third_party/lua/LICENSE",
+                 "third_party/erfa/LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+authors = [{ name = "cstausland" }]
+keywords = ["flight simulation", "flight dynamics", "6dof", "rocket", "aircraft", "spacecraft",
+            "orbit", "trajectory", "monte carlo"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
+]
+
+[project.urls]
+Homepage = "https://github.com/cstausland/flukt"
+Documentation = "https://github.com/cstausland/flukt/blob/main/docs/user_guide.md"
+Changelog = "https://github.com/cstausland/flukt/blob/main/CHANGELOG.md"
+Issues = "https://github.com/cstausland/flukt/issues"
+
+[project.optional-dependencies]
+test = ["pytest", "jsonschema", "scipy"]
+
+[tool.scikit-build]
+minimum-version = "0.11"
+cmake.version = ">=3.25"
+cmake.build-type = "Release"
+wheel.packages = []
+# Never ship build output or the virtual environment.
+sdist.exclude = ["build/", ".venv/", "dist/"]
+
+[tool.scikit-build.cmake.define]
+FLUKT_BUILD_PYTHON = "ON"
+FLUKT_BUILD_CLI = "ON"
+FLUKT_BUILD_TESTS = "OFF"
+FLUKT_BUILD_BENCHMARKS = "OFF"
+FLUKT_BUILD_C_API = "OFF"
+
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "CMakeLists.txt"
+regex = 'VERSION\s+(?P<value>\d+\.\d+\.\d+)'
+
+[tool.cibuildwheel]
+build-frontend = "build"
+skip = ["*-musllinux_*", "*-win32", "*_i686"]
+test-extras = ["test"]
+test-command = "pytest -q {project}/tests/python"
+
+# Apple silicon, macOS 13.3 or newer (as the user guide says).
+[tool.cibuildwheel.macos]
+archs = ["arm64"]
+environment = { MACOSX_DEPLOYMENT_TARGET = "13.3" }

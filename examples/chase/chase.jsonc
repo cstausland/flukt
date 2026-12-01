@@ -1,0 +1,41 @@
+// A group: a made-up camera drone (drone.jsonc) films the light aircraft of
+// ../light_aircraft.jsonc through its takeoff, circuit and landing, keeping station 40 m west of
+// it and 15 m above. The drone is told where the aircraft is at every moment (continuous links):
+// the aircraft is integrated over each second first, and the drone then reads it from the
+// aircraft's steps. All data is made up.
+//
+// Run it with:  flukt run examples/chase/chase.jsonc
+{
+  "format_version": 1,
+  "kind": "group",
+  "description": "A camera drone keeps station beside a light aircraft",
+
+  "members": {
+    "plane": { "configuration": "../light_aircraft.jsonc" },
+    "drone": { "configuration": "drone.jsonc" }
+  },
+
+  "exchange": { "every": 1 },
+
+  "links": {
+    "drone.target_position": { "from": "plane.geo.position_fixed", "coupling": "continuous" },
+    "drone.target_velocity": { "from": "plane.geo.velocity_fixed", "coupling": "continuous" }
+  },
+
+  // Where the drone is as the aircraft's pilot would see it: in the aircraft's body axes.
+  "relative": {
+    "camera": { "from": "plane", "to": "drone", "frame": "body" }
+  },
+
+  // Ends when the aircraft has stopped on the runway.
+  "stop": "plane.geo.speed < 0.2 && plane.time > 60",
+
+  "record": {
+    "chase": {
+      "variables": ["time", "camera.position", "camera.range", "plane.geo.height_above_terrain",
+                    "plane.aero.airspeed", "drone.rotor_force"],
+      "every": 1,
+      "file": "chase.json"
+    }
+  }
+}

@@ -1,0 +1,82 @@
+// The made-up two-stage launcher of vehicles/example_launcher flying into a 200 km orbit. The
+// vehicle file holds the launcher; this file holds the flight: where it starts, the pitch
+// program, the world it flies through and the orbit it aims for. The pitch program is a table
+// of time whose values are stored variables, so an optimiser can try another program in each
+// run without a new setup: see optimize_launch_to_orbit.py.
+//
+// Run the nominal program with:  flukt run examples/launch_to_orbit.jsonc
+{
+  "format_version": 1,
+  "description": "Two-stage launcher into a 200 km orbit",
+
+  "vehicle": {
+    "file": "vehicles/example_launcher/vehicle.jsonc",
+    // The vehicle's inputs: where it points, from the pitch program below and due east.
+    "inputs": {
+      "pitch_command": "pitch_program",
+      "heading_command": "launch_azimuth"
+    }
+  },
+
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial", "epoch": "2027-06-01T12:00:00Z" },
+
+  "setup": {
+    "initial_state": {
+      // On the pad at 28.6 degrees north, at rest on the ground (the default velocity).
+      "position": { "geodetic": { "latitude": 0.5, "longitude": -1.4, "altitude": 0.0 } }
+    },
+
+    "variables": {
+      // The pitch program: degrees above the local horizon. The first 8 seconds rise
+      // straight up; the optimiser chooses the other nodes.
+      "pitch_20": { "initial": 82.0 },
+      "pitch_50": { "initial": 62.0 },
+      "pitch_90": { "initial": 42.0 },
+      "pitch_140": { "initial": 26.0 },
+      "pitch_220": { "initial": 14.0 },
+      "pitch_320": { "initial": 6.0 },
+      "pitch_420": { "initial": 0.0 },
+      "pitch_program": {
+        "table": {
+          "axes": [[0, 8, 20, 50, 90, 140, 220, 320, 420]],
+          "values": [90, 90, "pitch_20", "pitch_50", "pitch_90", "pitch_140", "pitch_220", "pitch_320", "pitch_420"]
+        },
+        "inputs": ["time"],
+        "value_scale": 0.017453292519943295,  // degrees to radians
+        "out_of_range": "clamp"
+      },
+      // Due east, in radians clockwise from north.
+      "launch_azimuth": 1.5707963267948966
+    },
+
+    // The world the launcher flies through.
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" }
+    },
+
+    "record": {
+      "trajectory": {
+        "variables": ["time", "geo.altitude", "geo.speed", "orbit.inertial_speed", "vehicle.mass",
+                      "pitch_program", "orbit.periapsis_altitude", "orbit.apoapsis_altitude"],
+        "every": 2.0,
+        "file": "launch_to_orbit.json"
+      }
+    },
+
+    // A program that is too flat brings the launcher down.
+    "stop": "geo.altitude < 0"
+  },
+
+  // Changes to the phases of the vehicle's profile, by name. The target orbit is the
+  // mission's: cut off as soon as the orbit's lowest point is 200 km up, or when the
+  // propellant is gone.
+  "phases": {
+    "second_stage": {
+      "until": [
+        { "when": "orbit.periapsis_altitude >= 200000", "next": "end" },
+        { "when": "vehicle.second_propellant.mass <= 0", "next": "end" }
+      ]
+    }
+  }
+}

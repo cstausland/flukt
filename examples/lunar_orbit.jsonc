@@ -1,0 +1,46 @@
+// A probe in an eccentric orbit around the Moon for two days, pulled also by the Earth and the
+// Sun. The Moon turns as the IAU's model says; the inertial frame is centred on the Moon, with
+// the axes of the ICRF. The probe is made up.
+// Run it with:  flukt run examples/lunar_orbit.jsonc
+{
+  "format_version": 1,
+  "description": "Probe in orbit around the Moon, with the Earth and the Sun",
+
+  "run": {
+    "central_body": "moon",
+    "integration_frame": "moon_inertial",
+    "epoch": "2027-03-01T00:00:00 TDB",
+    "orientation": "full"
+  },
+
+  "setup": {
+    "vehicle": { "mass": 400 },
+
+    "initial_state": {
+      // 100 km above the surface at the lowest point, about 3000 km at the highest.
+      "position": { "cartesian": [1837400, 0, 0] },
+      "velocity": { "cartesian": [0, 1386.6, 1386.6] }
+    },
+
+    "models": {
+      "gravity": { "type": "point_mass" },
+      "earth": { "type": "third_body", "body": "earth" },
+      "sun": { "type": "third_body", "body": "sun" },
+      "sunlight": { "type": "radiation_pressure", "area": 3.0, "cr": 1.4 }
+    },
+
+    "integrator": { "method": "dop853", "rtol": 1e-12, "atol": 1e-6 },
+
+    "stop": ["time >= 172800", "geo.altitude < 0"],
+
+    "record": {
+      "orbit": {
+        "variables": ["time", "inertial.position", "geo.latitude", "geo.longitude", "geo.altitude",
+                      "orbit.periapsis_altitude", "orbit.apoapsis_altitude", "orbit.inclination",
+                      "sunlight.illumination"],
+        "every": 120,
+        "file": "lunar_orbit.json"
+      }
+    }
+  }
+}

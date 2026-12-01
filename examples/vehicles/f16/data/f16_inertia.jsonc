@@ -1,0 +1,47 @@
+// F-16 inertia model (a la Stevens & Lewis): translated from F16_inertia.dml (DAVE-ML) by tools/daveml_to_flukt.py.
+// Do not edit; translate again. Units are the model's own.
+//
+// Inputs, to bind in the including configuration:
+//   f16_inertia.CG_PCT_MAC             vrsPositionOfCM (pct)
+// Outputs:
+//   f16_inertia.XIXX                   bodyMomentOfInertia_Roll (slugft2)
+//   f16_inertia.XIYY                   bodyMomentOfInertia_Pitch (slugft2)
+//   f16_inertia.XIZZ                   bodyMomentOfInertia_Yaw (slugft2)
+//   f16_inertia.XIZX                   bodyProductOfInertia_ZX (slugft2)
+//   f16_inertia.XIXY                   bodyProductOfInertia_XY (slugft2)
+//   f16_inertia.XIYZ                   bodyProductOfInertia_YZ (slugft2)
+//   f16_inertia.XMASS                  totalMass (slug)
+//   f16_inertia.DYCG                   bodyPositionOfCmWrtMrc_Y (ft)
+//   f16_inertia.DZCG                   bodyPositionOfCmWrtMrc_Z (ft)
+//   f16_inertia.DXCG                   bodyPositionOfCmWrtMrc_X (ft)
+{
+  "format_version": 1,
+  "setup": {
+    "variables": {
+      // vrsPositionOfCM, pct: Longitudinal location of the center of mass in percent of MAC. Reference location is 35%.
+      "f16_inertia.CG_PCT_MAC": {"initial": 35.0},
+      // referenceWingChord, ft: Mean aerodynamic chord, needed for center-of-mass calculations
+      "f16_inertia.CBAR": 11.32,
+      // bodyMomentOfInertia_Roll, slugft2: Rolling moment of inertia about the body X axis
+      "f16_inertia.XIXX": 9496.0,
+      // bodyMomentOfInertia_Pitch, slugft2: Pitching moment of inertia about the body Y axis
+      "f16_inertia.XIYY": 55814.0,
+      // bodyMomentOfInertia_Yaw, slugft2: Yawing moment of inertia about the body Z axis
+      "f16_inertia.XIZZ": 63100.0,
+      // bodyProductOfInertia_ZX, slugft2: Cross-product of inertia in the body X-Z plane
+      "f16_inertia.XIZX": 982.0,
+      // bodyProductOfInertia_XY, slugft2: Cross-product of inertia in the body X-Y plane
+      "f16_inertia.XIXY": 0.0,
+      // bodyProductOfInertia_YZ, slugft2: Cross-product of inertia in the body Y-Z plane
+      "f16_inertia.XIYZ": 0.0,
+      // totalMass, slug: Total mass of vehicle (20,500 lbm)
+      "f16_inertia.XMASS": 637.1595,
+      // bodyPositionOfCmWrtMrc_Y, ft: Lateral location of the center of mass relative to the plane of symmetry (0 BL), positive if the CM is right of the X-Z p
+      "f16_inertia.DYCG": 0.0,
+      // bodyPositionOfCmWrtMrc_Z, ft: Vertical location of the center of mass relative to the bottom of the flat part of the belly, positive if the CM is below
+      "f16_inertia.DZCG": 0.0,
+      // bodyPositionOfCmWrtMrc_X, ft: Longitudinal location of the center of mass relative to the moment reference center (35% MAC), positive if the CM is forw
+      "f16_inertia.DXCG": "(0.01 * f16_inertia.CBAR * (35.0 - f16_inertia.CG_PCT_MAC))"
+    }
+  }
+}

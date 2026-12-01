@@ -1,0 +1,34 @@
+// Check case of the example rocket: its ballistic profile in a 5 m/s crosswind, recorded every
+// second. ballistic_reference.csv is the recorder "check" of this version's own run:
+//   flukt run examples/vehicles/example_rocket/checks/ballistic.jsonc --all --out <folder>
+{
+  "format_version": 1,
+  "description": "Check case: the example rocket's ballistic profile in a crosswind",
+
+  "vehicle": { "file": "../vehicle.jsonc", "profile": "ballistic" },
+
+  // The simple Earth orientation, the same in every build (also without ERFA), so that the
+  // reference holds for all of them.
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial", "epoch": "2027-06-01T12:00:00Z",
+           "earth_orientation": "simple" },
+
+  "setup": {
+    // Tight tolerances: the results must not depend on the integrator's steps, which other
+    // platforms' rounding can change (at the default tolerances by more than the check allows).
+    "integrator": { "rtol": 1e-12, "atol": 1e-10 },
+    "initial_state": {
+      "position": { "geodetic": { "latitude": 1.07, "longitude": 0.27, "altitude": 10.0 } },
+      "attitude": { "launch": { "azimuth": 1.0, "elevation": 1.45 } }
+    },
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "wind": { "type": "horizontal", "speed": 5.0, "from_direction": 0.0 }
+    },
+    "record": {
+      "check": { "variables": ["time", "geo.altitude", "geo.speed", "body.pitch", "body.yaw", "vehicle.mass"],
+                 "every": 1.0 }
+    },
+    "stop": "geo.altitude < 0"
+  }
+}

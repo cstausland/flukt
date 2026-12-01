@@ -1,0 +1,179 @@
+// The F-16 that NASA published for its check cases of flight simulators (NASA/TM-2015-218675):
+// subsonic aerodynamics, engine, mass properties, and two control systems, as DAVE-ML models.
+// tools/daveml_to_flukt.py translated them into the files in data/; this file binds their
+// inputs to Flukt's variables, in the models' units (feet, degrees, knots, pounds), and sets
+// up the aircraft.
+//
+// Two profiles: "control" flies with NASA's simple control system (F16_control: stability
+// augmentation and an autopilot, both off unless a scenario switches them on), "navigation"
+// with its guidance, navigation and control system (F16_gnc), which engages at the start and
+// can circle a pole. ../../f16.jsonc and ../../f16_circle.jsonc fly them.
+//
+// Check it on its own with:  flukt check examples/vehicles/f16/vehicle.jsonc
+{
+  "$schema": "../../../schema/flukt-vehicle.schema.json",
+  "format_version": 1,
+  "kind": "vehicle",
+
+  "name": "NASA F-16",
+  "version": "1.0.0",
+  "description": "The F-16 of NASA's check cases for flight simulators: subsonic aerodynamics, engine, mass properties and two control systems",
+  "authors": ["NASA Engineering and Safety Center (models)", "Flukt examples (this file)"],
+  "license": "Public domain (a work of the US Government)",
+  "sources": [
+    "NASA/TM-2015-218675: check cases for verification of six-degree-of-freedom flight vehicle simulations, F16_package from https://nescacademy.nasa.gov/flightsim/2015",
+    "Aerodynamics: Garza and Morelli, NASA TM-2003-212145, from the data of NASA TP-1538",
+    "Engine: Stevens and Lewis, Aircraft Control and Simulation"
+  ],
+  "fidelity": "Subsonic aerodynamic data; engine thrust from tables of Mach number, altitude and power lever angle; a rigid aircraft in flight, without landing gear",
+  "keywords": ["aircraft", "fighter", "DAVE-ML", "check cases"],
+  "include": ["data/f16_aero.jsonc", "data/f16_prop.jsonc", "data/f16_inertia.jsonc",
+              "data/f16_control.jsonc", "data/f16_gnc.jsonc"],
+
+  // Values a scenario may set. Their starting values come from the DAVE-ML models, except the
+  // centre of mass, which NASA's check cases put at 25 % of the chord.
+  "parameters": {
+    "f16_inertia.CG_PCT_MAC": { "unit": "%", "description": "Position of the centre of mass along the mean aerodynamic chord" },
+    "f16_control.sasOn": { "unit": "1", "range": [0, 1], "description": "Simple control system: stability augmentation on (1) or off (0)" },
+    "f16_control.apOn": { "unit": "1", "range": [0, 1], "description": "Simple control system: autopilot on (1) or off (0)" },
+    "f16_control.altCmd": { "unit": "ft", "description": "Simple control system: altitude to hold, above sea level" },
+    "f16_control.keasCmd": { "unit": "kn", "description": "Simple control system: equivalent airspeed to hold" },
+    "f16_control.baseChiCmd": { "unit": "deg", "description": "Simple control system: course to follow, clockwise from north" },
+    "f16_gnc.circlePoleSW": { "unit": "1", "range": [0, 1], "description": "Navigation system: circle the North Pole (1) or the point where the equator meets the date line (0)" }
+  },
+  // Signals a scenario may define: the pilot's controls, and the distance to a track.
+  "inputs": {
+    "f16_control.throttle": { "unit": "1", "description": "Pilot's throttle, 0 to 1, added to the trimmed position" },
+    "f16_control.longStk": { "unit": "1", "description": "Pilot's stick, pitch, -1 to 1, added to the trimmed position" },
+    "f16_control.latStk": { "unit": "1", "description": "Pilot's stick, roll, -1 to 1" },
+    "f16_control.pedal": { "unit": "1", "description": "Pilot's pedals, yaw, -1 to 1" },
+    "f16_control.latOffset": { "unit": "ft", "description": "Distance to the right of the track the autopilot follows" }
+  },
+  // The ranges of the aerodynamic tables, in degrees; beyond them the tables are clamped.
+  "envelope": {
+    "f16_aero.alpha": { "min": -10, "max": 45 },
+    "f16_aero.beta": { "min": -30, "max": 30 }
+  },
+
+  "outputs": {
+    "f16_aero.el": "Elevator deflection, degrees",
+    "f16_aero.ail": "Aileron deflection, degrees",
+    "f16_aero.rdr": "Rudder deflection, degrees",
+    "f16_prop.PWR": "Power lever angle, percent: 50 is military (dry) power, 100 full afterburner"
+  },
+
+  "setup": {
+    "motion": "6dof",
+
+    "variables": {
+      // NASA's check cases put the centre of mass at 25 % of the chord.
+      "f16_inertia.CG_PCT_MAC": { "initial": 25.0 },
+
+      // Aerodynamics: air data in feet and degrees, rates relative to the air (which turbulence
+      // can turn), surfaces from the simple control system (the navigation mode changes that).
+      "f16_aero.vt": "aero.airspeed / 0.3048",
+      "f16_aero.alpha": "aero.alpha * 180 / pi",
+      "f16_aero.beta": "aero.beta * 180 / pi",
+      "f16_aero.p": "aero.angular_velocity.x",
+      "f16_aero.q": "aero.angular_velocity.y",
+      "f16_aero.r": "aero.angular_velocity.z",
+      "f16_aero.el": "f16_control.el",
+      "f16_aero.ail": "f16_control.ail",
+      "f16_aero.rdr": "f16_control.rdr",
+
+      // Engine: power lever angle from the control system.
+      "f16_prop.PWR": "f16_control.PWR",
+      "f16_prop.ALT": "geo.altitude / 0.3048",
+      "f16_prop.RMACH": "aero.mach",
+
+      // The feedback of the simple control system.
+      "f16_control.altMsl": "geo.altitude / 0.3048",
+      "f16_control.Vequiv": "aero.equivalent_airspeed * 3600 / 1852",
+      "f16_control.alpha": "aero.alpha * 180 / pi",
+      "f16_control.beta": "aero.beta * 180 / pi",
+      "f16_control.phi": "body.roll * 180 / pi",
+      "f16_control.theta": "body.pitch * 180 / pi",
+      "f16_control.psi": "body.yaw * 180 / pi",
+      "f16_control.pb": "body.angular_velocity_earth.x",
+      "f16_control.qb": "body.angular_velocity_earth.y",
+      "f16_control.rb": "body.angular_velocity_earth.z",
+
+      // The feedback of the navigation system, with the position it navigates by.
+      "f16_gnc.altMsl": "geo.altitude / 0.3048",
+      "f16_gnc.Vequiv": "aero.equivalent_airspeed * 3600 / 1852",
+      "f16_gnc.alpha": "aero.alpha * 180 / pi",
+      "f16_gnc.beta": "aero.beta * 180 / pi",
+      "f16_gnc.phi": "body.roll * 180 / pi",
+      "f16_gnc.theta": "body.pitch * 180 / pi",
+      "f16_gnc.psi": "body.yaw * 180 / pi",
+      "f16_gnc.pb": "body.angular_velocity_earth.x",
+      "f16_gnc.qb": "body.angular_velocity_earth.y",
+      "f16_gnc.rb": "body.angular_velocity_earth.z",
+      "f16_gnc.ownshipN_deg": "geo.latitude * 180 / pi",
+      "f16_gnc.ownshipE_deg": "geo.longitude * 180 / pi"
+    },
+
+    // The aerodynamic model's moment reference point is the vehicle's reference point; the
+    // centre of mass lies DXCG feet ahead of it. Products of inertia enter the tensor negated.
+    "vehicle": {
+      "mass": "f16_inertia.XMASS * 14.593902937206364",
+      "center_of_mass": ["f16_inertia.DXCG * 0.3048", "f16_inertia.DYCG * 0.3048", "f16_inertia.DZCG * 0.3048"],
+      "inertia": ["f16_inertia.XIXX * 1.3558179483314004", "-f16_inertia.XIXY * 1.3558179483314004", "-f16_inertia.XIZX * 1.3558179483314004",
+                  "-f16_inertia.XIXY * 1.3558179483314004", "f16_inertia.XIYY * 1.3558179483314004", "-f16_inertia.XIYZ * 1.3558179483314004",
+                  "-f16_inertia.XIZX * 1.3558179483314004", "-f16_inertia.XIYZ * 1.3558179483314004", "f16_inertia.XIZZ * 1.3558179483314004"],
+      "reference_area": "f16_aero.sref * 0.09290304"
+    },
+
+    "models": {
+      "aerodynamics": {
+        "type": "coefficients",
+        "force_coefficients": ["f16_aero.cx", "f16_aero.cy", "f16_aero.cz"],
+        "moment_coefficients": ["f16_aero.cl", "f16_aero.cm", "f16_aero.cn"],
+        "reference_span": "f16_aero.bspan * 0.3048",
+        "reference_chord": "f16_aero.cbar * 0.3048"
+      },
+      // The thrust acts along the body x axis through the moment reference point, so it has no
+      // moment about the centre of mass, which lies on that axis.
+      "engine": {
+        "type": "force", "frame": "body",
+        "components": ["f16_prop.FEX * 4.4482216152605", "f16_prop.FEY * 4.4482216152605", "f16_prop.FEZ * 4.4482216152605"]
+      }
+    }
+  },
+
+  "modes": {
+    // The navigation system moves the surfaces and the throttle instead.
+    "navigation": {
+      "variables": {
+        "f16_aero.el": "f16_gnc.el",
+        "f16_aero.ail": "f16_gnc.ail",
+        "f16_aero.rdr": "f16_gnc.rdr",
+        "f16_prop.PWR": "f16_gnc.PWR"
+      }
+    }
+  },
+
+  "profiles": {
+    "control": {
+      "description": "One phase with the simple control system",
+      "phases": [ { "name": "flight" } ]
+    },
+    "navigation": {
+      "description": "One phase with the navigation system, which engages at the start and holds the altitude and the equivalent airspeed it finds there",
+      "phases": [
+        { "name": "flight", "modes": ["navigation"],
+          "at_start": { "f16_gnc.apOn": 1, "f16_gnc.altCmd": "geo.altitude / 0.3048",
+                        "f16_gnc.keasCmd": "aero.equivalent_airspeed * 3600 / 1852" } }
+      ]
+    }
+  },
+  "default_profile": "control",
+
+  // NASA's check cases 11 to 16, against the results of three other tools, are in
+  // tests/validation/test_nesc_f16.cpp; this check case guards this vehicle file's own results.
+  "checks": [
+    { "name": "level_flight", "description": "Trimmed level flight for three minutes (NASA's case 11), against this version's own results",
+      "scenario": "checks/level_flight.jsonc", "recorder": "check", "reference": "checks/level_flight_reference.csv",
+      "tolerances": { "default": { "rtol": 1e-6, "atol": 1e-6 } } }
+  ]
+}

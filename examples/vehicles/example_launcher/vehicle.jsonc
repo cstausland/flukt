@@ -1,0 +1,108 @@
+// A made-up two-stage launcher as a vehicle file: everything about the launcher itself, and
+// nothing about where it flies or which orbit it aims for. ../../launch_to_orbit.jsonc flies
+// it. All data is made up.
+//
+// Check it on its own with:  flukt check examples/vehicles/example_launcher/vehicle.jsonc
+{
+  "$schema": "../../../schema/flukt-vehicle.schema.json",
+  "format_version": 1,
+  "kind": "vehicle",
+
+  "name": "Example two-stage launcher",
+  "version": "1.0.0",
+  "description": "A made-up small launcher for performance studies with three degrees of freedom",
+  "authors": ["Flukt examples"],
+  "license": "MIT",
+  "sources": ["Made up: numbers chosen to reach a 200 km orbit"],
+  "fidelity": "Point mass whose attitude follows commands; drag from one table of Mach number; thrust corrected for the ambient pressure",
+  "keywords": ["launcher", "two stages", "orbit", "3-DOF"],
+
+  // What a scenario may set.
+  "parameters": {
+    "payload_mass": { "value": 200, "unit": "kg", "range": [0, 400],
+                      "description": "Mass carried on top of the second stage" },
+    "thrust_factor": { "value": 1.0, "unit": "1", "range": [0.9, 1.1],
+                       "description": "Factor on the thrust of both stages; the mass flow follows",
+                       "uncertainty": { "truncated_normal": { "sd": 0.01, "min": -0.03, "max": 0.03 } } }
+  },
+  // What a scenario must define: where the launcher points.
+  "inputs": {
+    "pitch_command": { "unit": "rad", "description": "Elevation of the body x axis above the local horizon" },
+    "heading_command": { "unit": "rad", "description": "Azimuth of the body x axis, clockwise from north" }
+  },
+  "outputs": {
+    "first_engine.force": "Thrust of the first stage, in the integration frame",
+    "second_engine.force": "Thrust of the second stage, in the integration frame",
+    "vehicle.second_propellant.mass": "Propellant left in the second stage"
+  },
+
+  "setup": {
+    "vehicle": {
+      "reference_area": 1.13,
+      // Point masses: the attitude follows commands, so only the masses matter. Centres of mass
+      // in the body frame (x forward) from the nose tip.
+      "parts": {
+        "first_stage": { "mass": 900, "center_of_mass": [-14.0, 0, 0] },
+        "first_propellant": { "mass": { "initial": 10000, "rate": "-first_engine.mass_flow" },
+                              "center_of_mass": [-12.5, 0, 0] },
+        "second_stage": { "mass": 200, "center_of_mass": [-5.0, 0, 0] },
+        "second_propellant": { "mass": { "initial": 2400, "rate": "-second_engine.mass_flow" },
+                               "center_of_mass": [-4.5, 0, 0] },
+        "payload": { "mass": "payload_mass", "center_of_mass": [-1.5, 0, 0] }
+      }
+    },
+
+    "models": {
+      // Thrust in vacuum, less at sea level through the nozzle's exit area.
+      "first_engine": {
+        "type": "thrust",
+        "reference_force": "220000 * thrust_factor",
+        "exit_area": 0.4,
+        "reference_pressure": 0.0,
+        "specific_impulse": 310.0
+      },
+      "second_engine": {
+        "type": "thrust",
+        "active": false,
+        "reference_force": "30000 * thrust_factor",
+        "exit_area": 0.1,
+        "reference_pressure": 0.0,
+        "specific_impulse": 345.0
+      },
+      "drag": {
+        "type": "drag_only",
+        "cd": { "table": "data/drag_coefficient.csv", "inputs": ["aero.mach"], "out_of_range": "clamp" }
+      }
+    },
+
+    "motion": { "type": "3dof", "attitude": "command", "pitch": "pitch_command", "yaw": "heading_command" }
+  },
+
+  "profiles": {
+    "ascent": {
+      "description": "First stage to burnout, separation and four seconds of coasting, second stage to burnout",
+      "phases": [
+        { "name": "first_stage", "until": "vehicle.first_propellant.mass <= 0" },
+        { "name": "separation",
+          // Drop the empty first stage, and record it for a run of its own
+          // (../../first_stage_impact.py flies it to the ground).
+          "vehicle": { "parts": { "first_stage": null, "first_propellant": null } },
+          "models": { "first_engine": { "active": false } },
+          "releases": [ { "name": "first_stage", "vehicle": "../example_first_stage/vehicle.jsonc",
+                          "profile": "falling", "position": [-14.0, 0, 0],
+                          "parameters": { "residual_propellant": "max(0, vehicle.first_propellant.mass)" } } ],
+          "until": "phase.time >= 4" },
+        { "name": "second_stage",
+          "models": { "second_engine": { "active": true } },
+          "until": "vehicle.second_propellant.mass <= 0" }
+      ]
+    }
+  },
+
+  // Run by:  flukt check examples/vehicles/example_launcher/vehicle.jsonc --run
+  "checks": [
+    { "name": "ascent", "description": "The ascent with a fixed pitch program, against this version's own results",
+      "scenario": "checks/ascent.jsonc", "recorder": "check", "reference": "checks/ascent_reference.csv",
+      "tolerances": { "default": { "rtol": 1e-6, "atol": 1e-3 } } }
+  ]
+}

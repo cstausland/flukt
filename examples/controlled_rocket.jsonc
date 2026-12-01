@@ -1,0 +1,73 @@
+// The made-up rocket of six_dof_rocket.jsonc with fins and a pitch autopilot: a PID controller,
+// running 100 times a second, commands the fins through an actuator so that the rocket follows a
+// pitch program. All data is made up.
+//
+// Run it with:  flukt run examples/controlled_rocket.jsonc
+{
+  "format_version": 1,
+  "description": "Small rocket with fins and a pitch autopilot",
+  "include": ["six_dof_rocket.jsonc"],
+
+  // The phases below replace the vehicle's profile, which six_dof_rocket.jsonc names; null
+  // removes that.
+  "vehicle": { "profile": null },
+
+  "setup": {
+    "variables": {
+      // The pitch program: 83 degrees off the rail, down to 70 degrees during the burn.
+      "pitch_program": {
+        "table": { "axes": [[0, 1, 4, 30]], "values": [83, 83, 70, 70] },
+        "inputs": ["time"],
+        "value_scale": 0.017453292519943295,
+        "out_of_range": "clamp"
+      },
+      // Assigned by the autopilot, held between its runs.
+      "fin_command": { "initial": 0.0 }
+    },
+
+    "models": {
+      // No wind here, so that the flight stays in the plane of the launch.
+      "wind": null,
+      // The fins move like a damped second-order system, at most 4 rad/s and 0.25 rad.
+      "fins": {
+        "type": "actuator", "order": 2, "command": "fin_command",
+        "natural_frequency": 60, "damping": 0.7, "rate_limit": 4, "min": -0.25, "max": 0.25
+      },
+      // Their pitching moment: a made-up coefficient of 20 per radian of deflection.
+      "fin_moment": {
+        "type": "moment", "frame": "body",
+        "components": [0, "20 * aero.dynamic_pressure * vehicle.reference_area * vehicle.reference_length * fins.position", 0]
+      }
+    },
+
+    "record": {
+      "trajectory": {
+        "variables": ["time", "geo.altitude", "geo.speed", "aero.mach", "aero.alpha_total",
+                      "body.pitch", "pitch_program", "fin_command", "fins.position"],
+        "every": 0.02,
+        "file": "controlled_rocket.json"
+      }
+    }
+  },
+
+  "phases": [
+    { "name": "rail", "motion": "rail", "until": "launch.slant_range >= 5" },
+    { "name": "controlled", "motion": "6dof",
+      "controllers": {
+        "autopilot": {
+          "type": "pid", "rate": 100,
+          "measurement": "body.pitch", "setpoint": "pitch_program",
+          // Twice this proportional gain makes the loop unstable just after burnout, where the
+          // dynamic pressure, and so the fins' effect, is highest. The gains may also be
+          // expressions, for example of aero.dynamic_pressure, to schedule them.
+          "kp": 1.0, "ki": 3.0, "kd": 0.1,
+          "min": -0.25, "max": 0.25,
+          "output": "fin_command"
+        }
+      },
+      "until": "time >= 12" },
+    // As the rocket slows towards apogee, the fins can no longer hold the pitch: centre them.
+    // Controllers are settings, which later phases inherit, so the autopilot is switched off.
+    { "name": "coast", "at_start": { "fin_command": 0 }, "controllers": { "autopilot": { "active": false } } }
+  ]
+}

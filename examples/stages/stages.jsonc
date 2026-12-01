@@ -1,0 +1,33 @@
+// A group: the made-up launcher of ../launch_to_orbit.jsonc flies to orbit, and its first stage
+// (first_stage.jsonc) joins the group when the launcher releases it at separation, and falls to
+// the sea. What ../first_stage_impact.py does in two runs, one after the other, the group does
+// in one. All data is made up.
+//
+// Run it with:  flukt run examples/stages/stages.jsonc
+{
+  "format_version": 1,
+  "kind": "group",
+  "description": "A launcher and its first stage, which joins at separation",
+
+  "members": {
+    "launcher": { "configuration": "../launch_to_orbit.jsonc" },
+    "first_stage": { "configuration": "first_stage.jsonc",
+                     "joins": { "from": "launcher", "release": "first_stage" } }
+  },
+
+  "exchange": { "every": 1 },
+
+  "relative": {
+    "apart": { "from": "launcher", "to": "first_stage" }
+  },
+
+  // The group ends when both runs have: the launcher in orbit, the stage on the ground.
+  "record": {
+    "flight": {
+      "variables": ["time", "launcher.geo.altitude", "launcher.geo.speed",
+                    "first_stage.geo.altitude", "apart.range"],
+      "every": 5,
+      "file": "stages.json"
+    }
+  }
+}

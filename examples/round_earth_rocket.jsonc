@@ -1,0 +1,57 @@
+// The same made-up rocket over the round, rotating Earth, launched from rest.
+// Run it with:  flukt run examples/round_earth_rocket.jsonc
+{
+  "format_version": 1,
+  "description": "Small rocket over the round Earth, in two phases",
+
+  "run": {
+    "central_body": "earth",
+    "integration_frame": "earth_inertial",
+    "epoch": "2027-06-01T12:00:00Z"
+  },
+
+  "setup": {
+    "initial_state": {
+      "position": { "geodetic": { "latitude": 1.07, "longitude": 0.27, "altitude": 10.0 } },
+      "attitude": { "launch": { "azimuth": 1.0, "elevation": 1.4 } }
+    },
+    "vehicle": {
+      "mass": { "initial": 25.0, "rate": "-thrust.mass_flow" },
+      "reference_area": 0.0177
+    },
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "thrust": {
+        "type": "thrust",
+        // Time since lift-off: the time of the whole run, not of the phase, because the
+        // burn continues across the phase change below.
+        "reference_force": { "table": "data/small_motor.csv", "inputs": ["time"], "out_of_range": "clamp" },
+        "specific_impulse": 230.0,
+        "exit_area": 0.002,
+        "reference_pressure": 101325.0
+      },
+      "drag": {
+        "type": "drag_only",
+        "cd": { "table": "data/small_rocket_cd.csv", "inputs": ["aero.mach"], "out_of_range": "clamp" }
+      }
+    },
+    "record": {
+      "trajectory": {
+        "variables": ["time", "geo.latitude", "geo.longitude", "geo.altitude", "geo.speed",
+                      "geo.flight_path_angle", "aero.mach", "vehicle.mass"],
+        "every": 0.25,
+        "file": "round_earth_rocket.json"
+      }
+    },
+    "stop": "geo.altitude < 0"
+  },
+
+  "phases": [
+    // Hold the launch attitude until the rocket has moved 20 m, like a short launch rail.
+    { "name": "lift-off", "motion": { "type": "3dof", "attitude": "launch" },
+      "until": "launch.slant_range >= 20" },
+    // Then point along the air-relative velocity.
+    { "name": "flight", "motion": "3dof" }
+  ]
+}

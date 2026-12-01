@@ -1,0 +1,44 @@
+// The NASA F-16 of f16.jsonc on the vehicle's "navigation" profile: NASA's navigating
+// autopilot (F16_gnc) engages at the start, flies to a circle of 3 nautical miles around the
+// North Pole and follows it counter-clockwise, as in check case 15. With the parameter
+// "f16_gnc.circlePoleSW": 0 it circles the point where the equator meets the date line
+// instead (case 16), from a start nearby.
+//
+// Run it with:  flukt run examples/f16_circle.jsonc
+{
+  "format_version": 1,
+  "description": "NASA F-16 circling the North Pole on its autopilot",
+  "include": ["f16.jsonc"],
+
+  // The vehicle file of f16.jsonc, with the other profile and the North Pole to circle.
+  "vehicle": {
+    "profile": "navigation",
+    "parameters": { "f16_gnc.circlePoleSW": 1 }
+  },
+
+  "setup": {
+    // 3 nautical miles from the pole, heading east at the trimmed speed.
+    "initial_state": {
+      "position": { "geodetic": { "latitude": { "value": 89.95, "unit": "deg" },
+                                  "longitude": { "value": -45, "unit": "deg" },
+                                  "altitude": { "value": 10000, "unit": "ft" } } },
+      "velocity": { "ned": { "value": [0, 563.6364851, 0], "unit": "ft/s" } },
+      "attitude": { "euler": { "yaw": { "value": 90, "unit": "deg" }, "pitch": "pitch0", "roll": 0 } }
+    },
+
+    // Trimmed with the autopilot off, which then takes over at the start.
+    "trim": {
+      "adjust": ["f16_gnc.longStkTrim", "f16_gnc.throttleTrim", "pitch0"],
+      "zero": ["aero.airspeed_rate", "aero.alpha_rate", "motion.angular_acceleration.y"]
+    },
+
+    "record": {
+      "flight": {
+        "variables": ["time", "geo.latitude", "geo.longitude", "geo.altitude", "aero.airspeed",
+                      "body.yaw", "body.pitch", "body.roll", "f16_gnc.latOffset",
+                      "f16_gnc.el", "f16_gnc.ail", "f16_gnc.rdr", "f16_gnc.PWR"],
+        "file": "f16_circle.json"
+      }
+    }
+  }
+}

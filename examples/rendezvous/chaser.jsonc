@@ -1,0 +1,50 @@
+// A made-up supply craft of 8 t that approaches the station of station.jsonc, flown together
+// with it by rendezvous.jsonc. It starts 2 km behind the station and 500 m below it, in the same
+// orbital plane.
+//
+// Its guidance (approach.lua) knows where it is relative to the station from rel_position and
+// rel_velocity, in the station's local orbit frame. In the group, these are passed on from the
+// group's relative geometry once a second; alone, they keep their initial values, and the
+// craft steers by those.
+{
+  "format_version": 1,
+  "description": "A made-up supply craft approaching a station",
+
+  "run": {
+    "central_body": "earth", "epoch": "2027-03-01T06:00:00Z", "earth_orientation": "simple",
+    "lua": { "scripts": { "approach": "approach.lua" } }
+  },
+
+  "setup": {
+    "vehicle": { "mass": 8000 },
+    "initial_state": {
+      // 500 m lower than the station's orbit, and 2 km behind it along the orbit.
+      "orbit": { "semi_major_axis": 6777637, "eccentricity": 0,
+                 "inclination": { "value": 51.6, "unit": "deg" },
+                 "right_ascension": { "value": 30, "unit": "deg" },
+                 "true_anomaly": -0.00029507 }
+    },
+
+    "variables": {
+      // Where the craft is relative to the station, in the station's local orbit frame (x
+      // along the motion, y against the orbit's angular momentum, z towards the Earth's
+      // centre): told by the group.
+      "rel_position": { "initial": [-2000, 0, 500] },
+      "rel_velocity": { "initial": [0, 0, 0] },
+      // The thrusters' force, integration frame, which the guidance sets.
+      "thrust": { "initial": [0, 0, 0] }
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      "thrusters": { "type": "force", "frame": "integration", "components": ["thrust.x", "thrust.y", "thrust.z"] }
+    },
+
+    "controllers": {
+      "guidance": { "lua": "approach", "rate": 1 }
+    },
+
+    "integrator": { "method": "dop853", "rtol": 1e-12, "atol": 1e-9 },
+    "stop": "time >= 3600"
+  }
+}

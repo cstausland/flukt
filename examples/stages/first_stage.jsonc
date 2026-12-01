@@ -1,0 +1,28 @@
+// The spent first stage of the made-up launcher of ../launch_to_orbit.jsonc, falling from
+// separation to the ground: a member of stages.jsonc, which it joins when the launcher releases
+// it. The group then gives it the release's epoch and state; the initial state below (on the
+// pad) is only for running it alone.
+{
+  "format_version": 1,
+  "description": "The launcher's spent first stage, falling",
+
+  "vehicle": {
+    "file": "../vehicles/example_first_stage/vehicle.jsonc",
+    "profile": "falling",
+    "parameters": { "residual_propellant": 0.0 }
+  },
+
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial", "epoch": "2027-06-01T12:00:00Z" },
+
+  "setup": {
+    "initial_state": {
+      "position": { "geodetic": { "latitude": 0.5, "longitude": -1.4, "altitude": 0.0 } }
+    },
+    "models": { "gravity": { "type": "j2" }, "atmosphere": { "type": "us1976" } },
+    "stop": "geo.altitude < 0",
+    "record": {
+      "fall": { "variables": ["time", "geo.altitude", "geo.latitude", "geo.longitude", "geo.speed"],
+                "every": 5, "file": "fall.json" }
+    }
+  }
+}

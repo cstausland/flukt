@@ -1,0 +1,8 @@
+# Made-up drag coefficient of the example launcher against Mach number.
+mach,cd
+0.0,0.30
+0.8,0.32
+1.1,0.50
+1.5,0.45
+3.0,0.30
+6.0,0.25

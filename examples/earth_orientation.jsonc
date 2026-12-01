@@ -1,0 +1,47 @@
+// A satellite in low orbit for three hours over the Earth as the IAU 2006/2000A model turns it,
+// with measured Earth orientation data. The inertial frame is the GCRS.
+// examples/compare_with_astropy.py runs it and compares its positions with Astropy.
+{
+  "format_version": 1,
+  "description": "Low orbit with the full Earth orientation and IERS data",
+  "run": {
+    "central_body": "earth",
+    "integration_frame": "earth_inertial",
+    "epoch": "2024-09-01T18:30:00Z",
+    "earth_orientation": {
+      "mode": "full",
+      // IERS EOP 20 C04 values (as bundled with Astropy in astropy-iers-data): UT1 - UTC and the
+      // excess length of day in seconds, polar motion and celestial pole offsets in arcseconds.
+      // The IERS's file can be named instead: "data": "finals2000A.all" (flukt download eop).
+      "data": {
+        "mjd":           [60553, 60554, 60555, 60556],
+        "ut1_minus_utc": [0.0510170, 0.0518497, 0.0524730, 0.0529405],
+        "lod":           [-0.0009364, -0.0007288, -0.0005332, -0.0004069],
+        "x":             [0.208152, 0.208351, 0.208857, 0.209611],
+        "y":             [0.448695, 0.447415, 0.445527, 0.443883],
+        "dx":            [0.000421, 0.000404, 0.000378, 0.000349],
+        "dy":            [0.000052, 0.000025, -0.000012, -0.000051]
+      }
+    }
+  },
+  "setup": {
+    "models": { "gravity": { "type": "j2" } },
+    "vehicle": { "mass": 500 },
+    "initial_state": {
+      "position": { "geodetic": { "latitude": 0.5, "longitude": -1.2, "altitude": 420000 } },
+      // Relative to the rotating Earth, towards the north-east.
+      "velocity": { "launch": { "speed": 7330, "azimuth": 1.2, "elevation": 0.0 } }
+    },
+    "integrator": { "rtol": 1e-12, "atol": 1e-6 },
+    "stop": "time >= 10800",
+    "record": {
+      "orbit": {
+        "variables": ["time", "time.mjd_utc", "time.mjd_tt", "inertial.position", "inertial.velocity",
+                      "geo.position_fixed", "geo.latitude", "geo.longitude", "geo.altitude",
+                      "orbit.inclination", "orbit.periapsis_altitude"],
+        "every": 60,
+        "file": "earth_orientation.json"
+      }
+    }
+  }
+}

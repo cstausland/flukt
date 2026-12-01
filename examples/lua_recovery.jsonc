@@ -1,0 +1,54 @@
+// The small rocket of flat_earth_rocket.jsonc, recovered by two parachutes that Lua opens, and
+// with a drag coefficient computed in Lua. The script is lua/recovery.lua. All data is made up.
+//
+// Run it with:  flukt run examples/lua_recovery.jsonc
+{
+  "format_version": 1,
+  "description": "Small rocket with parachute recovery in Lua",
+  "include": ["flat_earth_rocket.jsonc"],
+
+  "run": {
+    "lua": { "scripts": { "recovery": "lua/recovery.lua" } }
+  },
+
+  "setup": {
+    "variables": {
+      // Stored, so that the Lua actions can assign them.
+      "chute_area": { "initial": 0.0 },
+      "max_dynamic_pressure": { "initial": 0.0 },
+      // A Lua definition that is true or false.
+      "main_chute_ready": { "lua": "main_chute_ready", "inputs": ["geo.altitude", "state.velocity.z"] }
+    },
+
+    "models": {
+      "drag": { "cd": { "lua": "body_cd", "inputs": ["aero.mach"] } },
+      "chute": { "type": "drag_only", "cd": 1.5, "reference_area": "chute_area" }
+    },
+
+    "events": {
+      "burnout": { "when": "thrust.magnitude <= 0", "lua": "log_burnout" }
+    },
+
+    // Called after every integration step.
+    "lua_after_step": "track_max_q",
+
+    "record": {
+      "trajectory": {
+        "variables": ["time", "geo.altitude", "geo.speed", "aero.mach", "drag.cd", "chute_area",
+                      "max_dynamic_pressure"],
+        "every": 0.1,
+        "file": "lua_recovery.json"
+      }
+    }
+  },
+
+  "phases": [
+    { "name": "ascent", "until": "state.velocity.z >= 0" },
+    { "name": "drogue",
+      // The motor's table runs on phase.time, so it is switched off for the descent.
+      "models": { "thrust": { "active": false } },
+      "lua_at_start": "open_drogue",
+      "until": "main_chute_ready > 0.5" },
+    { "name": "main", "lua_at_start": "open_main" }
+  ]
+}

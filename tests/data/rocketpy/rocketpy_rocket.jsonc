@@ -1,0 +1,164 @@
+// The flight of tests/data/rocketpy/rocketpy_flight.csv, set up in Flukt with the physics that
+// RocketPy 1.13.0 uses (Flight.udot_rail1 on the rail and Flight.u_dot_generalized after it).
+// The rocket's numbers come from RocketPy, in rocketpy_values.jsonc (see README.md).
+//
+// Flukt's frame here: north, east, down, with the body x axis along the rocket towards the
+// nose. RocketPy's: east, north, up, with its third body axis towards the nose.
+{
+  "format_version": 1,
+  "description": "RocketPy comparison: a hobby rocket with a nose cone, four fins and a boat tail",
+  "include": ["rocketpy_values.jsonc"],
+
+  "run": { "central_body": "flat_earth" },
+
+  "setup": {
+    "integrator": { "method": "dop853", "rtol": 1e-12, "atol": 1e-10, "max_step": 0.01 },
+
+    // The launch attitude (towards north, 85 degrees up) is in rocketpy_values.jsonc.
+    "initial_state": { "position": { "local": { "altitude": 0.0 } } },
+
+    "vehicle": {
+      // The mass ({"initial", "rate"}) is in rocketpy_values.jsonc. The propellant is a solid
+      // cylinder centred on the centre of mass, which therefore stays where it is.
+      "reference_area": "rp.area",
+      "reference_length": "rp.diameter",
+      "center_of_mass": [0, 0, 0],
+      "inertia": [
+        "rp.dry_inertia_axial + propellant_mass * rp.propellant_inertia_axial_per_kg",
+        "rp.dry_inertia_transverse + propellant_mass * rp.propellant_inertia_transverse_per_kg",
+        "rp.dry_inertia_transverse + propellant_mass * rp.propellant_inertia_transverse_per_kg"
+      ]
+    },
+
+    "variables": {
+      "propellant_mass": "vehicle.mass - rp.dry_mass",
+
+      // RocketPy's atmosphere: its speed of sound is linear in height in the troposphere.
+      "speed_of_sound": "rp.speed_of_sound",
+      "mach": "aero.airspeed / speed_of_sound",
+      "cd": "if(time < rp.burn_out_time, rp.cd_power_on, rp.cd_power_off)",
+
+      // Rotation relative to the ground (the same as inertial on the flat Earth), body frame.
+      "p": "body.angular_velocity_earth.x",
+      "q": "body.angular_velocity_earth.y",
+      "r": "body.angular_velocity_earth.z",
+
+      // RocketPy's aerodynamic surfaces (Barrowman): each has a normal force
+      //   0.5 rho V^2 S cl_alpha(M) alpha,
+      // with the speed V, the Mach number M and the angle of attack alpha of the air flowing
+      // past it, which includes the surface's own motion as the rocket turns (omega x r). The
+      // force acts at the surface's centre of pressure, x metres ahead of the centre of mass.
+      "nose.v": "aero.velocity_body.y + r * rp.nose_x",
+      "nose.w": "aero.velocity_body.z - q * rp.nose_x",
+      "nose.vt": "hypot(nose.v, nose.w)",
+      "nose.speed": "hypot(aero.velocity_body.x, nose.vt)",
+      "nose.normal": "0.5 * atmosphere.density * nose.speed^2 * rp.area * rp.nose_lift_slope * atan2(nose.vt, aero.velocity_body.x)",
+      "nose.fy": "-nose.normal * nose.v / max(nose.vt, 1e-300)",
+      "nose.fz": "-nose.normal * nose.w / max(nose.vt, 1e-300)",
+
+      "fins.v": "aero.velocity_body.y + r * rp.fins_x",
+      "fins.w": "aero.velocity_body.z - q * rp.fins_x",
+      "fins.vt": "hypot(fins.v, fins.w)",
+      "fins.speed": "hypot(aero.velocity_body.x, fins.vt)",
+      "fins.mach": "fins.speed / speed_of_sound",
+      // Below Mach 0.8, RocketPy's fin lift slope is C / (2 + sqrt(4 + K^2 (1 - M^2))).
+      "fins.lift_slope": "rp.fins_lift_c / (2 + sqrt(4 + rp.fins_lift_k^2 * (1 - fins.mach^2)))",
+      "fins.normal": "0.5 * atmosphere.density * fins.speed^2 * rp.area * fins.lift_slope * atan2(fins.vt, aero.velocity_body.x)",
+      "fins.fy": "-fins.normal * fins.v / max(fins.vt, 1e-300)",
+      "fins.fz": "-fins.normal * fins.w / max(fins.vt, 1e-300)",
+
+      "tail.v": "aero.velocity_body.y + r * rp.tail_x",
+      "tail.w": "aero.velocity_body.z - q * rp.tail_x",
+      "tail.vt": "hypot(tail.v, tail.w)",
+      "tail.speed": "hypot(aero.velocity_body.x, tail.vt)",
+      "tail.normal": "0.5 * atmosphere.density * tail.speed^2 * rp.area * rp.tail_lift_slope * atan2(tail.vt, aero.velocity_body.x)",
+      "tail.fy": "-tail.normal * tail.v / max(tail.vt, 1e-300)",
+      "tail.fz": "-tail.normal * tail.w / max(tail.vt, 1e-300)",
+
+      // RocketPy's terms for the changing mass, with the centre of mass fixed: the mass flow
+      // (negative), its rate of change, and the vector rp.nozzle_to_cdm along the body x axis
+      // as RocketPy defines it (from the nozzle to the centre of dry mass).
+      "mass_rate": "-thrust.mass_flow",
+      "mass_rate_rate": "-rp.thrust_slope / rp.exhaust_velocity"
+    },
+
+    "models": {
+      "gravity": { "type": "constant" },
+      "atmosphere": {
+        "type": "custom",
+        "density": "rp.density",
+        "pressure": "rp.pressure",
+        "temperature": "rp.temperature",
+        "gas_constant": "rp.gas_constant"
+      },
+      "wind": { "type": "ned", "components": [0, "rp.wind_east", 0] },
+
+      // Thrust along the body x axis through the centre of mass, with the mass flow of
+      // RocketPy's generic motor: thrust over the exhaust velocity.
+      "thrust": {
+        "type": "thrust",
+        "reference_force": "rp.thrust",
+        "specific_impulse": "rp.exhaust_velocity / 9.80665"
+      },
+
+      // Drag along the body axis, on the free stream at the centre of mass, and the normal
+      // forces of the three surfaces.
+      "aerodynamics": {
+        "type": "force",
+        "frame": "body",
+        "components": ["-aero.dynamic_pressure * rp.area * cd",
+                       "nose.fy + fins.fy + tail.fy",
+                       "nose.fz + fins.fz + tail.fz"]
+      },
+      "aerodynamic_moment": {
+        "type": "moment",
+        "frame": "body",
+        "components": [0,
+                       "-(rp.nose_x * nose.fz + rp.fins_x * fins.fz + rp.tail_x * tail.fz)",
+                       "rp.nose_x * nose.fy + rp.fins_x * fins.fy + rp.tail_x * tail.fy"]
+      },
+
+      // RocketPy's terms for the changing mass (u_dot_generalized with r_CM = 0), copied as
+      // written. Flukt's own terms, which differ from them (see README.md), are off here because
+      // the thrust model gives no nozzle position. Force: omega x (2 mdot r_noz) + mddot r_noz.
+      // Moment: (mdot S_noz - dI/dt) omega, with the nozzle's gyration tensor S_noz and the
+      // propellant's inertia changing as mdot times the inertia per kilogram.
+      // RocketPy's rail equations have none of these, so they start after the rail.
+      "mass_flow_force": {
+        "type": "force",
+        "frame": "body",
+        "active": false,
+        "components": ["mass_rate_rate * rp.nozzle_to_cdm",
+                       "2 * mass_rate * r * rp.nozzle_to_cdm",
+                       "-2 * mass_rate * q * rp.nozzle_to_cdm"]
+      },
+      "mass_flow_moment": {
+        "type": "moment",
+        "frame": "body",
+        "active": false,
+        "components": [
+          "mass_rate * (rp.nozzle_gyration_axial - rp.propellant_inertia_axial_per_kg) * p",
+          "mass_rate * (rp.nozzle_gyration_transverse - rp.propellant_inertia_transverse_per_kg) * q",
+          "mass_rate * (rp.nozzle_gyration_transverse - rp.propellant_inertia_transverse_per_kg) * r"
+        ]
+      }
+    },
+
+    "record": {
+      "flight": {
+        "variables": ["time", "state.position", "state.velocity", "state.attitude",
+                      "state.angular_velocity", "vehicle.mass", "aero.alpha_total"],
+        "every": 0.05
+      }
+    }
+  },
+
+  "phases": [
+    // RocketPy's rail ends when the rocket has moved by the rail's length (it has no rail
+    // buttons, so its effective rail length is the rail's length).
+    { "name": "rail", "motion": "rail", "until": "launch.slant_range >= rp.rail_length" },
+    { "name": "flight", "motion": "6dof",
+      "models": { "mass_flow_force": { "active": true }, "mass_flow_moment": { "active": true } },
+      "until": "geo.velocity_ned.z >= 0" }
+  ]
+}

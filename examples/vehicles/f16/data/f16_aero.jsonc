@@ -1,0 +1,382 @@
+// F-16 Subsonic Aerodynamics Model (a la Garza): translated from F16_aero.dml (DAVE-ML) by tools/daveml_to_flukt.py.
+// Do not edit; translate again. Units are the model's own.
+//
+// Inputs, to bind in the including configuration:
+//   f16_aero.vt                        trueAirspeed (ft_s)
+//   f16_aero.alpha                     angleOfAttack (deg)
+//   f16_aero.beta                      angleOfSideslip (deg)
+//   f16_aero.p                         bodyAngularRate_Roll (rad_s)
+//   f16_aero.q                         bodyAngularRate_Pitch (rad_s)
+//   f16_aero.r                         bodyAngularRate_Yaw (rad_s)
+//   f16_aero.el                        elevatorDeflection (deg)
+//   f16_aero.ail                       aileronDeflection (deg)
+//   f16_aero.rdr                       rudderDeflection (deg)
+// Outputs:
+//   f16_aero.cbar                      referenceWingChord (ft)
+//   f16_aero.bspan                     referenceWingSpan (ft)
+//   f16_aero.sref                      referenceWingArea (ft2)
+//   f16_aero.cx                        aeroBodyForceCoefficient_X (nd)
+//   f16_aero.cy                        aeroBodyForceCoefficient_Y (nd)
+//   f16_aero.cz                        aeroBodyForceCoefficient_Z (nd)
+//   f16_aero.cl                        aeroBodyMomentCoefficient_Roll (nd)
+//   f16_aero.cm                        aeroBodyMomentCoefficient_Pitch (nd)
+//   f16_aero.cn                        aeroBodyMomentCoefficient_Yaw (nd)
+{
+  "format_version": 1,
+  "setup": {
+    "variables": {
+      // trueAirspeed, ft_s: True airspeed, ft/sec
+      "f16_aero.vt": {"initial": 0.0},
+      // angleOfAttack, deg: Instantaneous true angle-of-attack, in degrees
+      "f16_aero.alpha": {"initial": 0.0},
+      // angleOfSideslip, deg: Instantaneous true angle-of-sideslip, in degrees
+      "f16_aero.beta": {"initial": 0.0},
+      // bodyAngularRate_Roll, rad_s: Body roll rate, rad/sec
+      "f16_aero.p": {"initial": 0.0},
+      // bodyAngularRate_Pitch, rad_s: Body pitch rate, rad/sec
+      "f16_aero.q": {"initial": 0.0},
+      // bodyAngularRate_Yaw, rad_s: Body yaw rate, rad/sec
+      "f16_aero.r": {"initial": 0.0},
+      // elevatorDeflection, deg: Elevator deflection angle, in degrees (+TED)
+      "f16_aero.el": {"initial": 0.0},
+      // aileronDeflection, deg: Aileron deflection angle, in degrees (+LWD)
+      "f16_aero.ail": {"initial": 0.0},
+      // rudderDeflection, deg: Rudder deflection angle, in degrees (+TEL)
+      "f16_aero.rdr": {"initial": 0.0},
+      // rtd, deg_rad: Conversion constant from radians to degrees
+      "f16_aero.rtd": "(180.0 / 3.14159265)",
+      // referenceWingChord, ft: Length of aerodynamic chord, ft
+      "f16_aero.cbar": 11.32,
+      // referenceWingSpan, ft: Length of aerodynamic span, ft
+      "f16_aero.bspan": 30.0,
+      // referenceWingArea, ft2: Reference area of aerodynamic model, ft2
+      "f16_aero.sref": 300.0,
+      // del, nd: Normalized elevator deflection (note range is beyond breakpoint range)
+      "f16_aero.del": "(f16_aero.el / 25.0)",
+      // dail, nd: Normalized aileron deflection.
+      "f16_aero.dail": "(f16_aero.ail / 20.0)",
+      // drdr, nd: Normalized rudder deflection.
+      "f16_aero.drdr": "(f16_aero.rdr / 30.0)",
+      // CX0, nd: Basic coefficient of force in the X-body direction (+FWD). Function table based on angle of attack and elevator deflection.
+      "f16_aero.cxt": {
+        "table": {
+          "axes": [
+            [-24.0, -12.0, 0.0, 12.0, 24.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.099, -0.081, -0.081, -0.063, -0.025, 0.044, 0.097, 0.113, 0.145, 0.167, 0.174, 0.166,
+            -0.048, -0.038, -0.04, -0.021, 0.016, 0.083, 0.127, 0.137, 0.162, 0.177, 0.179, 0.167,
+            -0.022, -0.02, -0.021, -0.004, 0.032, 0.094, 0.128, 0.13, 0.154, 0.161, 0.155, 0.138,
+            -0.04, -0.038, -0.039, -0.025, 0.006, 0.062, 0.087, 0.085, 0.1, 0.11, 0.104, 0.091,
+            -0.083, -0.073, -0.076, -0.072, -0.046, 0.012, 0.024, 0.025, 0.043, 0.053, 0.047, 0.04
+          ]
+        },
+        "inputs": ["f16_aero.el", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // CY0, nd: Basic coefficient of force in the Y-body direction (+right). Function of sideslip angle, aileron and rudder deflection.
+      "f16_aero.cy0": "(((-0.02) * f16_aero.beta) + (0.021 * f16_aero.dail) + (0.086 * f16_aero.drdr))",
+      // CZ0, nd: Basic coefficient of force in the Z-body direction (+DWN). Function table based on angle of attack and elevator deflection.
+      "f16_aero.czt": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.77, 0.241, -0.1, -0.416, -0.731, -1.053, -1.366, -1.646, -1.917, -2.12, -2.248, -2.229
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // CZ1, nd: Coefficient of force in the Z-body direction, modified from basic CZ0 to include effects of sideslip and elevator deflection.
+      "f16_aero.cz1": "((f16_aero.czt * (1.0 + (-((f16_aero.beta / f16_aero.rtd) ^ 2.0)))) + ((-0.19) * f16_aero.del))",
+      // tvt, ft_s: Twice velocity.
+      "f16_aero.tvt": "(2.0 * f16_aero.vt_limited)",
+      // b2v, nd: Wing span over 2 times velocity. Used for coefficient normalization.
+      "f16_aero.b2v": "(f16_aero.bspan / f16_aero.tvt)",
+      // cq2v, nd: Chord times pitch rate over 2 times velocity. Used to normalize aero coefficients.
+      "f16_aero.cq2v": "(f16_aero.cbar * (f16_aero.q / f16_aero.tvt))",
+      // absbeta, deg: Absolute value of angle-of-sideslip, deg.
+      "f16_aero.absbeta": "abs(f16_aero.beta)",
+      // absCl0, nd: Absolute value of rolling moment coefficient
+      "f16_aero.absCl0": {
+        "table": {
+          "axes": [
+            [0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            -0.001, -0.004, -0.008, -0.012, -0.016, -0.022, -0.022, -0.021, -0.015, -0.008, -0.013, -0.015,
+            -0.003, -0.009, -0.017, -0.024, -0.03, -0.041, -0.045, -0.04, -0.016, -0.002, -0.01, -0.019,
+            -0.001, -0.01, -0.02, -0.03, -0.039, -0.054, -0.057, -0.054, -0.023, -0.006, -0.014, -0.027,
+            0.0, -0.01, -0.022, -0.034, -0.047, -0.06, -0.069, -0.067, -0.033, -0.036, -0.035, -0.035,
+            0.007, -0.01, -0.023, -0.034, -0.049, -0.063, -0.081, -0.079, -0.06, -0.058, -0.062, -0.059,
+            0.009, -0.011, -0.023, -0.037, -0.05, -0.068, -0.089, -0.088, -0.091, -0.076, -0.077, -0.076
+          ]
+        },
+        "inputs": ["f16_aero.absbeta", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // absCn0, nd: Absolute value of yawing moment coefficient
+      "f16_aero.absCn0": {
+        "table": {
+          "axes": [
+            [0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            0.018, 0.019, 0.018, 0.019, 0.019, 0.018, 0.013, 0.007, 0.004, -0.014, -0.017, -0.033,
+            0.038, 0.042, 0.042, 0.042, 0.043, 0.039, 0.03, 0.017, 0.004, -0.035, -0.047, -0.057,
+            0.056, 0.057, 0.059, 0.058, 0.058, 0.053, 0.032, 0.012, 0.002, -0.046, -0.071, -0.073,
+            0.064, 0.077, 0.076, 0.074, 0.073, 0.057, 0.029, 0.007, 0.012, -0.034, -0.065, -0.041,
+            0.074, 0.086, 0.093, 0.089, 0.08, 0.062, 0.049, 0.022, 0.028, -0.012, -0.002, -0.013,
+            0.079, 0.09, 0.106, 0.106, 0.096, 0.08, 0.068, 0.03, 0.064, 0.015, 0.011, -0.001
+          ]
+        },
+        "inputs": ["f16_aero.absbeta", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Cl0, nd: Basic coefficient of moment around the X-body direction (roll) (+RWD)
+      "f16_aero.clt": "if((f16_aero.beta < 0.0), (-f16_aero.absCl0), f16_aero.absCl0)",
+      // Cm0, nd: Basic coefficient of moment around the Y-body direction (pitch) (+ANU)
+      "f16_aero.cmt": {
+        "table": {
+          "axes": [
+            [-24.0, -12.0, 0.0, 12.0, 24.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.205, 0.168, 0.186, 0.196, 0.213, 0.251, 0.245, 0.238, 0.252, 0.231, 0.198, 0.192,
+            0.081, 0.077, 0.107, 0.11, 0.11, 0.141, 0.127, 0.119, 0.133, 0.108, 0.081, 0.093,
+            -0.046, -0.02, -0.009, -0.005, -0.006, 0.01, 0.006, -0.001, 0.014, 0.0, -0.013, 0.032,
+            -0.174, -0.145, -0.121, -0.127, -0.129, -0.102, -0.097, -0.113, -0.087, -0.084, -0.069, -0.006,
+            -0.259, -0.202, -0.184, -0.193, -0.199, -0.15, -0.16, -0.167, -0.104, -0.076, -0.041, -0.005
+          ]
+        },
+        "inputs": ["f16_aero.el", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Cn0, nd: Basic coefficient of moment around the Z-body direction (yaw) (+RWD)
+      "f16_aero.cnt": "if((f16_aero.beta < 0.0), (-f16_aero.absCn0), f16_aero.absCn0)",
+      // CXq, _rad: Damping derivative: axial force increment per radian/sec of pitch rate
+      "f16_aero.cxq": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.267, -0.11, 0.308, 1.34, 2.08, 2.91, 2.76, 2.05, 1.5, 1.49, 1.83, 1.21
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // CYr, _rad: Damping derivative: lateral force increment per radian/sec of yaw rate
+      "f16_aero.cyr": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.882, 0.852, 0.876, 0.958, 0.962, 0.974, 0.819, 0.483, 0.59, 1.21, -0.493, -1.04
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // CYp, _rad: Damping derivative: lateral force increment per radian/sec of roll rate
+      "f16_aero.cyp": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.108, -0.108, -0.188, 0.11, 0.258, 0.226, 0.344, 0.362, 0.611, 0.529, 0.298, -0.227
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // CZq, _rad: Damping derivative: vertical force increment per radian/sec of pitch rate
+      "f16_aero.czq": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -8.8, -25.8, -28.9, -31.4, -31.2, -30.7, -27.7, -28.2, -29.0, -29.8, -38.3, -35.3
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Clr, _rad: Damping derivative: rolling moment increment per radian/sec of yaw rate
+      "f16_aero.clr": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.126, -0.026, 0.063, 0.113, 0.208, 0.23, 0.319, 0.437, 0.68, 0.1, 0.447, -0.33
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Clp, s_rad: Damping derivative: rolling moment increment per radian/sec of roll rate
+      "f16_aero.clp": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.36, -0.359, -0.443, -0.42, -0.383, -0.375, -0.329, -0.294, -0.23, -0.21, -0.12, -0.1
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Cmq, s_rad: Damping derivative: pitching moment increment per radian/sec of pitch rate
+      "f16_aero.cmq": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -7.21, -5.4, -5.23, -5.26, -6.11, -6.64, -5.69, -6.0, -6.2, -6.4, -6.6, -6.0
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Cnr, s_rad: Damping derivative: yawing moment increment per radian/sec of yaw rate
+      "f16_aero.cnr": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.38, -0.363, -0.378, -0.386, -0.37, -0.453, -0.55, -0.582, -0.595, -0.637, -1.02, -0.84
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Cnp, s_rad: Damping derivative: yawing moment increment per radian/sec of roll rate
+      "f16_aero.cnp": {
+        "table": {
+          "axes": [
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.061, 0.052, 0.052, -0.012, -0.013, -0.024, 0.05, 0.15, 0.13, 0.158, 0.24, 0.15
+          ]
+        },
+        "inputs": ["f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // ClDA, _deg: Control power derivative: rolling moment per deg of aileron deflection
+      "f16_aero.dclda": {
+        "table": {
+          "axes": [
+            [-30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.041, -0.052, -0.053, -0.056, -0.05, -0.056, -0.082, -0.059, -0.042, -0.038, -0.027, -0.017,
+            -0.041, -0.053, -0.053, -0.053, -0.05, -0.051, -0.066, -0.043, -0.038, -0.027, -0.023, -0.016,
+            -0.042, -0.053, -0.052, -0.051, -0.049, -0.049, -0.043, -0.035, -0.026, -0.016, -0.018, -0.014,
+            -0.04, -0.052, -0.051, -0.052, -0.048, -0.048, -0.042, -0.037, -0.031, -0.026, -0.017, -0.012,
+            -0.043, -0.049, -0.048, -0.049, -0.043, -0.042, -0.042, -0.036, -0.025, -0.021, -0.016, -0.011,
+            -0.044, -0.048, -0.048, -0.047, -0.042, -0.041, -0.02, -0.028, -0.013, -0.014, -0.011, -0.01,
+            -0.043, -0.049, -0.047, -0.045, -0.042, -0.037, -0.003, -0.013, -0.01, -0.003, -0.007, -0.008
+          ]
+        },
+        "inputs": ["f16_aero.beta", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // ClDR, _deg: Control power derivative: rolling moment per deg of rudder deflection
+      "f16_aero.dcldr": {
+        "table": {
+          "axes": [
+            [-30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.005, 0.017, 0.014, 0.01, -0.005, 0.009, 0.019, 0.005, 0.0, -0.005, -0.011, 0.008,
+            0.007, 0.016, 0.014, 0.014, 0.013, 0.009, 0.012, 0.005, 0.0, 0.004, 0.009, 0.007,
+            0.013, 0.013, 0.011, 0.012, 0.011, 0.009, 0.008, 0.005, 0.0, 0.005, 0.003, 0.005,
+            0.018, 0.015, 0.015, 0.014, 0.014, 0.014, 0.014, 0.015, 0.013, 0.011, 0.006, 0.001,
+            0.015, 0.014, 0.013, 0.013, 0.012, 0.011, 0.011, 0.01, 0.008, 0.008, 0.007, 0.003,
+            0.021, 0.011, 0.01, 0.011, 0.01, 0.009, 0.008, 0.01, 0.006, 0.005, 0.0, 0.001,
+            0.023, 0.01, 0.011, 0.011, 0.011, 0.01, 0.008, 0.01, 0.006, 0.014, 0.02, 0.0
+          ]
+        },
+        "inputs": ["f16_aero.beta", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // CnDA, _deg: Control power derivative: yawing moment per deg of aileron deflection
+      "f16_aero.dcnda": {
+        "table": {
+          "axes": [
+            [-30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            0.001, -0.027, -0.017, -0.013, -0.012, -0.016, 0.001, 0.017, 0.011, 0.017, 0.008, 0.016,
+            0.002, -0.014, -0.016, -0.016, -0.014, -0.019, -0.021, 0.002, 0.012, 0.016, 0.015, 0.011,
+            -0.006, -0.008, -0.006, -0.006, -0.005, -0.008, -0.005, 0.007, 0.004, 0.007, 0.006, 0.006,
+            -0.011, -0.011, -0.01, -0.009, -0.008, -0.006, 0.0, 0.004, 0.007, 0.01, 0.004, 0.01,
+            -0.015, -0.015, -0.014, -0.012, -0.011, -0.008, -0.002, 0.002, 0.006, 0.012, 0.011, 0.011,
+            -0.024, -0.01, -0.004, -0.002, -0.001, 0.003, 0.014, 0.006, -0.001, 0.004, 0.004, 0.006,
+            -0.022, 0.002, -0.003, -0.005, -0.003, -0.001, -0.009, -0.009, -0.001, 0.003, -0.002, 0.001
+          ]
+        },
+        "inputs": ["f16_aero.beta", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // CnDR, _deg: Control power derivative: yawing moment per deg of rudder deflection
+      "f16_aero.dcndr": {
+        "table": {
+          "axes": [
+            [-30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0],
+            [-10.0, -5.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+          ],
+          "values": [
+            -0.018, -0.052, -0.052, -0.052, -0.054, -0.049, -0.059, -0.051, -0.03, -0.037, -0.026, -0.013,
+            -0.028, -0.051, -0.043, -0.046, -0.045, -0.049, -0.057, -0.052, -0.03, -0.033, -0.03, -0.008,
+            -0.037, -0.041, -0.038, -0.04, -0.04, -0.038, -0.037, -0.03, -0.027, -0.024, -0.019, -0.013,
+            -0.048, -0.045, -0.045, -0.045, -0.044, -0.045, -0.047, -0.048, -0.049, -0.045, -0.033, -0.016,
+            -0.043, -0.044, -0.041, -0.041, -0.04, -0.038, -0.034, -0.035, -0.035, -0.029, -0.022, -0.009,
+            -0.052, -0.034, -0.036, -0.036, -0.035, -0.028, -0.024, -0.023, -0.02, -0.016, -0.01, -0.014,
+            -0.062, -0.034, -0.027, -0.028, -0.027, -0.027, -0.023, -0.023, -0.019, -0.009, -0.025, -0.01
+          ]
+        },
+        "inputs": ["f16_aero.beta", "f16_aero.alpha"],
+        "out_of_range": "clamp"
+      },
+      // Cl1, nd: Initial value of rolling moment, less damping terms
+      "f16_aero.cl1": "(f16_aero.clt + (f16_aero.dclda * f16_aero.dail) + (f16_aero.dcldr * f16_aero.drdr))",
+      // Cn, nd: Initial value of rolling moment coefficient without damping terms
+      "f16_aero.cn1": "(f16_aero.cnt + (f16_aero.dcnda * f16_aero.dail) + (f16_aero.dcndr * f16_aero.drdr))",
+      // aeroBodyForceCoefficient_X, nd: Total coefficient of force along the body X-axis acting at the moment reference center
+      "f16_aero.cx": "(f16_aero.cxt + (f16_aero.cq2v * f16_aero.cxq))",
+      // aeroBodyForceCoefficient_Y, nd: Total coefficient of force along the body Y-axis acting at the moment reference center
+      "f16_aero.cy": "(f16_aero.cy0 + (f16_aero.b2v * ((f16_aero.cyp * f16_aero.p) + (f16_aero.cyr * f16_aero.r))))",
+      // aeroBodyForceCoefficient_Z, nd: Total coefficient of force along the body Z-axis acting at the moment reference center
+      "f16_aero.cz": "(f16_aero.cz1 + (f16_aero.cq2v * f16_aero.czq))",
+      // aeroBodyMomentCoefficient_Roll, nd: Total coefficient of moment around the moment reference center in the body X-axis (rolling moment)
+      "f16_aero.cl": "(f16_aero.cl1 + (f16_aero.b2v * ((f16_aero.clp * f16_aero.p) + (f16_aero.clr * f16_aero.r))))",
+      // aeroBodyMomentCoefficient_Pitch, nd: Total coefficient of moment around the moment reference center in the body Y-axis (pitching moment)
+      "f16_aero.cm": "(f16_aero.cmt + (f16_aero.cq2v * f16_aero.cmq))",
+      // aeroBodyMomentCoefficient_Yaw, nd: Total coefficient of moment around the moment reference center in the body Z-axis (yawing moment)
+      "f16_aero.cn": "(f16_aero.cn1 + (f16_aero.b2v * ((f16_aero.cnp * f16_aero.p) + (f16_aero.cnr * f16_aero.r))))",
+      // : trueAirspeed, limited as the model says
+      "f16_aero.vt_limited": "max(f16_aero.vt, 0.1)"
+    }
+  }
+}

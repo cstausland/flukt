@@ -1,0 +1,56 @@
+// A small sounding rocket over a flat Earth: the simplest complete flight.
+// All data is made up. Run it with:  flukt run examples/flat_earth_rocket.jsonc
+{
+  "format_version": 1,
+  "description": "Small rocket over a flat Earth",
+
+  "run": { "central_body": "flat_earth" },
+
+  "setup": {
+    "variables": {
+      // In radians. Stored, so that a run can start from another value without a new setup
+      // (Model.simulation({"launch_elevation": 1.3}) in Python, or a Monte Carlo study).
+      "launch_elevation": { "initial": 1.4 }
+    },
+
+    "initial_state": {
+      // The rocket has just left its launch rail at 30 m/s. Thrust along a velocity that is
+      // still zero is ill-defined, so a 3-DOF flight starts with some speed, or with a phase
+      // that holds the launch attitude (see round_earth_rocket.jsonc).
+      "position": { "local": { "altitude": 2.0 } },
+      "velocity": { "launch": { "speed": 30.0, "azimuth": 0.0, "elevation": "launch_elevation" } }
+    },
+
+    "vehicle": {
+      // Stored and integrated from the motor's mass flow.
+      "mass": { "initial": 25.0, "rate": "-thrust.mass_flow" },
+      "reference_area": 0.0177
+    },
+
+    "models": {
+      "gravity": { "type": "constant" },
+      "atmosphere": { "type": "us1976" },
+      "thrust": {
+        "type": "thrust",
+        // The burn ends with zero thrust, so clamping beyond the table is correct here.
+        "reference_force": { "table": "data/small_motor.csv", "inputs": ["phase.time"], "out_of_range": "clamp" },
+        "specific_impulse": 230.0
+      },
+      "drag": {
+        "type": "drag_only",
+        "cd": { "table": "data/small_rocket_cd.csv", "inputs": ["aero.mach"], "out_of_range": "clamp" }
+      }
+    },
+
+    "record": {
+      "trajectory": {
+        "variables": ["time", "state.position", "geo.altitude", "geo.speed", "aero.mach",
+                      "vehicle.mass", "thrust.magnitude", "drag.force"],
+        "every": 0.1,
+        "file": "flat_earth_rocket.json"
+      }
+    },
+
+    "stop": "geo.altitude < 0"
+  }
+}

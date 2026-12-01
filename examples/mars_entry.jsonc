@@ -1,0 +1,52 @@
+// A made-up probe of 200 kg and 2 m across enters the atmosphere of Mars at 5.8 km/s, slows in
+// it, and opens a parachute at Mach 1.8. The atmosphere is NASA Glenn's engineering fit; the
+// heat flux at the nose comes from Sutton and Graves's formula for the gases of Mars. All the
+// vehicle's data is made up.
+//
+// Run it with:  flukt run examples/mars_entry.jsonc
+{
+  "format_version": 1,
+  "description": "A probe entering the atmosphere of Mars, to its parachute",
+
+  "run": { "central_body": "mars", "integration_frame": "mars_inertial" },
+
+  "setup": {
+    "vehicle": { "mass": 200 },
+    "initial_state": {
+      // 125 km above the ellipsoid, 5.8 km/s relative to the surface, 14 degrees below the
+      // horizon, heading east.
+      "position": { "geodetic": { "latitude": { "value": 20, "unit": "deg" }, "longitude": 0,
+                                  "altitude": { "value": 125, "unit": "km" } } },
+      "velocity": { "launch": { "speed": 5800, "azimuth": { "value": 90, "unit": "deg" },
+                                "elevation": { "value": -14, "unit": "deg" } } }
+    },
+
+    "models": {
+      "gravity": { "type": "point_mass" },
+      "atmosphere": { "type": "mars" },
+      // A blunt cone: drag coefficient 1.6 on the area of its 2 m diameter.
+      "drag": { "type": "drag_only", "cd": 1.6, "reference_area": 3.1416 },
+      "heating": { "type": "stagnation_heating", "nose_radius": 1.0 },
+      // A disk-gap-band parachute of 12 m (drag coefficient 0.6 on 113 m^2) that fills in a
+      // second once deployed.
+      "chute": { "type": "parachute", "drag_area": 68, "fill_time": 1.0, "active": false }
+    },
+
+    "integrator": { "rtol": 1e-10, "atol": 1e-8 },
+
+    "record": {
+      "entry": {
+        "variables": ["time", "geo.altitude", "aero.airspeed", "aero.mach",
+                      "aero.dynamic_pressure", "atmosphere.density", "atmosphere.temperature",
+                      "heating.heat_flux", "heating.heat_load", "motion.specific_force"],
+        "every": 1,
+        "file": "mars_entry.json"
+      }
+    }
+  },
+
+  "phases": [
+    { "name": "entry", "until": "aero.mach < 1.8" },
+    { "name": "parachute", "models": { "chute": { "active": true } }, "until": "geo.altitude < 2000" }
+  ]
+}

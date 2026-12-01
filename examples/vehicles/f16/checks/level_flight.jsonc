@@ -1,0 +1,33 @@
+// Check case of the F-16: trimmed level flight for three minutes with the autopilot off, as in
+// NASA's case 11, recorded every ten seconds. level_flight_reference.csv is the recorder "check"
+// of this version's own run:
+//   flukt run examples/vehicles/f16/checks/level_flight.jsonc --all --out <folder>
+{
+  "format_version": 1,
+  "description": "Check case: the F-16 in trimmed level flight",
+
+  "vehicle": "../vehicle.jsonc",
+
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial" },
+
+  "setup": {
+    "variables": { "pitch0": { "initial": 0.046 } },
+    "models": { "gravity": { "type": "j2" }, "atmosphere": { "type": "us1976" } },
+    "initial_state": {
+      "position": { "geodetic": { "latitude": "36.019167 * pi / 180", "longitude": "-75.674444 * pi / 180", "altitude": "10013 * 0.3048" } },
+      "velocity": { "ned": [121.92, 121.92, 0] },
+      "attitude": { "euler": { "yaw": "45 * pi / 180", "pitch": "pitch0", "roll": 0 } },
+      "angular_velocity": { "ned": [0, 0, 0] }
+    },
+    "trim": {
+      "adjust": ["f16_control.longStkTrim", "f16_control.throttleTrim", "pitch0"],
+      "zero": ["aero.airspeed_rate", "aero.alpha_rate", "motion.angular_acceleration.y"]
+    },
+    "integrator": { "rtol": 1e-10, "atol": 1e-8 },
+    "record": {
+      "check": { "variables": ["time", "geo.altitude", "aero.airspeed", "body.pitch", "body.yaw", "f16_aero.alpha"],
+                 "every": 10.0 }
+    },
+    "stop": "time >= 180"
+  }
+}

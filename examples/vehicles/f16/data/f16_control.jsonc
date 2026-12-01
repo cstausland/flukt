@@ -1,0 +1,208 @@
+// F-16 simple control system: translated from F16_control.dml (DAVE-ML) by tools/daveml_to_flukt.py.
+// Do not edit; translate again. Units are the model's own.
+//
+// Inputs, to bind in the including configuration:
+//   f16_control.throttle               pilotControl_throttle (frac)
+//   f16_control.longStk                pilotControl_long (frac)
+//   f16_control.latStk                 pilotControl_lat (frac)
+//   f16_control.pedal                  pilotControl_yaw (frac)
+//   f16_control.sasOn                  stabilityAugmentationOn_disc (nd)
+//   f16_control.apOn                   autopilotOn_disc (nd)
+//   f16_control.keasCmd                equivalentAirspeedCommand (nmi_h)
+//   f16_control.altCmd                 altitudeMslCommand (ft)
+//   f16_control.latOffset              lateralDeviationError (ft)
+//   f16_control.baseChiCmd             trueBaseCourseCommand (deg)
+//   f16_control.altMsl                 altitudeMsl (ft)
+//   f16_control.Vequiv                 equivalentAirspeed (nmi_h)
+//   f16_control.alpha                  angleOfAttack (deg)
+//   f16_control.beta                   angleOfSideslip (deg)
+//   f16_control.phi                    eulerAngle_Roll (deg)
+//   f16_control.theta                  eulerAngle_Pitch (deg)
+//   f16_control.psi                    eulerAngle_Yaw (deg)
+//   f16_control.pb                     bodyAngularRate_Roll (rad_s)
+//   f16_control.qb                     bodyAngularRate_Pitch (rad_s)
+//   f16_control.rb                     bodyAngularRate_Yaw (rad_s)
+//   f16_control.throttleTrim           trimmedPilotControl_throttle (frac)
+//   f16_control.longStkTrim            trimmedPilotControl_long (frac)
+// Outputs:
+//   f16_control.el                     elevatorDeflection (deg)
+//   f16_control.ail                    aileronDeflection (deg)
+//   f16_control.rdr                    rudderDeflection (deg)
+//   f16_control.PWR                    powerLeverAngle (pct)
+{
+  "format_version": 1,
+  "setup": {
+    "variables": {
+      // pilotControl_throttle, frac: Pilot throttle control position
+      "f16_control.throttle": {"initial": 0.0},
+      // pilotControl_long, frac: Longitudinal (pitch) control position
+      "f16_control.longStk": {"initial": 0.0},
+      // pilotControl_lat, frac: Lateral (roll) control position
+      "f16_control.latStk": {"initial": 0.0},
+      // pilotControl_yaw, frac: Directional (yaw) control position
+      "f16_control.pedal": {"initial": 0.0},
+      // stabilityAugmentationOn_disc, nd: Stability augmentation engage flag (discrete); 1 = SAS engaged, 0 = SAS off
+      "f16_control.sasOn": {"initial": 0.0},
+      // autopilotOn_disc, nd: Autopilot engage flag (discrete); 1 = AP engaged, 0 = AP off (forces SAS on)
+      "f16_control.apOn": {"initial": 0.0},
+      // equivalentAirspeedCommand, nmi_h: Equivalent airspeed command (kt) to autospeed logic
+      "f16_control.keasCmd": {"initial": 0.0},
+      // altitudeMslCommand, ft: Commanded altitude above sea level (ft) for autopilot
+      "f16_control.altCmd": {"initial": 0.0},
+      // lateralDeviationError, ft: Lateral deviation from desired courseline (ft, +right of course) for autopilot
+      "f16_control.latOffset": {"initial": 0.0},
+      // trueBaseCourseCommand, deg: True heading of desired ground track (deg, +clockwise from north) for autopilot
+      "f16_control.baseChiCmd": {"initial": 0.0},
+      // altitudeMsl, ft: Geometric altitude above mean sea level (ft)
+      "f16_control.altMsl": {"initial": 0.0},
+      // equivalentAirspeed, nmi_h: Equivalent airspeed (kt)
+      "f16_control.Vequiv": {"initial": 0.0},
+      // angleOfAttack, deg: Angle of attack (deg)
+      "f16_control.alpha": {"initial": 0.0},
+      // angleOfSideslip, deg: Angle of sideslipe (deg), +wind in the pilot's right ear
+      "f16_control.beta": {"initial": 0.0},
+      // eulerAngle_Roll, deg: Roll angle of vehicle relative to local level (deg), +right wing down
+      "f16_control.phi": {"initial": 0.0},
+      // eulerAngle_Pitch, deg: Pitch angle of vehicle relative to local level (deg), +nose up
+      "f16_control.theta": {"initial": 0.0},
+      // eulerAngle_Yaw, deg: Yaw angle of vehicle relative to true North (deg), +clockwise
+      "f16_control.psi": {"initial": 0.0},
+      // bodyAngularRate_Roll, rad_s: Vehicle body-axis roll rate (rad/s), +right wing down
+      "f16_control.pb": {"initial": 0.0},
+      // bodyAngularRate_Pitch, rad_s: Vehicle body-axis pitch rate (rad/s), +aircraft nose up
+      "f16_control.qb": {"initial": 0.0},
+      // bodyAngularRate_Yaw, rad_s: Vehicle body-axis yaw rate (rad/s) +aircraft nose right
+      "f16_control.rb": {"initial": 0.0},
+      // trimmedPilotControl_throttle, frac: Trimmed position of throttle
+      "f16_control.throttleTrim": {"initial": 0.1390191130965607},
+      // trimmedPilotControl_long, frac: Trimmed position of pitch control
+      "f16_control.longStkTrim": {"initial": 0.1296382327486013},
+      // forceStabAugOn_disc, nd: This flag is on ( > 0.5) if either stability augmentation or autopilot functions have been selected on to ensure stability if 
+      "f16_control.fsasOn": "(f16_control.sasOn + f16_control.apOn)",
+      // autopilotAltErrorFeedbackGain, deg_ft: Gain in altitude compensator to vary pitch angle from trimmed based on altitude error; positive altitude error (
+      "f16_control.thetaCmdAltErrGain": -0.05,
+      // autopilotAltitudeError, ft: Error between commanded and actual altitude (ft). Positive if above commanded altitude.
+      "f16_control.altErr": "(f16_control.altMsl - f16_control.altCmd)",
+      // autopilotDeltaPitchCmd, deg: Calculates change in pitch attitude from trimmed value to correct an error in altitude.
+      "f16_control.deltaThetaCmd": "clamp((f16_control.altErr * f16_control.thetaCmdAltErrGain), -5.0, 5.0)",
+      // autopilotPitchCmd, deg: Captures and tracks commanded altitude by varying pitch attitude from trimmed value based on altitude error.
+      "f16_control.thetaCmd": "(f16_control.deltaThetaCmd + f16_control.trimmedTheta)",
+      // trackAngleEst, deg: A quick-and-dirty estimate of vehicle track angle (course angle); reasonable for small pitch and roll angles.
+      "f16_control.chiEst": "(f16_control.beta + f16_control.psi)",
+      // autopilotLatOffsetErrorFeedbackGain, deg_ft: Gain in lateral autopilot to vary true heading angle from base course based on lateral offset error; posit
+      "f16_control.chiCmdYErrGain": -0.01,
+      // autopilotTrackErrorFeedbackGain, deg_deg: Gain in lateral autopilot to set commanded bank angle based on track angle error; positive track angle error 
+      "f16_control.phiCmdChiErrGain": -10.0,
+      // autopilotCourseCorrection, deg: Commanded track angle adjustment from base course to intercept and/or track desired course; limited to a specified rang
+      "f16_control.deltaChiCmd": "clamp((f16_control.chiCmdYErrGain * f16_control.latOffset), -30.0, 30.0)",
+      // autopilotCourseCommand, deg: Commanded true track angle to intercept and/or track desired course.
+      "f16_control.chiCmd": "(f16_control.deltaChiCmd + f16_control.baseChiCmd)",
+      // autopilotTrackError, deg: The difference between commanded and actual true track angle; positive indicates actual track is more clockwise (yawed right)
+      "f16_control.chiErrUnwrapped": "(f16_control.chiEst - f16_control.chiCmd)",
+      // autopilotTrackErrorWrapped, deg: This is the track angle error resolved into a range of +/- 180 deg.
+      "f16_control.chiErr": "if((abs(f16_control.chiErrUnwrapped) > 180.0), if((f16_control.chiErrUnwrapped > 0.0), (f16_control.chiErrUnwrapped - 360.0), (f16_control.chiErrUnwrapped + 360.0)), f16_control.chiErrUnwrapped)",
+      // autopilotCommandedBankAngle, deg: Generate bank angle command to move back on-course
+      "f16_control.phiCmd": "clamp((f16_control.phiCmdChiErrGain * f16_control.chiErr), -30.0, 30.0)",
+      // designAngleOfAttack, deg: Flight control system design angle of attack (deg)
+      "f16_control.trimmedAlpha": 2.653813535191715,
+      // designEulerAngle_Pitch, deg: Flight control system design pitch angle of vehicle relative to local level (deg), +nose up
+      "f16_control.trimmedTheta": 2.653813535191715,
+      // designEquivalentAirspeed, nim_h: Flight control system design equivalent airspeed (kt)
+      "f16_control.trimmedKEAS": 287.8088596053291,
+      // switchedKEAScmd, nmi_h: Velocity reference used to calculate velocity disturbance to feed into LQR SAS. If the autopilot select flag is on, use the com
+      "f16_control.keasCmdSw": "if((f16_control.apOn > 0.5), f16_control.keasCmd, f16_control.trimmedKEAS)",
+      // switchedThetaCmd, deg: Pitch attitude reference used to calculate pitch angle disturbance to feed into LQR SAS. If the autopilot select flag is on, use
+      "f16_control.thetaCmdSw": "if((f16_control.apOn > 0.5), f16_control.thetaCmd, f16_control.trimmedTheta)",
+      // switchedPhiCmd, deg: Roll attitude reference used to calculate roll angle disturbance to feed into LQR SAS. If the autopilot select flag is on, use the
+      "f16_control.phiCmdSw": "if((f16_control.apOn > 0.5), f16_control.phiCmd, 0.0)",
+      // longLQR_gain_matrix_11, h_nmi: Change to stick with change in airspeed (per kt)
+      "f16_control.longLQR11": -0.063009074230494,
+      // longLQR_gain_matrix_12, _deg: Change to stick with change in angle of attack (per deg)
+      "f16_control.longLQR12": 0.113230403179271,
+      // longLQR_gain_matrix_13, s_r: Change to stick with change in pitch rate (per rad/s)
+      "f16_control.longLQR13": 10.113432224566077,
+      // longLQR_gain_matrix_14, _deg: Change to stick with change in pitch angle (per deg)
+      "f16_control.longLQR14": 3.154983341632913,
+      // longLQR_gain_matrix_21, h_nmi: Change to throttle fraction with change in airspeed
+      "f16_control.longLQR21": 0.997260602961658,
+      // longLQR_gain_matrix_22, _deg: Change to throttle fraction with change in angle of attack (per deg)
+      "f16_control.longLQR22": -0.025467711176391,
+      // longLQR_gain_matrix_23, s_r: Change to throttle fraction with change in pitch rate (per rad/s)
+      "f16_control.longLQR23": 1.213308488207827,
+      // longLQR_gain_matrix_24, _deg: Change to throttle fraction with change in pitch angle (per deg)
+      "f16_control.longLQR24": 0.208744369535208,
+      // latdLQR_gain_matrix_11, _deg: Change to lat stick with change in roll angle (per deg)
+      "f16_control.latdLQR11": 3.07804394151577,
+      // latdLQR_gain_matrix_12, _deg: Change to lat stick with change in sideslip angle (per deg)
+      "f16_control.latdLQR12": 0.032365863044163,
+      // latdLQR_gain_matrix_13, s_r: Change to lat stick with change in roll rate (per rad/s)
+      "f16_control.latdLQR13": 4.557858908828332,
+      // latdLQR_gain_matrix_14, s_r: Change to lat stick with change in yaw rate (per rad/s)
+      "f16_control.latdLQR14": 0.589443156647647,
+      // latdLQR_gain_matrix_21, _deg: Change to rudder pedal input with change in roll angle (per deg)
+      "f16_control.latdLQR21": -0.70581745275452,
+      // latdLQR_gain_matrix_22, _deg: Change to rudder pedal input with change in sideslip angle (per deg)
+      "f16_control.latdLQR22": -0.256362860634868,
+      // latdLQR_gain_matrix_23, s_r: Change to rudder pedal input with change in roll rate (per rad/s)
+      "f16_control.latdLQR23": -1.073666149713151,
+      // latdLQR_gain_matrix_24, s_r: Change to rudder pedal input with change in yaw rate (per rad/s)
+      "f16_control.latdLQR24": 0.822114635953878,
+      // disturbedEquivalentAirspeed, nmi_h: Disturbance away from commanded equivalent airspeed (kt)
+      "f16_control.deltaVequiv": "(f16_control.Vequiv - f16_control.keasCmdSw)",
+      // disturbedAngleOfAttack, deg: Disturbance away from design angle of attack (deg)
+      "f16_control.deltaAlpha": "(f16_control.alpha - f16_control.trimmedAlpha)",
+      // disturbedEulerAngle_roll, deg: Disturbance away from commanded bank angle (deg)
+      "f16_control.deltaPhi": "(f16_control.phi - f16_control.phiCmdSw)",
+      // disturbedEulerAngle_pitch, deg: Disturbance away from commanded pitch angle (deg)
+      "f16_control.deltaTheta": "(f16_control.theta - f16_control.thetaCmdSw)",
+      // deltaLongLQR, frac: Longitudinal control output from LQR gain matrix; negated to stabilize plant
+      "f16_control.longLQR": "(-((f16_control.longLQR11 * f16_control.deltaVequiv) + (f16_control.longLQR12 * f16_control.deltaAlpha) + (f16_control.longLQR13 * f16_control.qb) + (f16_control.longLQR14 * f16_control.deltaTheta)))",
+      // deltaThrottleLQR, frac: Throttle fraction output from LQR gain matrix; negated to stabilize plant
+      "f16_control.throttleLQR": "(-((f16_control.longLQR21 * f16_control.deltaVequiv) + (f16_control.longLQR22 * f16_control.deltaAlpha) + (f16_control.longLQR23 * f16_control.qb) + (f16_control.longLQR24 * f16_control.deltaTheta)))",
+      // deltaLatLQR, frac: Lateral stick output from LQR control system
+      "f16_control.latLQR": "(-((f16_control.latdLQR11 * f16_control.deltaPhi) + (f16_control.latdLQR12 * f16_control.beta) + (f16_control.latdLQR13 * f16_control.pb) + (f16_control.latdLQR14 * f16_control.rb)))",
+      // deltaDirLQR, frac: Directional control output from LQR control system
+      "f16_control.dirLQR": "(-((f16_control.latdLQR21 * f16_control.deltaPhi) + (f16_control.latdLQR22 * f16_control.beta) + (f16_control.latdLQR23 * f16_control.pb) + (f16_control.latdLQR24 * f16_control.rb)))",
+      // switchedDeltaLongLQR, frac: Switched longitudinal output from LQR so SAS can be disabled
+      "f16_control.longLQRsw": "if((f16_control.fsasOn > 0.5), f16_control.longLQR, 0.0)",
+      // switchedDeltaThrottleLQR, frac: Switched throttle output from LQR so SAS can be disabled
+      "f16_control.throttleLQRsw": "if((f16_control.fsasOn > 0.5), f16_control.throttleLQR, 0.0)",
+      // switchedDeltaLatLQR, frac: Switched lateral command output from LQR so SAS can be disabled
+      "f16_control.latLQRsw": "if((f16_control.fsasOn > 0.5), f16_control.latLQR, 0.0)",
+      // switchedDeltaDirLQR, frac: Switched directional command output from LQR so SAS can be disabled
+      "f16_control.dirLQRsw": "if((f16_control.fsasOn > 0.5), f16_control.dirLQR, 0.0)",
+      // switchedPilotControl_long, frac: Ignore longitudinal input from pilot if autopilot selected
+      "f16_control.longStkSw": "if((f16_control.apOn < 0.5), f16_control.longStk_limited, 0.0)",
+      // switchedPilotControl_throttle, frac: Ignore throttle input from pilot if autopilot selected
+      "f16_control.throttleSw": "if((f16_control.apOn < 0.5), f16_control.throttle_limited, 0.0)",
+      // switchedPilotControl_lat, frac: Ignore lateral input from pilot if autopilot selected
+      "f16_control.latStkSw": "if((f16_control.apOn < 0.5), f16_control.latStk_limited, 0.0)",
+      // switchedPilotControl_yaw, frac: Ignore directional input from pilot if autopilot selected
+      "f16_control.pedalSw": "if((f16_control.apOn < 0.5), f16_control.pedal_limited, 0.0)",
+      // totalLongCmd, frac: Longitudinal input command to surface mixer. Combines trimmed position, pilot input (if AP off), and stabization (and possibly auto
+      "f16_control.totLongStk": "clamp((f16_control.longStkTrim + f16_control.longStkSw + f16_control.longLQRsw), -1.0, 1.0)",
+      // totalLatCmd, frac: Lateral input command to surface mixer. Combines pilot input (if AP off) with stabilization (and possibly autopilot) commands (if SA
+      "f16_control.totLatStk": "clamp((f16_control.latStkSw + f16_control.latLQRsw), -1.0, 1.0)",
+      // totalDirCmd, frac: Directional input command to surface mixer. Combines pilot input (if AP off) with stabilization (and possibly autopilot) commands (i
+      "f16_control.totPedal": "clamp((f16_control.pedalSw + f16_control.dirLQRsw), -1.0, 1.0)",
+      // totalThrottle, frac: Throttle command to power lever output. Combines trimmed throttle position, pilot input (if AP off) with stabilization (and possib
+      "f16_control.totThrottle": "clamp((f16_control.throttleTrim + f16_control.throttleSw + f16_control.throttleLQRsw), 0.0, 1.0)",
+      // elevatorDeflection, deg: Elevator deflection angle, in degrees (+TED)
+      "f16_control.el": "((-25.0) * f16_control.totLongStk)",
+      // aileronDeflection, deg: Aileron deflection angle, in degrees (+LWD)
+      "f16_control.ail": "((-21.5) * f16_control.totLatStk)",
+      // rudderDeflection, deg: Rudder deflection angle, in degrees (+TEL); includes aileron-to-rudder gain
+      "f16_control.rdr": "(((-30.0) * f16_control.totPedal) + (0.008 * f16_control.ail))",
+      // powerLeverAngle, pct: Throttle (power lever angle), 0 - 100. 50 is MIL (max dry) thrust; 100 is MAX (burner)
+      "f16_control.PWR": "(100.0 * f16_control.totThrottle)",
+      // : pilotControl_throttle, limited as the model says
+      "f16_control.throttle_limited": "clamp(f16_control.throttle, 0.0, 1.0)",
+      // : pilotControl_long, limited as the model says
+      "f16_control.longStk_limited": "clamp(f16_control.longStk, -1.0, 1.0)",
+      // : pilotControl_lat, limited as the model says
+      "f16_control.latStk_limited": "clamp(f16_control.latStk, -1.0, 1.0)",
+      // : pilotControl_yaw, limited as the model says
+      "f16_control.pedal_limited": "clamp(f16_control.pedal, -1.0, 1.0)"
+    }
+  }
+}

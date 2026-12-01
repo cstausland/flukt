@@ -1,0 +1,171 @@
+// A light aircraft takes off, climbs to 300 m, cruises, comes down and lands straight ahead on
+// a field 50 m above the ellipsoid, then brakes to a stop. A made-up two-seat trainer with
+// invented numbers: 1000 kg, a 16 m^2 wing, a fixed-pitch propeller of 1.9 m on a 120 kW
+// engine, and tricycle landing gear with a tail skid.
+//
+// What it shows:
+// - the propeller: thrust and power from coefficients of the advance ratio, on a rotor whose
+//   speed the engine's torque and the propeller's drive; the propeller's angular momentum
+//   (gyroscopic coupling) and the engine's torque on the airframe;
+// - the landing gear: struts, tyres that roll, steer and corner, brakes, and the tail skid;
+// - lift and pitching moment with alpha-dot terms, solved with the accelerations;
+// - a "pilot" of PID controllers: pitch, wings level, heading, and in the approach the
+//   airspeed on the throttle.
+// There is no stall, flap or ground-effect model: the coefficients are linear.
+//
+// Run it with:  flukt run examples/light_aircraft.jsonc
+{
+  "format_version": 1,
+  "description": "Light aircraft: takeoff, climb, cruise, approach and landing",
+
+  "run": {
+    "central_body": "earth",
+    "integration_frame": "earth_fixed",
+    "terrain": 50
+  },
+
+  "setup": {
+    "motion": "6dof",
+
+    "variables": {
+      // The pilot's controls, in radians (positive elevator pitches the nose down, positive
+      // aileron rolls right, positive rudder yaws right) and the throttle from 0 to 1.
+      "elevator": { "initial": 0.0, "unit": "rad" },
+      "aileron": { "initial": 0.0, "unit": "rad" },
+      "rudder": { "initial": 0.0, "unit": "rad" },
+      "throttle": { "initial": 1.0 },
+      "brakes": { "initial": 0.0 },
+      "pitch_target": "0",
+      // The engine: its torque falls with the air's density; it idles at 8 %.
+      "engine_torque": "max(throttle, 0.08) * 430 * atmosphere.density / 1.225",
+      // Non-dimensional rates: p and r over half the span, q and alpha-dot over half the
+      // chord, all over the airspeed (at least 5 m/s, for the ground roll from rest).
+      "p_hat": "aero.angular_velocity.x * 5.5 / max(aero.airspeed, 5)",
+      "q_hat": "aero.angular_velocity.y * 0.75 / max(aero.airspeed, 5)",
+      "r_hat": "aero.angular_velocity.z * 5.5 / max(aero.airspeed, 5)",
+      "alpha_dot_hat": "aero.alpha_rate * 0.75 / max(aero.airspeed, 5)"
+    },
+
+    "vehicle": {
+      "mass": 1000,
+      "inertia": [1200, 1900, 2800],
+      "reference_area": 16,
+      "reference_length": 1.5,
+      "rotors": {
+        // A right-hand propeller (clockwise seen from the cockpit), with the engine's crank.
+        "propeller": { "axis": [1, 0, 0], "inertia": 2.0, "diameter": 1.9, "position": [2.0, 0, 0],
+                       "speed": { "initial": 120, "unit": "rad/s",
+                                  "rate": "(engine_torque - prop.torque) / 2.0" } }
+      }
+    },
+
+    // At rest on the runway, heading north, the struts carrying the weight.
+    "initial_state": {
+      "position": { "geodetic": { "latitude": { "value": 58.0, "unit": "deg" },
+                                  "longitude": { "value": 12.0, "unit": "deg" },
+                                  "altitude": 50.94 } },
+      "velocity": { "ned": [0, 0, 0] },
+      "attitude": { "euler": { "yaw": 0, "pitch": 0, "roll": 0 } },
+      "angular_velocity": { "earth": [0, 0, 0] }
+    },
+
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "aerodynamics": {
+        "type": "coefficients", "force_axes": "stability",
+        "force_coefficients": [
+          "0.030 + 0.055 * (0.30 + 4.8 * aero.alpha)^2",
+          "-0.31 * aero.beta - 0.19 * rudder",
+          "0.30 + 4.8 * aero.alpha + 3.9 * q_hat + 1.7 * alpha_dot_hat - 0.40 * elevator"],
+        "moment_coefficients": [
+          "-0.09 * aero.beta - 0.47 * p_hat + 0.10 * r_hat + 0.18 * aileron",
+          "0.04 - 0.85 * aero.alpha - 11 * q_hat - 4.5 * alpha_dot_hat - 1.25 * elevator",
+          "0.065 * aero.beta - 0.03 * p_hat - 0.10 * r_hat + 0.075 * rudder"],
+        "reference_span": 11, "reference_chord": 1.5
+      },
+      "prop": {
+        "type": "propeller", "rotor": "propeller",
+        "thrust_coefficient": { "table": { "axes": [[0, 0.2, 0.4, 0.6, 0.8, 1.0]],
+                                           "values": [0.095, 0.090, 0.080, 0.064, 0.042, 0.015] },
+                                "inputs": ["vehicle.propeller.advance_ratio"], "out_of_range": "clamp" },
+        "power_coefficient": { "table": { "axes": [[0, 0.2, 0.4, 0.6, 0.8, 1.0]],
+                                          "values": [0.052, 0.052, 0.050, 0.048, 0.043, 0.032] },
+                               "inputs": ["vehicle.propeller.advance_ratio"], "out_of_range": "clamp" }
+      },
+      // The nose wheel steers with the rudder pedals; the main wheels brake.
+      "nose_gear": { "type": "landing_gear", "position": [1.2, 0, 1.0], "stiffness": 40000,
+                     "damping": 4400, "steering": "0.5 * rudder" },
+      "left_gear": { "type": "landing_gear", "position": [-0.4, -1.25, 1.0], "stiffness": 60000,
+                     "damping": 6600, "brake": "brakes" },
+      "right_gear": { "type": "landing_gear", "position": [-0.4, 1.25, 1.0], "stiffness": 60000,
+                      "damping": 6600, "brake": "brakes" },
+      "tail_skid": { "type": "landing_gear", "kind": "skid", "position": [-4.6, 0, 0.35],
+                     "stiffness": 100000, "damping": 5000, "friction": 0.4 }
+    },
+
+    // The pilot: wings level and heading north throughout; pitch in flight.
+    "controllers": {
+      "wings_level": { "type": "pid", "rate": 50, "measurement": "body.roll", "setpoint": 0,
+                       "kp": 1.0, "kd": 0.3, "min": -0.3, "max": 0.3, "output": "aileron" },
+      "heading": { "type": "pid", "rate": 50, "measurement": "body.yaw", "setpoint": 0,
+                   "kp": 2.0, "ki": 0.2, "kd": 0.5, "min": -0.4, "max": 0.4, "output": "rudder" },
+      "pitch": { "type": "pid", "rate": 50, "measurement": "body.pitch", "setpoint": "pitch_target",
+                 "kp": -2.0, "ki": -0.8, "kd": -0.6, "min": -0.4, "max": 0.4, "output": "elevator",
+                 "active": false }
+    },
+
+    "integrator": { "rtol": 1e-8, "atol": 1e-8 },
+
+    "record": {
+      "flight": {
+        "variables": ["time", "geo.height_above_terrain", "launch.slant_range", "aero.airspeed",
+                      "aero.alpha", "body.pitch", "body.roll", "body.yaw", "elevator",
+                      "throttle", "vehicle.propeller.speed", "prop.thrust",
+                      "nose_gear.normal_force", "left_gear.normal_force", "right_gear.normal_force"],
+        "every": 0.5,
+        "units": { "launch.slant_range": "km", "aero.alpha": "deg", "body.pitch": "deg", "body.roll": "deg",
+                   "body.yaw": "deg", "elevator": "deg", "vehicle.propeller.speed": "rpm" },
+        "file": "light_aircraft.json"
+      }
+    }
+  },
+
+  "phases": [
+    // Full throttle, stick neutral, until the speed to rotate.
+    { "name": "takeoff_roll", "until": "aero.airspeed >= 30" },
+    // Pitch up to 6 degrees; it lifts off as the speed grows.
+    { "name": "rotate",
+      "variables": { "pitch_target": "0.105" },
+      "controllers": { "pitch": { "active": true } },
+      "until": "geo.height_above_terrain >= 15" },
+    // Climb at 40 m/s: more nose-up when faster.
+    { "name": "climb",
+      "variables": { "pitch_target": "clamp(0.10 + 0.02 * (aero.airspeed - 40), 0.0, 0.2)" },
+      "until": "geo.height_above_terrain >= 300" },
+    // Cruise at 300 m for a minute, at 65 % throttle.
+    { "name": "cruise",
+      "at_start": { "throttle": 0.65 },
+      "variables": { "pitch_target": "clamp(0.03 + 0.004 * (300 - geo.height_above_terrain) + 0.03 * geo.velocity_ned.z, -0.1, 0.15)" },
+      "until": "phase.time >= 60" },
+    // Down at 3 m/s and 35 m/s: the pitch holds the sink rate, the throttle the airspeed.
+    { "name": "approach",
+      "variables": { "pitch_target": "clamp(0.03 + 0.03 * (geo.velocity_ned.z - 3), -0.12, 0.12)" },
+      "controllers": {
+        "speed": { "type": "pid", "rate": 50, "measurement": "aero.airspeed", "setpoint": 35,
+                   "kp": 0.15, "ki": 0.05, "min": 0, "max": 1, "output": "throttle" } },
+      "until": "geo.height_above_terrain <= 8" },
+    // Throttle closed, nose up to round out, until the main wheels touch.
+    { "name": "flare",
+      "at_start": { "throttle": 0 },
+      "variables": { "pitch_target": "clamp(0.03 + 0.02 * (8 - geo.height_above_terrain), 0.03, 0.12)" },
+      "controllers": { "speed": { "active": false } },
+      "until": "left_gear.normal_force + right_gear.normal_force > 0" },
+    // On the ground: stick neutral, brakes on once the nose wheel is down, until stopped.
+    { "name": "rollout",
+      "at_start": { "elevator": 0 },
+      "controllers": { "pitch": { "active": false } },
+      "events": { "brake": { "when": "nose_gear.normal_force > 0", "set": { "brakes": 0.6 } } },
+      "until": { "when": "geo.speed < 0.2", "next": "end" } }
+  ]
+}

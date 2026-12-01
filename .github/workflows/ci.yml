@@ -1,0 +1,235 @@
+name: CI
+
+# Every push and pull request runs every job: Linux GCC (with the Python module), Linux Clang
+# (also without Lua and ERFA), the sanitizers, the oldest compilers Flukt supports, Windows,
+# macOS, WebAssembly and the Python wheels. Compiled objects are cached between runs. A run
+# started by hand can be limited to one job. Releases are made by release.yml. The documentation
+# is built into the program and tested, so only changes to the top-level notes skip the checks.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", ".gitignore"]
+  pull_request:
+    paths-ignore: ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", ".gitignore"]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run every job, or only one (to check a fix on one platform)"
+        type: choice
+        default: all
+        options: [all, linux, sanitizers, oldest, wheels, windows, emscripten, macos]
+
+# A newer run replaces an older one on the same branch; a run of a single job, started by hand,
+# has its own group, so that it does not stop the checks of a push.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && inputs.only != 'all' && inputs.only || 'all' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  CCACHE_BASEDIR: ${{ github.workspace }}
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.compiler }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'linux' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        if: matrix.compiler == 'gcc'
+        with:
+          python-version: "3.13"
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build ccache
+          if [ "${{ matrix.compiler }}" = gcc ]; then
+            python -m pip install numpy pytest scipy jsonschema pandas pyarrow pint fmpy ppigrf sgp4 skyfield pymsis
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-${{ matrix.compiler }}-${{ github.sha }}
+          restore-keys: ccache-linux-${{ matrix.compiler }}-
+      - name: Configure
+        # GCC also builds the Python module, whose tests run with the others.
+        run: >
+          cmake --preset ${{ matrix.compiler }} -DFLUKT_WARNINGS_AS_ERRORS=ON
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          ${{ matrix.compiler == 'gcc' && '-DFLUKT_BUILD_PYTHON=ON -DPython_EXECUTABLE="$(which python)"' || '' }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.compiler }}
+      - name: Test
+        run: ctest --preset ${{ matrix.compiler }}
+      - name: Install, and build a project with find_package(flukt) and a plugin
+        if: matrix.compiler == 'gcc'
+        run: cmake -DBUILD_DIR=build/gcc -DWORK_DIR="$RUNNER_TEMP/flukt-package" -P tests/cmake/check_package.cmake
+      - name: Build and test without Lua and ERFA
+        if: matrix.compiler == 'clang'
+        run: |
+          cmake --preset clang -B build/clang-minimal -DFLUKT_WARNINGS_AS_ERRORS=ON -DFLUKT_WITH_LUA=OFF -DFLUKT_WITH_ERFA=OFF -DFLUKT_BUILD_BENCHMARKS=OFF -DFLUKT_BUILD_CLI=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build/clang-minimal
+          ./build/clang-minimal/tests/flukt_tests
+      - name: Compiler cache
+        run: ccache --show-stats
+
+  sanitizers:
+    name: Linux sanitizers
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'sanitizers' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build ccache
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-sanitize-${{ github.sha }}
+          restore-keys: ccache-linux-sanitize-
+      - name: Configure
+        run: cmake --preset sanitize -DFLUKT_WARNINGS_AS_ERRORS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      - name: Build
+        run: cmake --build --preset sanitize
+      - name: Test
+        run: ctest --preset sanitize
+      - name: Compiler cache
+        run: ccache --show-stats
+
+  # The oldest compilers Flukt supports (docs/design/cpp20.md): GCC 11 and Clang 14, the
+  # defaults of Ubuntu 22.04. Warnings are not errors here: old compilers raise false alarms.
+  oldest:
+    name: Linux ${{ matrix.compiler }} (oldest supported)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'oldest' }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc-11
+            preset: gcc
+            cc: gcc-11
+            cxx: g++-11
+            package: g++-11
+          - compiler: clang-14
+            preset: clang
+            cc: clang-14
+            cxx: clang++-14
+            package: clang-14
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build ccache ${{ matrix.package }}
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-oldest-${{ matrix.compiler }}-${{ github.sha }}
+          restore-keys: ccache-oldest-${{ matrix.compiler }}-
+      - name: Configure
+        run: >
+          cmake --preset ${{ matrix.preset }} -B build/oldest
+          -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DFLUKT_BUILD_BENCHMARKS=OFF
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      - name: Build
+        run: cmake --build build/oldest
+      - name: Test
+        run: ctest --test-dir build/oldest --output-on-failure
+      - name: Compiler cache
+        run: ccache --show-stats
+
+  wheels:
+    name: Python wheels (${{ matrix.os }})
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'wheels' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build and test the wheels
+        # One Python version here; a release builds them all (release.yml).
+        env:
+          CIBW_BUILD: cp313-*
+        run: |
+          python -m pip install "cibuildwheel>=3,<4"
+          python -m cibuildwheel --output-dir wheelhouse
+      - name: Keep the wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  windows:
+    name: Windows MSVC
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'windows' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: cmake --preset msvc -DFLUKT_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build --preset msvc
+      - name: Test
+        run: ctest --preset msvc
+
+  emscripten:
+    name: WebAssembly (Emscripten)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'emscripten' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.10
+      - name: Configure
+        run: cmake --preset emscripten -DFLUKT_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build --preset emscripten
+      - name: Test
+        run: ctest --preset emscripten --output-on-failure
+      - name: Keep the JavaScript module and the browser demonstration
+        uses: actions/upload-artifact@v4
+        with:
+          name: flukt-web
+          path: |
+            build/emscripten/web/flukt.js
+            build/emscripten/web/flukt.wasm
+            build/emscripten/web/flukt.d.ts
+            build/emscripten/web/flukt-single.js
+            build/emscripten/web/flukt-demo.html
+
+  macos:
+    name: macOS Clang
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'macos' }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install tools
+        run: brew install ninja ccache
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-macos-clang-${{ github.sha }}
+          restore-keys: ccache-macos-clang-
+      - name: Configure
+        run: cmake --preset clang -DFLUKT_WARNINGS_AS_ERRORS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      - name: Build
+        run: cmake --build --preset clang
+      - name: Test
+        run: ctest --preset clang

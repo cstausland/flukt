@@ -1,0 +1,68 @@
+// A made-up two-burn rocket in five phases: launch rail, first burn, coast, second burn after
+// dropping the spent motor, and descent. Run it with:
+//   flukt run examples/five_phase_rocket.jsonc
+{
+  "format_version": 1,
+  "description": "Two-burn rocket in five phases",
+
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial", "epoch": "2027-06-01T12:00:00Z" },
+
+  "setup": {
+    "initial_state": {
+      "position": { "geodetic": { "latitude": 1.07, "longitude": 0.27, "altitude": 10.0 } },
+      "attitude": { "launch": { "azimuth": 1.0, "elevation": 1.45 } }
+    },
+    "variables": {
+      // The motor table runs on the time since its burn began. burn_start is stored, so a
+      // phase can reset it with a one-time assignment.
+      "burn_start": { "initial": 0.0 },
+      "burn_time": "time - burn_start",
+      "cd_power_on":  { "table": "data/small_rocket_cd.csv", "inputs": ["aero.mach"], "out_of_range": "clamp" },
+      // Without the exhaust plume, the base drag is higher.
+      "cd_power_off": "1.15 * cd_power_on"
+    },
+    "vehicle": {
+      "mass": { "initial": 40.0, "rate": "-thrust.mass_flow" },
+      "reference_area": 0.0177
+    },
+    "models": {
+      "gravity": { "type": "j2" },
+      "atmosphere": { "type": "us1976" },
+      "thrust": {
+        "type": "thrust",
+        "reference_force": { "table": "data/small_motor.csv", "inputs": ["burn_time"], "out_of_range": "clamp" },
+        "specific_impulse": 230.0
+      },
+      "drag": { "type": "drag_only", "cd": "cd_power_on" }
+    },
+    "events": {
+      // Noticed and logged, without changing anything. On the pad the velocity is zero and
+      // its direction meaningless, so the condition also asks for real speed.
+      "apogee": { "when": "geo.velocity_ned.z > 0 && geo.speed > 1" }
+    },
+    "record": {
+      "trajectory": {
+        "variables": ["time", "geo.altitude", "geo.speed", "aero.mach", "vehicle.mass", "thrust.magnitude"],
+        "every": 0.5,
+        "file": "five_phase_rocket.json"
+      }
+    },
+    "stop": "time >= 600"
+  },
+
+  "phases": [
+    { "name": "rail", "motion": "rail", "until": "launch.slant_range >= 5" },
+    { "name": "boost", "motion": "3dof", "until": "burn_time >= 3.6" },
+    { "name": "coast",
+      "models": { "thrust": { "active": false }, "drag": { "cd": "cd_power_off" } },
+      "until": "time >= 12" },
+    { "name": "second_boost",
+      // Drop the empty first motor (3 kg) and start the second burn's clock.
+      "at_start": { "vehicle.mass": "vehicle.mass - 3", "burn_start": "time" },
+      "models": { "thrust": { "active": true }, "drag": { "cd": "cd_power_on" } },
+      "until": "burn_time >= 3.6" },
+    { "name": "descent",
+      "models": { "thrust": { "active": false }, "drag": { "cd": "cd_power_off" } },
+      "until": "geo.altitude < 0" }
+  ]
+}

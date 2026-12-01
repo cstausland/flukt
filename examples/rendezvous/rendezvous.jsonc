@@ -1,0 +1,43 @@
+// A group: the made-up supply craft of chaser.jsonc approaches the made-up station of
+// station.jsonc, to a hold point 100 m behind it. The two are separate simulations; the group
+// steps them together, and once a second tells the craft where it is relative to the station,
+// in the station's local orbit frame. All data is made up.
+//
+// Run it with:  flukt run examples/rendezvous/rendezvous.jsonc
+{
+  "format_version": 1,
+  "kind": "group",
+  "description": "A supply craft approaches a station to a hold point 100 m behind it",
+
+  "members": {
+    "station": { "configuration": "station.jsonc" },
+    "chaser": { "configuration": "chaser.jsonc" }
+  },
+
+  // The members are stepped to a common time every second, and the links are passed on then.
+  "exchange": { "every": 1 },
+
+  // Where the chaser is relative to the station: the station observes it, in its local orbit
+  // frame (x along the motion, y against the orbit's angular momentum, z towards the Earth).
+  "relative": {
+    "approach": { "from": "station", "to": "chaser", "frame": "lvlh" }
+  },
+
+  // What the chaser's guidance is told, held until the next exchange.
+  "links": {
+    "chaser.rel_position": { "from": "approach.position" },
+    "chaser.rel_velocity": { "from": "approach.velocity" }
+  },
+
+  "stop": "time >= 3600",
+
+  "record": {
+    "approach": {
+      "variables": ["time", "approach.position", "approach.velocity", "approach.range",
+                    "approach.range_rate", "chaser.thrust", "chaser.geo.altitude",
+                    "station.geo.altitude"],
+      "every": 10,
+      "file": "rendezvous.json"
+    }
+  }
+}

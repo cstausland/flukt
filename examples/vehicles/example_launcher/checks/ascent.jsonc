@@ -1,0 +1,38 @@
+// Check case of the example launcher: its ascent with a fixed pitch program, due east from
+// 28.6 degrees north, recorded every 20 seconds. ascent_reference.csv is the recorder "check" of
+// this version's own run:
+//   flukt run examples/vehicles/example_launcher/checks/ascent.jsonc --all --out <folder>
+{
+  "format_version": 1,
+  "description": "Check case: the example launcher's ascent",
+
+  "vehicle": {
+    "file": "../vehicle.jsonc",
+    "inputs": {
+      "pitch_command": {
+        "table": { "axes": [[0, 8, 20, 50, 90, 140, 220, 320, 420]],
+                   "values": [90, 90, 82, 62, 42, 26, 14, 6, 0] },
+        "inputs": ["time"], "value_scale": 0.017453292519943295, "out_of_range": "clamp"
+      },
+      "heading_command": 1.5707963267948966
+    }
+  },
+
+  // The simple Earth orientation, the same in every build (also without ERFA), so that the
+  // reference holds for all of them.
+  "run": { "central_body": "earth", "integration_frame": "earth_inertial", "epoch": "2027-06-01T12:00:00Z",
+           "earth_orientation": "simple" },
+
+  "setup": {
+    // Tight tolerances: the results must not depend on the integrator's steps, which other
+    // platforms' rounding can change (at the default tolerances by more than the check allows).
+    "integrator": { "rtol": 1e-12, "atol": 1e-10 },
+    "initial_state": { "position": { "geodetic": { "latitude": 0.5, "longitude": -1.4, "altitude": 0.0 } } },
+    "models": { "gravity": { "type": "j2" }, "atmosphere": { "type": "us1976" } },
+    "record": {
+      "check": { "variables": ["time", "geo.altitude", "geo.speed", "vehicle.mass", "orbit.periapsis_altitude"],
+                 "every": 20.0 }
+    },
+    "stop": "geo.altitude < 0"
+  }
+}

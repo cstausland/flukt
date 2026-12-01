@@ -1,0 +1,1669 @@
+{
+ "source": "F16_aero.dml",
+ "shots": [
+  {
+   "name": "Nominal",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.0,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": 0.0,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": 0.0,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": 0.0
+   }
+  },
+  {
+   "name": "Positive sideslip",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 2.34,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": -0.0468,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.41530612733219,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": -0.005616,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.008892,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 2.34,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": -0.0468,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.41530612733377154,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 2.34,
+    "f16_aero.absCl0": -0.0056159999999999995,
+    "f16_aero.absCn0": 0.008891999999999999,
+    "f16_aero.clt": -0.0056159999999999995,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.008891999999999999,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.051297999999999996,
+    "f16_aero.dcldr": 0.013766,
+    "f16_aero.dcnda": -0.009701999999999999,
+    "f16_aero.dcndr": -0.044064,
+    "f16_aero.cl1": -0.0056159999999999995,
+    "f16_aero.cn1": 0.008891999999999999,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": -0.0468,
+    "f16_aero.cz": -0.41530612733377154,
+    "f16_aero.cl": -0.0056159999999999995,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": 0.008891999999999999
+   }
+  },
+  {
+   "name": "Negative sideslip",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": -2.34,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.0468,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.41530612733219,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.005616,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": -0.008892,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": -2.34,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0468,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.41530612733377154,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 2.34,
+    "f16_aero.absCl0": -0.0056159999999999995,
+    "f16_aero.absCn0": 0.008891999999999999,
+    "f16_aero.clt": 0.0056159999999999995,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": -0.008891999999999999,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.051766,
+    "f16_aero.dcldr": 0.013532,
+    "f16_aero.dcnda": -0.008298,
+    "f16_aero.dcndr": -0.04383,
+    "f16_aero.cl1": 0.0056159999999999995,
+    "f16_aero.cn1": -0.008891999999999999,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": 0.0468,
+    "f16_aero.cz": -0.41530612733377154,
+    "f16_aero.cl": 0.0056159999999999995,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": -0.008891999999999999
+   }
+  },
+  {
+   "name": "Positive roll rate",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 3.42,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.01881,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": -0.07182,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": -0.002052,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 3.42,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": 0.01881,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": -0.07182,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": -0.002052
+   }
+  },
+  {
+   "name": "Negative roll rate",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": -3.42,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": -0.01881,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.07182,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.002052,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": -3.42,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": -0.01881,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": 0.07182,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": 0.002052
+   }
+  },
+  {
+   "name": "Positive pitch rate",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.98,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": 0.02077570666667,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.99656506666667,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.10225389333333,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.0,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.98,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.018489333333333333,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": 0.020775706666666668,
+    "f16_aero.cy": 0.0,
+    "f16_aero.cz": -0.9965650666666666,
+    "f16_aero.cl": 0.0,
+    "f16_aero.cm": -0.10225389333333333,
+    "f16_aero.cn": 0.0
+   }
+  },
+  {
+   "name": "Negative pitch rate",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": -0.98,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.02877570666667,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": 0.16456506666667,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": 0.09225389333333,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.0,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": -0.98,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": -0.018489333333333333,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.028775706666666668,
+    "f16_aero.cy": 0.0,
+    "f16_aero.cz": 0.16456506666666665,
+    "f16_aero.cl": 0.0,
+    "f16_aero.cm": 0.09225389333333332,
+    "f16_aero.cn": 0.0
+   }
+  },
+  {
+   "name": "Positive yaw rate",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 2.92,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.139868,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.016498,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": -0.056356,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 2.92,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": 0.139868,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": 0.016498,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": -0.056355999999999996
+   }
+  },
+  {
+   "name": "Negative yaw rate",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": -2.92,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": -0.139868,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": -0.016498,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.056356,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": -2.92,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": -0.139868,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": -0.016498,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": 0.056355999999999996
+   }
+  },
+  {
+   "name": "Positive elevator",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 12.92,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.02860333333333,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.514192,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.13206,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.0,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 12.92,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.5168,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.028603333333333335,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.514192,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.13206,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.028603333333333335,
+    "f16_aero.cy": 0.0,
+    "f16_aero.cz": -0.514192,
+    "f16_aero.cl": 0.0,
+    "f16_aero.cm": -0.13206,
+    "f16_aero.cn": 0.0
+   }
+  },
+  {
+   "name": "Negative elevator",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": -12.92,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.02422,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.317808,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": 0.11659333333333,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.0,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": -12.92,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": -0.5168,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.024220000000000005,
+    "f16_aero.cy0": 0.0,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.317808,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": 0.11659333333333334,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.0,
+    "f16_aero.cn1": 0.0,
+    "f16_aero.cx": -0.024220000000000005,
+    "f16_aero.cy": 0.0,
+    "f16_aero.cz": -0.317808,
+    "f16_aero.cl": 0.0,
+    "f16_aero.cm": 0.11659333333333334,
+    "f16_aero.cn": 0.0
+   }
+  },
+  {
+   "name": "Positive aileron",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 24.1,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.025305,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": -0.06266,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": -0.010845,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 24.1,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 1.205,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.025305000000000005,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": -0.06266000000000001,
+    "f16_aero.cn1": -0.010845,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": 0.025305000000000005,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": -0.06266000000000001,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": -0.010845
+   }
+  },
+  {
+   "name": "Negative aileron",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": -24.1,
+    "f16_aero.rdr": 0.0
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": -0.025305,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.06266,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.010845,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": -24.1,
+    "f16_aero.rdr": 0.0,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": -1.205,
+    "f16_aero.drdr": 0.0,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": -0.025305000000000005,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.06266000000000001,
+    "f16_aero.cn1": 0.010845,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": -0.025305000000000005,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": 0.06266000000000001,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": 0.010845
+   }
+  },
+  {
+   "name": "Positive rudder",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 12.03
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.034486,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": 0.005614,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": -0.018045,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": 12.03,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": 0.40099999999999997,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": 0.034485999999999996,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": 0.005614,
+    "f16_aero.cn1": -0.018045,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": 0.034485999999999996,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": 0.005614,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": -0.018045
+   }
+  },
+  {
+   "name": "Negative rudder",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": -12.03
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": -0.004,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": -0.034486,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.416,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": -0.005614,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": -0.005,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.018045,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 5.0,
+    "f16_aero.beta": 0.0,
+    "f16_aero.p": 0.0,
+    "f16_aero.q": 0.0,
+    "f16_aero.r": 0.0,
+    "f16_aero.el": 0.0,
+    "f16_aero.ail": 0.0,
+    "f16_aero.rdr": -12.03,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.0,
+    "f16_aero.dail": 0.0,
+    "f16_aero.drdr": -0.40099999999999997,
+    "f16_aero.cxt": -0.004,
+    "f16_aero.cy0": -0.034485999999999996,
+    "f16_aero.czt": -0.416,
+    "f16_aero.cz1": -0.416,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": 0.0,
+    "f16_aero.absbeta": 0.0,
+    "f16_aero.absCl0": 0.0,
+    "f16_aero.absCn0": 0.0,
+    "f16_aero.clt": 0.0,
+    "f16_aero.cmt": -0.005,
+    "f16_aero.cnt": 0.0,
+    "f16_aero.cxq": 1.34,
+    "f16_aero.cyr": 0.958,
+    "f16_aero.cyp": 0.11,
+    "f16_aero.czq": -31.4,
+    "f16_aero.clr": 0.113,
+    "f16_aero.clp": -0.42,
+    "f16_aero.cmq": -5.26,
+    "f16_aero.cnr": -0.386,
+    "f16_aero.cnp": -0.012,
+    "f16_aero.dclda": -0.052,
+    "f16_aero.dcldr": 0.014,
+    "f16_aero.dcnda": -0.009,
+    "f16_aero.dcndr": -0.045,
+    "f16_aero.cl1": -0.005614,
+    "f16_aero.cn1": 0.018045,
+    "f16_aero.cx": -0.004,
+    "f16_aero.cy": -0.034485999999999996,
+    "f16_aero.cz": -0.416,
+    "f16_aero.cl": -0.005614,
+    "f16_aero.cm": -0.005,
+    "f16_aero.cn": 0.018045
+   }
+  },
+  {
+   "name": "Skewed inputs",
+   "inputs": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 16.2,
+    "f16_aero.beta": -3.24,
+    "f16_aero.p": 0.56,
+    "f16_aero.q": -0.76,
+    "f16_aero.r": -0.94,
+    "f16_aero.el": 4.567,
+    "f16_aero.ail": 7.654,
+    "f16_aero.rdr": -2.991
+   },
+   "outputs": {
+    "f16_aero.cbar": {
+     "value": 11.32,
+     "tol": 1e-06
+    },
+    "f16_aero.bspan": {
+     "value": 30.0,
+     "tol": 1e-06
+    },
+    "f16_aero.sref": {
+     "value": 300.0,
+     "tol": 1e-06
+    },
+    "f16_aero.cx": {
+     "value": 0.04794994533333,
+     "tol": 1e-06
+    },
+    "f16_aero.cy": {
+     "value": 0.02735386,
+     "tol": 1e-06
+    },
+    "f16_aero.cz": {
+     "value": -0.72934852554344,
+     "tol": 1e-06
+    },
+    "f16_aero.cl": {
+     "value": -0.026917840128,
+     "tol": 1e-06
+    },
+    "f16_aero.cm": {
+     "value": 0.05917625733333,
+     "tol": 1e-06
+    },
+    "f16_aero.cn": {
+     "value": 0.013526640528,
+     "tol": 1e-06
+    }
+   },
+   "internal": {
+    "f16_aero.vt": 300.0,
+    "f16_aero.alpha": 16.2,
+    "f16_aero.beta": -3.24,
+    "f16_aero.p": 0.56,
+    "f16_aero.q": -0.76,
+    "f16_aero.r": -0.94,
+    "f16_aero.el": 4.567,
+    "f16_aero.ail": 7.654,
+    "f16_aero.rdr": -2.991,
+    "f16_aero.rtd": 57.29577957855229,
+    "f16_aero.cbar": 11.32,
+    "f16_aero.bspan": 30.0,
+    "f16_aero.sref": 300.0,
+    "f16_aero.del": 0.18268,
+    "f16_aero.dail": 0.3827,
+    "f16_aero.drdr": -0.0997,
+    "f16_aero.cxt": 0.08915927333333333,
+    "f16_aero.cy0": 0.0642625,
+    "f16_aero.czt": -1.12812,
+    "f16_aero.cz1": -1.15922175221835,
+    "f16_aero.tvt": 600.0,
+    "f16_aero.b2v": 0.05,
+    "f16_aero.cq2v": -0.014338666666666666,
+    "f16_aero.absbeta": 3.24,
+    "f16_aero.absCl0": -0.014256,
+    "f16_aero.absCn0": 0.0108864,
+    "f16_aero.clt": 0.014256,
+    "f16_aero.cmt": -0.03276327333333335,
+    "f16_aero.cnt": -0.0108864,
+    "f16_aero.cxq": 2.874,
+    "f16_aero.cyr": 0.9368,
+    "f16_aero.cyp": 0.25432000000000005,
+    "f16_aero.czq": -29.979999999999997,
+    "f16_aero.clr": 0.25136000000000003,
+    "f16_aero.clp": -0.36396,
+    "f16_aero.cmq": -6.412,
+    "f16_aero.cnr": -0.47628000000000004,
+    "f16_aero.cnp": -0.006239999999999982,
+    "f16_aero.dclda": -0.046883999999999995,
+    "f16_aero.dcldr": 0.01230224,
+    "f16_aero.dcnda": -0.005441279999999999,
+    "f16_aero.dcndr": -0.04297872,
+    "f16_aero.cl1": -0.004913040127999998,
+    "f16_aero.cn1": -0.008683799472,
+    "f16_aero.cx": 0.04794994533333333,
+    "f16_aero.cy": 0.027353860000000008,
+    "f16_aero.cz": -0.7293485255516835,
+    "f16_aero.cl": -0.026917840128000005,
+    "f16_aero.cm": 0.05917625733333331,
+    "f16_aero.cn": 0.013526640528
+   }
+  }
+ ]
+}

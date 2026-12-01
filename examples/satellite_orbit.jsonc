@@ -1,0 +1,60 @@
+// The made-up satellite of vehicles/example_satellite in low orbit for a day: the Earth's
+// gravity field to degree and order 8, the pull of the Sun and the Moon, the push of sunlight
+// with the Earth's shadow, and the gravity-gradient torque, which keeps the satellite's long
+// axis pointing at the Earth. The gravity field is GEM-T1 (see data/gem_t1_8x8.gfc).
+// Run it with:  flukt run examples/satellite_orbit.jsonc
+{
+  "format_version": 1,
+  "description": "Satellite in low orbit with a gravity field, the Sun, the Moon and sunlight",
+
+  "vehicle": {
+    "file": "vehicles/example_satellite/vehicle.jsonc",
+    // This study leaves the atmosphere out, so the satellite's drag is switched off.
+    "changes": { "models": { "drag": { "active": false } } }
+  },
+
+  "run": {
+    "central_body": "earth",
+    "integration_frame": "earth_inertial",
+    "epoch": "2024-09-01T18:30:00Z",
+    "earth_orientation": "full"
+  },
+
+  "setup": {
+    "initial_state": {
+      // A circular orbit at 500 km, inclined 51.6 degrees, in the GCRS.
+      "position": { "cartesian": [6878137, 0, 0], "frame": "inertial" },
+      "velocity": { "cartesian": [0, 4728.6, 5965.9], "frame": "inertial" },
+      // Aligned with the local orbit frame (x along the motion, z towards the Earth's centre),
+      // and turning with it once per orbit.
+      "attitude": { "lvlh": { "yaw": 0, "pitch": 0, "roll": 0 } },
+      "angular_velocity": { "inertial": [0, -0.0011068, 0] }
+    },
+
+    // The world: the gravity field, the Sun and the Moon, and the gravity-gradient torque.
+    "models": {
+      "gravity": { "type": "harmonics", "coefficients": "data/gem_t1_8x8.gfc" },
+      "sun": { "type": "third_body", "body": "sun" },
+      "moon": { "type": "third_body", "body": "moon" },
+      "gradient": { "type": "gravity_gradient" }
+    },
+
+    // The eighth-order integrator, with positions held to 0.1 mm per step.
+    "integrator": {
+      "method": "dop853", "rtol": 1e-12, "atol": 1e-9,
+      "tolerances": { "state.position": { "rtol": 0, "atol": 1e-4 } }
+    },
+
+    "stop": "time >= 86400",
+
+    "record": {
+      "orbit": {
+        "variables": ["time", "inertial.position", "geo.latitude", "geo.longitude", "geo.altitude",
+                      "orbit.semi_major_axis", "orbit.inclination", "sunlight.illumination",
+                      "body.lvlh_yaw", "body.lvlh_pitch", "body.lvlh_roll"],
+        "every": 60,
+        "file": "satellite_orbit.json"
+      }
+    }
+  }
+}

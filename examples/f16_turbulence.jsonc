@@ -1,0 +1,45 @@
+// NASA's F-16 of f16.jsonc in moderate turbulence (MIL-F-8785C, von Karman spectra), on the
+// autopilot of its simple control system, which holds the altitude and the equivalent airspeed
+// it starts with and a course of 45 degrees. The turbulence includes the rotation of the air,
+// for the F-16's span of 30 ft.
+//
+// Each run's turbulence follows from run.seed: change it for another realisation, or run a
+// Monte Carlo study, where every run has a seed of its own.
+//
+// Run it with:  flukt run examples/f16_turbulence.jsonc
+{
+  "format_version": 1,
+  "description": "NASA F-16 holding its altitude in moderate turbulence",
+  "include": ["f16.jsonc"],
+
+  "run": { "seed": 1 },
+
+  "setup": {
+    "models": {
+      "turbulence": { "type": "turbulence", "severity": "moderate", "span": 9.144 }
+    },
+
+    // Turbulence is a rough input that the integrator must follow; the tight tolerances of
+    // f16.jsonc would only cost time here.
+    "integrator": { "rtol": 1e-6, "atol": 1e-6 },
+
+    "record": {
+      "flight": {
+        "variables": ["time", "geo.altitude", "aero.airspeed", "aero.alpha", "aero.beta",
+                      "body.pitch", "body.roll", "body.yaw", "turbulence.velocity_path",
+                      "turbulence.intensity", "f16_control.el", "f16_control.ail",
+                      "f16_control.rdr", "f16_control.PWR"],
+        "every": 0.1,
+        "file": "f16_turbulence.json"
+      }
+    }
+  },
+
+  // The autopilot engages at the start. This list replaces the vehicle's profile.
+  "phases": [
+    { "name": "flight",
+      "at_start": { "f16_control.apOn": 1, "f16_control.altCmd": "geo.altitude / 0.3048",
+                    "f16_control.keasCmd": "aero.equivalent_airspeed * 3600 / 1852",
+                    "f16_control.baseChiCmd": 45 } }
+  ]
+}
