@@ -4,7 +4,8 @@
 cmake_minimum_required(VERSION 3.25)
 project(flukt_consumer LANGUAGES C CXX)
 
-find_package(flukt 0.1 REQUIRED)
+# The version that check_package.cmake built (major.minor).
+find_package(flukt ${FLUKT_VERSION} REQUIRED)
 
 add_executable(consumer consumer.cpp)
 target_link_libraries(consumer PRIVATE flukt::flukt)

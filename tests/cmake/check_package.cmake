@@ -16,9 +16,17 @@ function(run)
     endif()
 endfunction()
 
+# The version that was built, which the consumer asks for: before 1.0, another minor version
+# is another interface (SameMinorVersion).
+file(STRINGS "${BUILD_DIR}/CMakeCache.txt" version REGEX "^CMAKE_PROJECT_VERSION:")
+string(REGEX MATCH "[0-9]+[.][0-9]+" version "${version}")
+if(NOT version)
+    message(FATAL_ERROR "the version of the build in ${BUILD_DIR} was not found")
+endif()
+
 run("${CMAKE_COMMAND}" --install "${BUILD_DIR}" --prefix "${PREFIX}" --config "${CONFIG}")
 run("${CMAKE_COMMAND}" -S "${SOURCE_DIR}/tests/cmake/consumer" -B "${WORK_DIR}/build"
-    "-DCMAKE_PREFIX_PATH=${PREFIX}" "-DCMAKE_BUILD_TYPE=${CONFIG}"
+    "-DCMAKE_PREFIX_PATH=${PREFIX}" "-DCMAKE_BUILD_TYPE=${CONFIG}" "-DFLUKT_VERSION=${version}"
     "-DEXAMPLE_PLUGIN_SOURCE=${SOURCE_DIR}/examples/plugins/airbrake/airbrake_plugin.c")
 run("${CMAKE_COMMAND}" --build "${WORK_DIR}/build" --config "${CONFIG}")
 file(GLOB_RECURSE consumer "${WORK_DIR}/build/consumer" "${WORK_DIR}/build/consumer.exe")
