@@ -8,6 +8,8 @@ It is meant to be used from C++, Python and the browser (WebAssembly), and as th
 
 **Start here:** [docs/user_guide.md](docs/user_guide.md) takes you from installing to flights of your own, and [docs/writing_configurations.md](docs/writing_configurations.md) (`flukt guide`) is the short way to a configuration of your own, for people and for AI agents working for them. [docs/validation.md](docs/validation.md) shows how Flukt compares with NASA's check cases, Orekit, RocketPy and other references, and [docs/reference.md](docs/reference.md) lists every variable and model type.
 
+**Try it in the browser:** [WebFlukt](https://cstausland.github.io/webflukt/) runs Flukt's JavaScript module in your browser, with its examples: edit a configuration, run it and plot the results, with nothing to install and nothing sent anywhere. Its source is at [cstausland/webflukt](https://github.com/cstausland/webflukt).
+
 ## Installing
 
 With Python 3.10 or newer:
