@@ -8,7 +8,7 @@ You need a C++20 compiler: GCC 11, Clang 14, Visual Studio 2022 or Xcode 16, or 
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(flukt GIT_REPOSITORY https://github.com/cstausland/flukt.git GIT_TAG v0.1.0)
+FetchContent_Declare(flukt GIT_REPOSITORY https://github.com/cstausland/flukt.git GIT_TAG v0.2.0)
 set(FLUKT_BUILD_TESTS OFF)
 set(FLUKT_BUILD_CLI OFF)
 FetchContent_MakeAvailable(flukt)

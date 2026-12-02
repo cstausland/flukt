@@ -2,11 +2,12 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
-## Unreleased
+## 0.2.0 (2026-12-02)
 
 - **The MCP server `flukt-mcp`** for AI agents, with the extra `pip install "flukt[mcp]"`: Flukt's guide, documentation, examples and reference as tools, and writing, checking and running configurations, all inside one working folder (`docs/agents.md`).
 - **The skill** for AI agents (`SKILL.md`): `python -m flukt skill` prints it, `--zip` writes it for upload. This repository is a **Claude Code plugin marketplace** with the plugin `flukt`, which holds the skill and the server.
 - **`--confine <folder>`** for every command of the program, for configurations that someone else wrote: every file read or written inside the folder (or read from the data folder), and Lua's `io`, `os`, `package` and `debug` libraries refused unless `--allow-lua <names>` allows them. In C++: `ConfinedFileProvider`, `is_inside` and `SetupOptions::allowed_lua_libraries`.
+
 ## 0.1.0 (2026-12-02)
 
 The first public release.
