@@ -195,7 +195,8 @@ class Builder {
 public:
     Builder(const ResolvedConfig& cfg, std::string base_dir, const SetupOptions& opt)
         : cfg_(cfg), base_dir_(std::move(base_dir)), registry_(opt.registry), files_(opt.files),
-          callbacks_(opt.callbacks), external_inputs_(opt.external_inputs) {
+          callbacks_(opt.callbacks), external_inputs_(opt.external_inputs),
+          allowed_lua_libraries_(opt.allowed_lua_libraries) {
         if (!registry_) {
             registry_ = ModelRegistry::with_builtins();
         }
@@ -718,7 +719,21 @@ private:
             }
             for (std::size_t i = 0; i < libs.size(); ++i) {
                 const std::string iw = index_path(lw, i);
-                lua_->add_library(get_string(libs[i], iw), iw);
+                const std::string name = get_string(libs[i], iw);
+                // Libraries that reach outside the simulation, if the host limits them.
+                const bool reaches_out =
+                    name == "io" || name == "os" || name == "package" || name == "debug";
+                if (reaches_out && allowed_lua_libraries_ &&
+                    std::find(allowed_lua_libraries_->begin(), allowed_lua_libraries_->end(),
+                              name) == allowed_lua_libraries_->end()) {
+                    throw ConfigError(
+                        iw, "the Lua library '" + name +
+                                "' is not allowed here: it can reach outside the simulation "
+                                "(files, programs or Lua's internals), and this program runs "
+                                "configurations confined (with flukt --confine, --allow-lua " +
+                                name + " allows it)");
+                }
+                lua_->add_library(name, iw);
             }
         }
         if (l.contains("scripts")) {
@@ -3931,6 +3946,7 @@ private:
     std::shared_ptr<LuaSetup> lua_ = std::make_shared<LuaSetup>();
     std::shared_ptr<const Callbacks> callbacks_;
     std::vector<std::string> external_inputs_;
+    std::optional<std::vector<std::string>> allowed_lua_libraries_;
     std::vector<ControllerInfo> controllers_;
     std::map<std::string, std::shared_ptr<const Controller>> controller_keys_;
     bool lua_actions_ = false;

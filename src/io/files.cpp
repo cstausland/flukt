@@ -4,7 +4,9 @@
 #include <filesystem>
 #include <cstdlib>
 #include <fstream>
+#include <optional>
 #include <sstream>
+#include <utility>
 
 namespace flukt {
 
@@ -20,6 +22,32 @@ fs::path to_path(const std::string& s) {
 std::string from_path(const fs::path& p) {
     const std::u8string u = p.generic_u8string();
     return std::string(u.begin(), u.end());
+}
+
+/// The content of a file, or nothing if it cannot be opened. Throws flukt::Error if it opens
+/// but cannot be read.
+std::optional<std::string> read_if_present(const std::string& path) {
+    std::ifstream in(to_path(path), std::ios::binary);
+    if (!in) {
+        return std::nullopt;
+    }
+    std::ostringstream content;
+    content << in.rdbuf();
+    if (in.bad()) {
+        throw Error("cannot read the file '" + path + "'");
+    }
+    return content.str();
+}
+
+/// A path made absolute and resolved, or empty if that fails.
+fs::path resolved(const std::string& path) {
+    std::error_code ec;
+    const fs::path absolute = fs::absolute(to_path(path), ec);
+    if (ec) {
+        return {};
+    }
+    fs::path out = fs::weakly_canonical(absolute, ec);
+    return ec ? fs::path() : out;
 }
 
 } // namespace
@@ -53,28 +81,67 @@ std::string data_folder() {
 }
 
 std::string DiskFileProvider::read(const std::string& path, const std::string& base_dir) const {
-    std::string full = resolve_path(path, base_dir);
-    std::ifstream in(to_path(full), std::ios::binary);
-    if (!in) {
-        // A file that is not where the configuration says may be in the data folder.
-        const std::string data = data_folder();
-        const std::string other = data.empty() ? std::string() : resolve_path(path, data);
-        if (!other.empty() && other != full) {
-            in.open(to_path(other), std::ios::binary);
-        }
-        if (!in) {
-            throw Error("cannot open the file '" + full + "'" +
-                        (other.empty() ? std::string(" (and FLUKT_DATA names no data folder)")
-                                       : " or '" + other + "' in the data folder FLUKT_DATA"));
-        }
-        full = other;
+    const std::string full = resolve_path(path, base_dir);
+    if (std::optional<std::string> content = read_if_present(full)) {
+        return std::move(*content);
     }
-    std::ostringstream content;
-    content << in.rdbuf();
-    if (in.bad()) {
-        throw Error("cannot read the file '" + full + "'");
+    // A file that is not where the configuration says may be in the data folder.
+    const std::string data = data_folder();
+    const std::string other = data.empty() ? std::string() : resolve_path(path, data);
+    if (!other.empty() && other != full) {
+        if (std::optional<std::string> content = read_if_present(other)) {
+            return std::move(*content);
+        }
     }
-    return content.str();
+    throw Error("cannot open the file '" + full + "'" +
+                (other.empty() ? std::string(" (and FLUKT_DATA names no data folder)")
+                               : " or '" + other + "' in the data folder FLUKT_DATA"));
+}
+
+bool is_inside(const std::string& path, const std::string& folder) {
+    const fs::path p = resolved(path);
+    const fs::path f = resolved(folder);
+    if (p.empty() || f.empty()) {
+        return false;
+    }
+    // Empty if they are on different drives; starts with ".." if the path is outside.
+    const fs::path relative = p.lexically_relative(f);
+    return !relative.empty() && *relative.begin() != "..";
+}
+
+ConfinedFileProvider::ConfinedFileProvider(const std::string& folder) {
+    std::error_code ec;
+    if (!fs::is_directory(to_path(folder), ec)) {
+        throw Error("'" + folder + "' is not a folder");
+    }
+    folder_ = from_path(resolved(folder));
+}
+
+std::string ConfinedFileProvider::read(const std::string& path, const std::string& base_dir) const {
+    const std::string full = resolve_path(path, base_dir);
+    const std::string data = data_folder();
+    const bool allowed = is_inside(full, folder_) || (!data.empty() && is_inside(full, data));
+    if (allowed) {
+        if (std::optional<std::string> content = read_if_present(full)) {
+            return std::move(*content);
+        }
+    }
+    // A file that is not where the configuration says may be in the data folder, but only
+    // inside it.
+    const std::string other = data.empty() ? std::string() : resolve_path(path, data);
+    if (!other.empty() && other != full && is_inside(other, data)) {
+        if (std::optional<std::string> content = read_if_present(other)) {
+            return std::move(*content);
+        }
+    }
+    if (!allowed) {
+        throw Error("the file '" + full + "' is outside the folder '" + folder_ +
+                    "' that files are confined to" +
+                    (data.empty() ? std::string() : " and outside the data folder FLUKT_DATA"));
+    }
+    throw Error("cannot open the file '" + full + "'" +
+                (other.empty() ? std::string(" (and FLUKT_DATA names no data folder)")
+                               : " or '" + other + "' in the data folder FLUKT_DATA"));
 }
 
 void MemoryFileProvider::add(const std::string& path, std::string content) {

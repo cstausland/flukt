@@ -21,13 +21,19 @@ set(FLUKT_PYTHON_PACKAGE_DIR "${PROJECT_BINARY_DIR}/python/flukt")
 set_target_properties(_flukt PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "$<1:${FLUKT_PYTHON_PACKAGE_DIR}>"
     RUNTIME_OUTPUT_DIRECTORY "$<1:${FLUKT_PYTHON_PACKAGE_DIR}>")
-set(FLUKT_PYTHON_SOURCES __init__.py __main__.py)
+set(FLUKT_PYTHON_SOURCES __init__.py __main__.py mcp_server.py)
 foreach(file IN LISTS FLUKT_PYTHON_SOURCES)
     add_custom_command(TARGET _flukt POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/flukt/${file}" "${FLUKT_PYTHON_PACKAGE_DIR}/${file}"
         VERBATIM)
 endforeach()
+# The skill for AI agents, which python -m flukt skill writes out.
+set(FLUKT_SKILL_FILE "${PROJECT_SOURCE_DIR}/plugins/flukt/skills/flukt/SKILL.md")
+add_custom_command(TARGET _flukt POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${FLUKT_SKILL_FILE}" "${FLUKT_PYTHON_PACKAGE_DIR}/skill/SKILL.md"
+    VERBATIM)
 # The plugin header, which flukt.plugin_include_dir() finds.
 add_custom_command(TARGET _flukt POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
@@ -48,6 +54,7 @@ if(SKBUILD)
     endforeach()
     install(FILES "${PROJECT_SOURCE_DIR}/include/flukt/flukt_plugin.h"
         DESTINATION flukt/include/flukt)
+    install(FILES "${FLUKT_SKILL_FILE}" DESTINATION flukt/skill)
     install(DIRECTORY "${PROJECT_SOURCE_DIR}/examples/" DESTINATION flukt/examples
         PATTERN "__pycache__" EXCLUDE
         PATTERN "*.pyc" EXCLUDE)

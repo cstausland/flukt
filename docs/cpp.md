@@ -125,6 +125,20 @@ flukt::Simulation later = flukt::Simulation::restore(model, snapshot);
 
 Spans and the standard containers can check every index. The CMake option `FLUKT_BOUNDS_CHECKS` turns on the standard library's own checks (libstdc++, libc++ and Microsoft's), which stop the program at an index out of range instead of reading or writing beyond the end; the sanitizer build has them too. They cost little and are worth having while a program is developed.
 
+## Configurations from someone else
+
+A program that sets up configurations it did not write, such as an AI agent's, can keep them to one folder and away from the Lua libraries that reach outside the simulation, as `flukt --confine` does (`agents.md`):
+
+```cpp
+flukt::SetupOptions options;
+// Files only inside "work" (and in the data folder FLUKT_DATA); no io, os, package or debug.
+options.files = std::make_shared<flukt::ConfinedFileProvider>("work");
+options.allowed_lua_libraries = std::vector<std::string>{};
+flukt::Simulation sim = flukt::Simulation::from_file("work/flight.jsonc", options);
+```
+
+The files your program writes are its own to check: `flukt::is_inside(path, folder)` tells whether a path, however it is written, lies in the folder.
+
 ## Your own models
 
 Model types and controller types for other programs to load are best written as plugins (`plugins.md`): their interface is plain C and keeps its version, so a plugin works with any build of Flukt, whatever its compiler.

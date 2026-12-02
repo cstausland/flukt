@@ -37,6 +37,26 @@ public:
     std::string read(const std::string& path, const std::string& base_dir) const override;
 };
 
+/// Reads files from the disk as DiskFileProvider does, but only inside one folder or in the
+/// data folder: a configuration that names a file anywhere else is refused. For running
+/// configurations that someone else wrote, such as an AI agent (flukt --confine).
+class ConfinedFileProvider final : public FileProvider {
+public:
+    /// Throws flukt::Error if `folder` is not a folder.
+    explicit ConfinedFileProvider(const std::string& folder);
+    std::string read(const std::string& path, const std::string& base_dir) const override;
+    /// The folder, absolute, with symbolic links resolved.
+    const std::string& folder() const noexcept { return folder_; }
+
+private:
+    std::string folder_;
+};
+
+/// Whether `path` is `folder` or lies inside it. Both are made absolute (from the current
+/// folder) and resolved, ".." and symbolic links included, so that no way of writing a path
+/// leads outside; the path need not exist.
+bool is_inside(const std::string& path, const std::string& folder);
+
 /// Files held in memory, for hosts without a file system (a web page) or that keep their data
 /// in memory. Each file is added under a path; a configuration refers to it by that path,
 /// relative to the folder of the configuration that names it, as it would on the disk.

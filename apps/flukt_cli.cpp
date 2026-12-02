@@ -46,6 +46,12 @@ void usage(std::FILE* out) {
                  "  (\"ok\": false, with the error's kind, place, message and suggestion).\n"
                  "  run, check and monte-carlo report what was found and warn of what is\n"
                  "  allowed but probably not meant.\n"
+                 "  --confine <folder> is for configurations that someone else wrote, such\n"
+                 "  as an AI agent: every file they read or write must be inside the folder\n"
+                 "  (or, for reading, in the data folder FLUKT_DATA), and they cannot open\n"
+                 "  Lua's io, os, package or debug libraries, unless --allow-lua <names>\n"
+                 "  allows some (names separated by commas). fmu and download are not\n"
+                 "  available then.\n"
                  "  flukt guide\n"
                  "      Prints the short guide to writing a configuration: the steps, the\n"
                  "      parts, the easy mistakes and the warnings. Start here.\n"
@@ -231,6 +237,68 @@ std::filesystem::path to_path(const std::string& name) {
     return std::filesystem::path(std::u8string(name.begin(), name.end()));
 }
 
+/// --confine <folder>: the folder that every file must be inside (resolved), or empty.
+std::string confined_folder;
+
+/// The options every configuration is set up with: with --confine, the files of the folder
+/// only, and the Lua libraries that --allow-lua names.
+SetupOptions setup_options;
+
+/// The files that configurations are read from: the disk, or with --confine its folder only.
+const FileProvider& config_files() {
+    static const DiskFileProvider disk;
+    return setup_options.files ? *setup_options.files : disk;
+}
+
+/// `file` in `folder`, as the outputs are written: an absolute file name stays as it is.
+std::string in_folder(const std::string& folder, const std::string& file) {
+    const std::u8string u = (to_path(folder) / to_path(file)).generic_u8string();
+    return std::string(u.begin(), u.end());
+}
+
+/// With --confine, refuses a file or folder to write outside the folder.
+void confine_output(const std::string& path) {
+    if (!confined_folder.empty() && !is_inside(path, confined_folder)) {
+        throw Error("'" + path + "' is outside the folder '" + confined_folder +
+                    "' that files are confined to");
+    }
+}
+
+/// With --confine, refuses outputs of a model's recorders outside the folder, before the run
+/// (the files that write_outputs writes).
+void confine_recordings(const Model& model, const std::string& folder, bool all,
+                        FileFormat format) {
+    if (confined_folder.empty()) {
+        return;
+    }
+    confine_output(folder);
+    for (const RecorderSpec& r : model.recorders) {
+        if (!r.file.empty() || all) {
+            confine_output(in_folder(
+                folder, r.file.empty() ? r.name + std::string(format_extension(format)) : r.file));
+        }
+    }
+}
+
+/// The same for a group: its recorders, and its members' in folders of their own.
+void confine_group_recordings(const Group& group, const std::string& folder, bool all,
+                              FileFormat format) {
+    if (confined_folder.empty()) {
+        return;
+    }
+    confine_output(folder);
+    for (const std::string& name : group.recorder_names()) {
+        const std::string named = group.recorder_file(name);
+        if (!named.empty() || all) {
+            confine_output(in_folder(
+                folder, named.empty() ? name + std::string(format_extension(format)) : named));
+        }
+    }
+    for (const std::string& name : group.member_names()) {
+        confine_recordings(group.member(name).model(), in_folder(folder, name), all, format);
+    }
+}
+
 /// The text of a configuration, group or vehicle file; one that cannot be read is a problem of
 /// the configuration.
 std::string read_configuration(const FileProvider& files, const std::string& path) {
@@ -361,7 +429,8 @@ std::string stem(const std::string& path) {
 
 /// Runs a group file and writes its outputs, and its members' into folders of their own.
 int run_group(const std::string& path, const std::string& folder, bool all, FileFormat format) {
-    Group group = Group::from_file(path);
+    Group group = Group::from_file(path, setup_options);
+    confine_group_recordings(group, folder, all, format);
     const RunStatus& status = group.run();
     const std::vector<std::string> files =
         write_group_outputs(group, folder, stem(path) + ".resolved.json", all, format);
@@ -430,19 +499,24 @@ int run(const std::vector<std::string>& args) {
             return bad_usage("Unknown option '" + args[i] + "'.");
         }
     }
-    const DiskFileProvider disk;
-    const json file = parse_json(read_configuration(disk, args[0]), args[0]);
+    const json file = parse_json(read_configuration(config_files(), args[0]), args[0]);
     if (file.is_object() && file.value("kind", json()) == "group") {
         if (saving || !restore_file.empty()) {
             return bad_usage("--save-at and --restore are for single configurations.");
         }
         return run_group(args[0], folder, all, format);
     }
-    const std::shared_ptr<const Model> model = build_model(file, parent_folder(args[0]));
-    Simulation sim = restore_file.empty()
-                         ? Simulation(model)
-                         : Simulation::restore(model, parse_json(disk.read(restore_file, ""),
-                                                                 restore_file));
+    const std::shared_ptr<const Model> model =
+        build_model(file, parent_folder(args[0]), setup_options);
+    confine_recordings(*model, folder, all, format);
+    if (saving) {
+        confine_output(save_file.empty() ? folder : save_file);
+    }
+    Simulation sim =
+        restore_file.empty()
+            ? Simulation(model)
+            : Simulation::restore(model,
+                                  parse_json(config_files().read(restore_file, ""), restore_file));
     json notes = json::object();
     if (!restore_file.empty()) {
         notes["restored"] = {{"time", sim.time()}, {"file", restore_file}};
@@ -554,7 +628,8 @@ int linearize(const std::vector<std::string>& args) {
             return bad_usage("Unknown option '" + a + "'.");
         }
     }
-    Simulation sim = Simulation::from_file(args[0]);
+    confine_output(out);
+    Simulation sim = Simulation::from_file(args[0], setup_options);
     if (has_at) {
         sim.advance_to(at);
     }
@@ -625,7 +700,7 @@ int linearize(const std::vector<std::string>& args) {
 /// Checks a vehicle file on its own and says what it offers; sets up its check cases, and with
 /// `run` runs them.
 int check_vehicle_file(const std::string& path, bool run) {
-    const json report = check_vehicle(path, run);
+    const json report = check_vehicle(path, run, "", setup_options);
     if (json_output) {
         json out = {{"ok", report.at("passed").get<bool>()}, {"kind", "vehicle"}};
         out.update(report);
@@ -731,7 +806,7 @@ int check(const std::vector<std::string>& args) {
         return bad_usage("flukt check needs a configuration, group or vehicle file", true);
     }
     const std::string& path = args[0];
-    const json file = parse_json(read_configuration(DiskFileProvider(), path), path);
+    const json file = parse_json(read_configuration(config_files(), path), path);
     if (file.is_object() && file.value("kind", json()) == "vehicle") {
         return check_vehicle_file(path, run);
     }
@@ -740,7 +815,7 @@ int check(const std::vector<std::string>& args) {
                          "runs a configuration.");
     }
     if (file.is_object() && file.value("kind", json()) == "group") {
-        const Group group = Group::from_file(path);
+        const Group group = Group::from_file(path, setup_options);
         const json warnings = group_summary(group).at("warnings");
         json members = json::object();
         for (const std::string& name : group.member_names()) {
@@ -781,7 +856,7 @@ int check(const std::vector<std::string>& args) {
         print_warnings(warnings);
         return 0;
     }
-    Simulation sim = Simulation::from_file(path);
+    Simulation sim = Simulation::from_file(path, setup_options);
     const Model& m = sim.model();
     json out = {{"ok", true},
                 {"kind", "configuration"},
@@ -796,7 +871,7 @@ int check(const std::vector<std::string>& args) {
                           {"profile", v.at("profile")}};
     }
     // The Monte Carlo study, if there is one: its table is its record.
-    const json section = monte_carlo_section(file, parent_folder(path));
+    const json section = monte_carlo_section(file, parent_folder(path), setup_options);
     if (!section.is_null()) {
         const MonteCarloSpec spec = parse_monte_carlo(section);
         check_monte_carlo(spec, m);
@@ -858,7 +933,7 @@ int resolve(const std::vector<std::string>& args) {
             return bad_usage("Unknown option '" + args[i] + "'.");
         }
     }
-    const Simulation sim = Simulation::from_file(args[0]);
+    const Simulation sim = Simulation::from_file(args[0], setup_options);
     std::printf("%s\n", sim.resolved_config(phase).dump(2).c_str());
     return 0;
 }
@@ -897,14 +972,16 @@ int monte_carlo(const std::vector<std::string>& args) {
         }
     }
     const std::string& path = args[0];
-    const json config = parse_json(read_configuration(DiskFileProvider(), path), path);
+    confine_output(folder);
+    const json config = parse_json(read_configuration(config_files(), path), path);
     const std::string base = parent_folder(path);
     const bool is_group = config.is_object() && config.value("kind", json()) == "group";
     std::optional<Group> group;
     if (is_group) {
-        group.emplace(Group::from_file(path));
+        group.emplace(Group::from_file(path, setup_options));
     }
-    json section = is_group ? group->study_section() : monte_carlo_section(config, base);
+    json section =
+        is_group ? group->study_section() : monte_carlo_section(config, base, setup_options);
     if (section.is_null()) {
         throw ConfigError("monte_carlo", "the configuration has no \"monte_carlo\" section");
     }
@@ -916,7 +993,7 @@ int monte_carlo(const std::vector<std::string>& args) {
     if (is_group) {
         group->check_study(spec);
     } else {
-        batch.emplace(config, base);
+        batch.emplace(config, base, setup_options);
         check_monte_carlo(spec, *batch->model());
     }
     const std::vector<Variant> variants = monte_carlo_variants(spec);
@@ -1319,6 +1396,7 @@ int examples(const std::vector<std::string>& args) {
             return bad_usage("--copy copies all the examples, which use each other's files; leave "
                              "out the name.");
         }
+        confine_output(folder);
         json written = json::array();
         for (const flukt_cli::EmbeddedFile& f : files) {
             const std::string path = folder + "/" + std::string(f.path);
@@ -1436,6 +1514,7 @@ int reference(const std::vector<std::string>& args) {
             std::fwrite(text.data(), 1, text.size(), stdout);
             return 0;
         }
+        confine_output(out);
         write_text_file(out, text);
         std::printf("wrote %s\n", out.c_str());
         return 0;
@@ -1487,6 +1566,7 @@ int write_generated(const std::vector<std::string>& args, const std::string& tex
         std::fwrite(text.data(), 1, text.size(), stdout);
         return 0;
     }
+    confine_output(args[0]);
     write_text_file(args[0], text);
     std::printf("wrote %s\n", args[0].c_str());
     return 0;
@@ -1501,6 +1581,36 @@ int main(int argc, char** argv) {
         json_output = true;
         args.erase(j);
     }
+    // --confine <folder> and --allow-lua <names>, anywhere: for configurations that someone
+    // else wrote.
+    std::string confine;
+    std::optional<std::vector<std::string>> allowed_lua;
+    for (std::size_t i = 0; i < args.size();) {
+        if ((args[i] == "--confine" || args[i] == "--allow-lua") && i + 1 < args.size()) {
+            if (args[i] == "--confine") {
+                confine = args[i + 1];
+            } else {
+                if (!allowed_lua) {
+                    allowed_lua.emplace();
+                }
+                for (const std::string& name : split_names(args[i + 1])) {
+                    if (name != "io" && name != "os" && name != "package" && name != "debug") {
+                        return bad_usage("--allow-lua takes io, os, package or debug, not '" +
+                                         name + "'; the other libraries need no permission.");
+                    }
+                    allowed_lua->push_back(name);
+                }
+            }
+            args.erase(args.begin() + static_cast<std::ptrdiff_t>(i),
+                       args.begin() + static_cast<std::ptrdiff_t>(i + 2));
+        } else {
+            ++i;
+        }
+    }
+    if (allowed_lua && confine.empty()) {
+        return bad_usage("--allow-lua goes with --confine <folder>; without it, a configuration "
+                         "may open any Lua library.");
+    }
     if (args.empty() || args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
         if (args.empty()) {
             return bad_usage("", true);
@@ -1511,6 +1621,15 @@ int main(int argc, char** argv) {
     const std::string command = args[0];
     args.erase(args.begin());
     try {
+        if (!confine.empty()) {
+            if (command == "fmu" || command == "download") {
+                return bad_usage("flukt " + command + " is not available with --confine.");
+            }
+            const auto provider = std::make_shared<const ConfinedFileProvider>(confine);
+            confined_folder = provider->folder();
+            setup_options.files = provider;
+            setup_options.allowed_lua_libraries = allowed_lua.value_or(std::vector<std::string>{});
+        }
         // Plugins the user names, for any command: --plugin <file>, as often as needed.
         for (std::size_t i = 0; i < args.size();) {
             if (args[i] == "--plugin" && i + 1 < args.size()) {

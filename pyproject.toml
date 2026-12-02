@@ -40,6 +40,11 @@ Issues = "https://github.com/cstausland/flukt/issues"
 
 [project.optional-dependencies]
 test = ["pytest", "jsonschema", "scipy"]
+# The MCP server for AI agents, flukt-mcp (docs/agents.md).
+mcp = ["mcp>=2.3,<3"]
+
+[project.scripts]
+flukt-mcp = "flukt.mcp_server:main"
 
 [tool.scikit-build]
 minimum-version = "0.11"
@@ -64,7 +69,7 @@ regex = 'VERSION\s+(?P<value>\d+\.\d+\.\d+)'
 [tool.cibuildwheel]
 build-frontend = "build"
 skip = ["*-musllinux_*", "*-win32", "*_i686"]
-test-extras = ["test"]
+test-extras = ["test", "mcp"]
 test-command = "pytest -q {project}/tests/python"
 
 # Apple silicon, macOS 13.3 or newer (as the user guide says).

@@ -1,0 +1,20 @@
+{
+  "name": "flukt",
+  "displayName": "Flukt",
+  "description": "Set up, check and run Flukt flight simulations: the skill, and the MCP server flukt-mcp working in the project folder. Needs pip install \"flukt[mcp]\".",
+  "author": {
+    "name": "cstausland"
+  },
+  "homepage": "https://github.com/cstausland/flukt/blob/main/docs/agents.md",
+  "repository": "https://github.com/cstausland/flukt",
+  "license": "MIT",
+  "keywords": ["simulation", "flight", "rocket", "aircraft", "orbit", "trajectory"],
+  "userConfig": {
+    "allow_lua": {
+      "type": "string",
+      "title": "Lua libraries to allow",
+      "description": "Lua libraries that reach outside the simulation that configurations may open, separated by commas: io, os, package, debug. Empty allows none.",
+      "default": ""
+    }
+  }
+}

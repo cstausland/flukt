@@ -243,6 +243,10 @@ struct SetupOptions {
     /// group's continuous links): each becomes a definition whose value the simulation's
     /// ExternalInputs give, input i for the i-th name.
     std::vector<std::string> external_inputs{};
+    /// The Lua libraries that reach outside the simulation (io, os, package and debug) that the
+    /// configuration may open under run.lua.libraries. Unset allows them all; a host that runs
+    /// configurations it did not write lists the ones it allows, often none (flukt --confine).
+    std::optional<std::vector<std::string>> allowed_lua_libraries{};
 };
 
 /// Builds a model from a configuration tree. `base_dir` is the folder that relative file

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "flukt": {
+      "command": "flukt-mcp",
+      "args": ["${CLAUDE_PROJECT_DIR}", "--allow-lua", "${user_config.allow_lua}"]
+    }
+  }
+}

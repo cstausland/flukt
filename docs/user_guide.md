@@ -507,3 +507,4 @@ Vehicle files have a schema of their own, `schema/flukt-vehicle.schema.json`, an
 | `lua.md` | Lua scripting |
 | `batch_runs_and_optimisation.md` | Batches, Monte Carlo studies, optimisation |
 | `c_and_javascript.md` | The C interface, JavaScript and the browser page |
+| `agents.md` | AI agents: the MCP server `flukt-mcp`, the skill and the Claude Code plugin; configurations confined to one folder (`--confine`) |

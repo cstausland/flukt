@@ -342,6 +342,31 @@ TEST_CASE("scripts in included files are named relative to the file that names t
     CHECK(scripts.at("aero") == "parts/lua/aero.lua");
 }
 
+TEST_CASE("a host can refuse the Lua libraries that reach outside the simulation") {
+    json c = ballistic();
+    c["run"]["lua"]["libraries"] = {"utf8", "io", "coroutine"};
+    // Unlimited by default.
+    CHECK_NOTHROW((void)Simulation::from_config(c));
+    // None allowed: io is refused, at its place; utf8 and coroutine need no permission.
+    SetupOptions none;
+    none.allowed_lua_libraries = std::vector<std::string>{};
+    CHECK_THROWS_WITH((void)Simulation::from_config(c, {}, none),
+                      doctest::Contains("run.lua.libraries[1]: the Lua library 'io' is not "
+                                        "allowed here"));
+    c["run"]["lua"]["libraries"] = {"utf8", "coroutine"};
+    CHECK_NOTHROW((void)Simulation::from_config(c, {}, none));
+    // The ones allowed can be opened, the others not.
+    SetupOptions some;
+    some.allowed_lua_libraries = std::vector<std::string>{"io"};
+    c["run"]["lua"]["libraries"] = {"io"};
+    CHECK_NOTHROW((void)Simulation::from_config(c, {}, some));
+    for (const char* name : {"os", "package", "debug"}) {
+        c["run"]["lua"]["libraries"] = {"io", name};
+        CHECK_THROWS_WITH((void)Simulation::from_config(c, {}, some),
+                          doctest::Contains(std::string("--allow-lua ") + name + " allows it"));
+    }
+}
+
 #else
 
 TEST_CASE("without Lua, a configuration that uses it is refused at setup") {

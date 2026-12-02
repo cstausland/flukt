@@ -53,7 +53,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y ninja-build ccache
           if [ "${{ matrix.compiler }}" = gcc ]; then
-            python -m pip install numpy pytest scipy jsonschema pandas pyarrow pint fmpy ppigrf sgp4 skyfield pymsis
+            python -m pip install numpy pytest scipy jsonschema pandas pyarrow pint fmpy ppigrf sgp4 skyfield pymsis "mcp>=2.3,<3"
           fi
       - uses: actions/cache@v4
         with:

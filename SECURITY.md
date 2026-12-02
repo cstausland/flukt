@@ -9,6 +9,8 @@ Treat a configuration from someone else as you would a script:
 - **Python callbacks** are your own code, run by your own program.
 - **FMUs** that `flukt fmu` packs hold the configuration, its files and Flukt itself; the tool that runs an FMU runs that code.
 
+To run a configuration from someone else, give the program `--confine <folder>`: every file the configuration reads or writes must then be inside that folder (or, for reading, in the data folder `FLUKT_DATA`), and the Lua libraries above stay closed unless `--allow-lua <names>` opens some. The MCP server for AI agents, `flukt-mcp`, always runs Flukt this way (`docs/agents.md`).
+
 `flukt download` fetches data files over HTTPS from their publishers (JPL, the IERS, CelesTrak) with `curl`, and checks that each can be read before it is used.
 
 ## Reporting a vulnerability

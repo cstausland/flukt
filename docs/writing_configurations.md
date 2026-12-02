@@ -125,6 +125,8 @@ The exit code is 0 when all went well, 1 for an error in the configuration (or a
 
 From Python, `sim.summary()` gives the summary that `flukt run --json` writes, `sim.warnings()` the warnings, and a configuration error raises `flukt.ConfigError`.
 
+For a configuration that someone else wrote, `--confine <folder>` keeps every file it reads or writes inside the folder, and Lua away from files and programs. The MCP server `flukt-mcp` gives an agent these commands as tools, confined to one folder (`flukt docs agents`).
+
 ### Working for someone else
 
 An AI agent, or anyone setting up a flight for another person, should:

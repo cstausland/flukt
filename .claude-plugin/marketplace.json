@@ -1,0 +1,14 @@
+{
+  "name": "flukt",
+  "description": "Flukt, the flight simulation framework, for Claude Code",
+  "owner": {
+    "name": "cstausland"
+  },
+  "plugins": [
+    {
+      "name": "flukt",
+      "source": "./plugins/flukt",
+      "description": "Set up, check and run Flukt flight simulations: the skill, and the MCP server flukt-mcp working in the project folder"
+    }
+  ]
+}

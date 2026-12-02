@@ -261,3 +261,57 @@ def test_the_reference_looks_up_names(tmp_path):
     assert lf(tmp_path / "reference.md") == lf(DOCS / "reference.md")
     everything = flukt_json("reference")
     assert {"models", "controllers", "methods", "variables"} <= set(everything)
+
+
+def test_confine_keeps_files_in_one_folder(tmp_path):
+    """--confine, for configurations that someone else wrote, such as an AI agent's: every file
+    read or written inside one folder, and no Lua library that reaches outside."""
+    work = tmp_path / "work"
+    work.mkdir()
+    (tmp_path / "outside.jsonc").write_text(json.dumps(ROCKET))
+    rocket = write(work, ROCKET)
+    confine = ["--confine", str(work)]
+
+    done = flukt_json("run", rocket, "--out", str(work / "results"), *confine)
+    assert done["ok"] is True
+    assert (work / "results" / "flight.json").exists()
+    # Outputs outside the folder are refused before the run.
+    outside = flukt_json("run", rocket, "--out", str(tmp_path / "results"), *confine, code=1)
+    assert "is outside the folder" in outside["error"]["message"]
+    assert not (tmp_path / "results").exists()
+    escaping = json.loads(json.dumps(ROCKET))
+    escaping["setup"]["record"]["flight"]["file"] = "../../escaped.json"
+    refused = flukt_json("run", write(work, escaping, "escaping.jsonc"), "--out",
+                         str(work / "results"), *confine, code=1)
+    assert "is outside the folder" in refused["error"]["message"]
+    assert not (tmp_path / "escaped.json").exists()
+    # So are files read outside it: the configuration itself, or what it includes.
+    assert flukt_json("check", str(tmp_path / "outside.jsonc"), *confine,
+                      code=1)["error"]["kind"] == "configuration"
+    including = write(work, {"format_version": 1, "include": "../outside.jsonc"}, "inc.jsonc")
+    error = flukt_json("check", including, *confine, code=1)["error"]
+    assert error["kind"] == "configuration" and "is outside the folder" in error["message"]
+    assert flukt_json("check", including)["ok"] is True  # without --confine
+    # Other commands that write.
+    assert flukt_json("examples", "--copy", str(tmp_path / "examples"), *confine,
+                      code=1)["ok"] is False
+    assert flukt_json("examples", "--copy", str(work / "examples"), *confine)["ok"] is True
+    for command in (["fmu", rocket], ["download", "de440s"]):
+        assert flukt_json(*command, *confine, code=64)["error"]["kind"] == "usage"
+    assert flukt_json("check", rocket, "--allow-lua", "io", code=64)["error"]["kind"] == "usage"
+    assert flukt_json("check", rocket, *confine, "--allow-lua", "utf8",
+                      code=64)["error"]["kind"] == "usage"
+
+
+@pytest.mark.skipif(not flukt.has_lua, reason="Flukt was built without Lua")
+def test_confine_refuses_lua_libraries_unless_allowed(tmp_path):
+    with_io = json.loads(json.dumps(ROCKET))
+    with_io["run"]["lua"] = {"libraries": ["io", "utf8"]}
+    path = write(tmp_path, with_io)
+    confine = ["--confine", str(tmp_path)]
+    error = flukt_json("check", path, *confine, code=1)["error"]
+    assert error["kind"] == "configuration"
+    assert error["where"] == "run.lua.libraries[0]"
+    assert "--allow-lua io" in error["message"]
+    assert flukt_json("check", path, *confine, "--allow-lua", "io,os")["ok"] is True
+    assert flukt_json("check", path)["ok"] is True  # without --confine
