@@ -2,7 +2,7 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-02)
 
 The first public release.
 
