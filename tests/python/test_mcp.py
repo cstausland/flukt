@@ -7,6 +7,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 
 import pytest
@@ -164,9 +165,20 @@ def test_lua_libraries_need_the_users_permission(tmp_path):
 
 @needs_server
 def test_a_command_that_takes_too_long_is_stopped(tmp_path):
-    server = create_server(tmp_path, program=program(), timeout=0.001)
-    answer = call(server, ("guide", {}))[0]
+    # A flight that would take days: tiny fixed steps, no end in sight.
+    endless = {"format_version": 1,
+               "run": {"central_body": "flat_earth", "max_steps": 1000000000000},
+               "setup": {"initial_state": {"velocity": {"launch": {
+                             "speed": 100, "azimuth": 0, "elevation": 0.7}}},
+                         "models": {"gravity": {"type": "constant"}},
+                         "integrator": {"method": "euler", "step": 1e-6},
+                         "stop": "time >= 1e9"}}
+    (tmp_path / "endless.jsonc").write_text(json.dumps(endless))
+    server = create_server(tmp_path, program=program(), timeout=1.0)
+    started = time.monotonic()
+    answer = call(server, ("run", {"path": "endless.jsonc"}))[0]
     assert answer["ok"] is False and answer["error"]["kind"] == "timeout"
+    assert time.monotonic() - started < 60  # the program was stopped, not waited for
 
 
 @needs_server
