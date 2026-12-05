@@ -1,4 +1,9 @@
-# Flukt
+<h1>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cstausland/flukt/main/brand/logo/flukt-logo-horizontal-color-on-dark.svg">
+<img alt="Flukt" src="https://raw.githubusercontent.com/cstausland/flukt/main/brand/logo/flukt-logo-horizontal-color.svg" height="72">
+</picture>
+</h1>
 
 Flukt (Norwegian for "flight") is a C++ library for simulating a single rigid body in flight: aircraft, missiles, rockets inside and outside the atmosphere, and satellites. It is a framework rather than a fixed simulator: the forces, models, integrator, integration frame, flight phases, guidance code and outputs are chosen at runtime, mostly through a JSON configuration file.
 
@@ -159,6 +164,7 @@ Build options:
 | `tools/` | Scripts for users: `daveml_to_flukt.py` translates DAVE-ML models (`docs/aircraft.md`) |
 | `third_party/` | Bundled libraries, see `third_party/README.md` |
 | `cmake/` | Build helpers |
+| `brand/` | The logo, the mark and the app icons, with which file to use where (`brand/README.md`) |
 
 ## Contributing
 
@@ -166,4 +172,4 @@ Questions, problems and comparisons with other tools are welcome as issues; see 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The bundled libraries have their own permissive licenses, listed in `third_party/README.md`.
+MIT, see [LICENSE](LICENSE). The bundled libraries have their own permissive licenses, listed in `third_party/README.md`. The MIT license does not cover Flukt's name and logo: they may be used unaltered to refer to Flukt, but not for another project, a fork included ([brand/README.md](brand/README.md)).

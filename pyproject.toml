@@ -51,8 +51,8 @@ minimum-version = "0.11"
 cmake.version = ">=3.25"
 cmake.build-type = "Release"
 wheel.packages = []
-# Never ship build output or the virtual environment.
-sdist.exclude = ["build/", ".venv/", "dist/"]
+# Never ship build output or the virtual environment; the logo files are not needed to build.
+sdist.exclude = ["build/", ".venv/", "dist/", "brand/"]
 
 [tool.scikit-build.cmake.define]
 FLUKT_BUILD_PYTHON = "ON"

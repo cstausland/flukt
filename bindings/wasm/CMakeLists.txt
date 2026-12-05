@@ -45,6 +45,11 @@ set(FLUKT_DEMO_FILES
     vehicles/f16/data/f16_inertia.jsonc vehicles/f16/data/f16_control.jsonc
     vehicles/f16/data/f16_gnc.jsonc)
 set(FLUKT_DEMO_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/demo/demo.html" "${PROJECT_SOURCE_DIR}/cmake/MakeDemo.cmake")
+# The page's icon: Flukt's app icon drawn for small sizes (brand/README.md).
+set(FLUKT_DEMO_ICON "${PROJECT_SOURCE_DIR}/brand/app-icon/dark/flukt-icon-dark-small.svg")
+if(EXISTS "${FLUKT_DEMO_ICON}")
+    list(APPEND FLUKT_DEMO_DEPENDS "${FLUKT_DEMO_ICON}")
+endif()
 foreach(name IN LISTS FLUKT_DEMO_FILES)
     list(APPEND FLUKT_DEMO_DEPENDS "${PROJECT_SOURCE_DIR}/examples/${name}")
 endforeach()
@@ -56,6 +61,7 @@ add_custom_command(
         "-DMODULE=$<TARGET_FILE:flukt_wasm_single>"
         "-DEXAMPLES=${PROJECT_SOURCE_DIR}/examples"
         "-DFILES=${FLUKT_DEMO_FILES_ARG}"
+        "-DICON=${FLUKT_DEMO_ICON}"
         "-DPAGE=${PROJECT_BINARY_DIR}/web/flukt-demo.html"
         "-DFRAGMENT=${PROJECT_BINARY_DIR}/web/flukt-demo-content.html"
         -P "${PROJECT_SOURCE_DIR}/cmake/MakeDemo.cmake"
