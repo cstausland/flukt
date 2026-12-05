@@ -1,6 +1,6 @@
 """Makes the RocketPy reference flight that tests/validation/test_rocketpy.cpp compares Flukt with.
 
-Needs RocketPy 1.13.0 (pip install rocketpy==1.13.0). Run it from anywhere:
+Needs RocketPy 1.14.0 (pip install rocketpy==1.14.0). Run it from anywhere:
 
     python tests/data/rocketpy/make_rocketpy_reference.py
 
@@ -35,9 +35,13 @@ Choices that make both programs solve the same equations (see README.md):
 
 import json
 import pathlib
+from importlib.metadata import version
 
 import numpy as np
 from rocketpy import Environment, Flight, Function, GenericMotor, Rocket
+
+ROCKETPY = "1.14.0"
+assert version("rocketpy") == ROCKETPY, f"this script needs RocketPy {ROCKETPY} (pip install rocketpy=={ROCKETPY})"
 
 HERE = pathlib.Path(__file__).resolve().parent
 G0 = 9.80665
@@ -205,7 +209,7 @@ for t in (flight.out_of_rail_time, BURN_TIME):
 rows = solution[sorted(keep)]
 header = "time,x,y,z,vx,vy,vz,e0,e1,e2,e3,w1,w2,w3"
 lines = [
-    "# RocketPy 1.13.0, made by make_rocketpy_reference.py. x east, y north, z up (m); the",
+    f"# RocketPy {ROCKETPY}, made by make_rocketpy_reference.py. x east, y north, z up (m); the",
     "# quaternion e0..e3 and the angular velocity w1..w3 (rad/s) as RocketPy keeps them, with",
     "# the third body axis along the rocket towards the nose.",
     header,
@@ -288,7 +292,7 @@ config = {
         "variables": variables,
     },
 }
-text = ("// The rocket of the RocketPy comparison, as RocketPy 1.13.0 computes it.\n"
+text = (f"// The rocket of the RocketPy comparison, as RocketPy {ROCKETPY} computes it.\n"
         "// Made by make_rocketpy_reference.py; do not edit. Lengths in m, angles in rad.\n"
         + json.dumps(config, indent=2) + "\n")
 (HERE / "rocketpy_values.jsonc").write_text(text, encoding="utf-8", newline="\n")

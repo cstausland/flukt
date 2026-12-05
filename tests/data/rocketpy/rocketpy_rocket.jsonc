@@ -1,5 +1,5 @@
 // The flight of tests/data/rocketpy/rocketpy_flight.csv, set up in Flukt with the physics that
-// RocketPy 1.13.0 uses (Flight.udot_rail1 on the rail and Flight.u_dot_generalized after it).
+// RocketPy 1.14.0 uses (Flight.udot_rail1 on the rail and Flight.u_dot_generalized after it).
 // The rocket's numbers come from RocketPy, in rocketpy_values.jsonc (see README.md).
 //
 // Flukt's frame here: north, east, down, with the body x axis along the rocket towards the
@@ -76,8 +76,8 @@
       "tail.fz": "-tail.normal * tail.w / max(tail.vt, 1e-300)",
 
       // RocketPy's terms for the changing mass, with the centre of mass fixed: the mass flow
-      // (negative), its rate of change, and the vector rp.nozzle_to_cdm along the body x axis
-      // as RocketPy defines it (from the nozzle to the centre of dry mass).
+      // (negative), its rate of change, and the distance rp.nozzle_to_cdm from the nozzle to the
+      // centre of dry mass, whose negative along the body x axis is RocketPy's r_NOZ.
       "mass_rate": "-thrust.mass_flow",
       "mass_rate_rate": "-rp.thrust_slope / rp.exhaust_velocity"
     },
@@ -120,7 +120,7 @@
 
       // RocketPy's terms for the changing mass (u_dot_generalized with r_CM = 0), copied as
       // written. Flukt's own terms, which differ from them (see README.md), are off here because
-      // the thrust model gives no nozzle position. Force: omega x (2 mdot r_noz) + mddot r_noz.
+      // the thrust model gives no nozzle position. Force: omega x (2 mdot r_NOZ) + mddot r_NOZ.
       // Moment: (mdot S_noz - dI/dt) omega, with the nozzle's gyration tensor S_noz and the
       // propellant's inertia changing as mdot times the inertia per kilogram.
       // RocketPy's rail equations have none of these, so they start after the rail.
@@ -128,9 +128,9 @@
         "type": "force",
         "frame": "body",
         "active": false,
-        "components": ["mass_rate_rate * rp.nozzle_to_cdm",
-                       "2 * mass_rate * r * rp.nozzle_to_cdm",
-                       "-2 * mass_rate * q * rp.nozzle_to_cdm"]
+        "components": ["-mass_rate_rate * rp.nozzle_to_cdm",
+                       "-2 * mass_rate * r * rp.nozzle_to_cdm",
+                       "2 * mass_rate * q * rp.nozzle_to_cdm"]
       },
       "mass_flow_moment": {
         "type": "moment",

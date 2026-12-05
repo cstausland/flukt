@@ -12,7 +12,7 @@ Where a comparison shows a difference, this page says how large it is and where 
 | [NASA's F-16 check cases](#nasas-check-cases-for-flight-simulators) 11 to 16 | NASA's F-16 trimmed, and on its autopilots: climbs, turns, a lateral offset, circles around the North Pole and the date line; 20 s to 3 min each | Within or close to the range of the tools: at most 0.32 ft of altitude, 0.13 degrees of heading |
 | [NASA's orbital check cases](#nasas-check-cases-for-flight-simulators) (21 of 26) | Circular and elliptical orbits, gravity fields, the Sun and the Moon, gravity-gradient torque, tumbling and spinning vehicles; 8 hours each | Inertial positions within 4.6 cm of the tools' range, attitudes within 7e-9 rad |
 | [Orekit](#orekit) | Eleven orbits: low Earth orbit with a 20x20 field, the Sun, the Moon, sunlight and shadow, drag in NRLMSISE-00, solid Earth, ocean and pole tides; geostationary; around the Moon; around the Sun | With DE440 as in Orekit: 0.2 to 0.9 mm in Earth orbit (1 to 3 days), 0.3 mm with the tides, 7 mm with drag (which moves the orbit by 7.9 km), 1.8 mm after 30 days around the Sun, 1.7 cm around the Moon |
-| [RocketPy](#rocketpy) | A hobby rocket from its rail to a 1535 m apogee, in a crosswind | 0.12 mm with the same physics; 5.5 cm with Flukt's own atmosphere; 2.6 m with Flukt's own terms for the changing mass, which differ from RocketPy's in three identified ways |
+| [RocketPy](#rocketpy) | A hobby rocket from its rail to a 1535 m apogee, in a crosswind | 0.13 mm with the same physics; 2.5 mm with Flukt's own atmosphere; 0.56 m with Flukt's own terms for the changing mass, which differ from RocketPy's in two identified ways |
 | [The F-16 models' own check cases](#the-f-16-models-own-check-cases) | NASA's F-16 aerodynamic and engine models (DAVE-ML), translated by `tools/daveml_to_flukt.py` | All 1,037 values within the tolerances given in the models |
 | [Astropy and ERFA](#time-and-frames) | Time scales and leap seconds, 1965 to 2027; Earth-fixed to inertial positions and velocities | Positions within a micrometre, velocities within 1e-5 m/s |
 | [NAIF's SPICE](#time-and-frames) | The rotation of the Sun, Venus, the Moon, Mars and Jupiter | 1.3e-11 rad |
@@ -89,30 +89,29 @@ With the same models, the two programs agree to about a millimetre, also over 30
 
 ## RocketPy
 
-RocketPy is a widely used open-source simulator of rocket trajectories. `tests/validation/test_rocketpy.cpp` flies a made-up 5-inch hobby rocket of 17.5 kg, with a nose cone, four fins and a boat tail, from a 5.2 m rail at 85 degrees into a 6 m/s crosswind, to its apogee at 1535 m after 18.4 s; RocketPy 1.13.0 flew the same rocket (`tests/data/rocketpy`).
+RocketPy is a widely used open-source simulator of rocket trajectories. `tests/validation/test_rocketpy.cpp` flies a made-up 5-inch hobby rocket of 17.5 kg, with a nose cone, four fins and a boat tail, from a 5.2 m rail at 85 degrees into a 6 m/s crosswind, to its apogee at 1535 m after 18.4 s; RocketPy 1.14.0 flew the same rocket (`tests/data/rocketpy`).
 
 The two programs make different modelling choices, so the comparison is made in steps. First Flukt is set up with RocketPy's physics, to compare the programs; then Flukt's own choices are put back one at a time, to show what each changes:
 
 | Flukt set up with | Largest difference along the flight | Apogee |
 |---|---|---|
-| RocketPy's physics | 0.12 mm of position, 1.2e-5 m/s of velocity, 1.2e-5 degrees of the rocket's axis, 2e-7 rad/s of rotation | 0.12 mm lower, 0.6 microseconds earlier |
-| ... but Flukt's US Standard Atmosphere 1976 | 5.6 cm | 5.5 cm higher |
-| ... but Flukt's own terms for the changing mass | 2.6 m, 0.18 degrees of the axis | 4 cm lower, 2.6 m away |
-| ... but without any terms for the changing mass | 2.1 m, 0.19 degrees of the axis | 0.89 m lower, 2.0 m away |
+| RocketPy's physics | 0.13 mm of position, 1.2e-5 m/s of velocity, 1.3e-5 degrees of the rocket's axis, 2e-7 rad/s of rotation | 0.13 mm lower, 0.6 microseconds earlier |
+| ... but Flukt's US Standard Atmosphere 1976 | 1.9 mm | 1.6 mm lower, 2.5 mm away |
+| ... but Flukt's own terms for the changing mass | 0.55 m, 0.06 degrees of the axis | 0.54 m higher, 0.56 m away |
+| ... but without any terms for the changing mass | 4.6 m, 0.33 degrees of the axis | 0.31 m lower, 4.5 m away |
 
 What "RocketPy's physics" takes, and how the configuration (`tests/data/rocketpy/rocketpy_rocket.jsonc`) reproduces it:
 
 - **Aerodynamics.** RocketPy gives each surface (nose cone, fins, tail) a normal force from the air flowing past that surface, including the surface's own motion as the rocket turns; that is where its pitch damping comes from. Lift slopes follow Barrowman's method. The configuration writes the same forces with expressions.
-- **Atmosphere.** RocketPy's standard atmosphere is an approximation of the standard: its speed of sound is linear in height through the troposphere (0.13 % below the standard at 2 km), and its density is 0.04 % off. Given as tables, it brings the programs to 0.12 mm; Flukt's exact US Standard Atmosphere 1976 moves the apogee by 5.5 cm.
-- **The changing mass.** Both programs add terms for a mass that leaves through a nozzle: jet damping and the changing inertia in the rotation, and the Coriolis force of the flow inside the motor in the translation. The configuration copies RocketPy's terms as expressions. Flukt's own terms differ from them in three ways, and changing RocketPy's terms in exactly these ways reproduces Flukt's to 4e-12 m, which also checks Flukt's implementation independently:
-  - **Jet damping.** RocketPy's nozzle tensor has a quarter of the squared distance from the centre of mass to the nozzle where the standard equations have all of it (W. T. Thomson and G. S. Reiter, "Jet damping of a solid rocket: theory and flight results", AIAA Journal 3, 1965), so its jet damping is about a quarter of the standard one here. With the full distance, the apogee moves by 3.9 m.
-  - **The Coriolis force of the flow.** RocketPy's documentation of its equations writes it with r_noz - r_CM, which reads as the nozzle's position relative to the centre of mass (the document does not define r_noz), but its code passes the vector from the nozzle to the centre of dry mass, which reverses the force. With the nozzle's position, the apogee moves by 1.4 m.
-  - **The changing flow inside the motor.** RocketPy adds a force for it, which a thrust measured on a test stand already contains; Flukt takes thrust as measured on a stand (`simplifications.md`): 0.57 m.
+- **Atmosphere.** RocketPy's standard atmosphere is an approximation of the standard: its speed of sound is linear in height through the troposphere (0.13 % below the standard at 2 km), and its density is 0.007 % off. Given as tables, it brings the programs to 0.13 mm; Flukt's exact US Standard Atmosphere 1976 moves the apogee by 2.5 mm.
+- **The changing mass.** Both programs add terms for a mass that leaves through a nozzle: jet damping and the changing inertia in the rotation, and the Coriolis force of the flow inside the motor in the translation. The configuration copies RocketPy's terms as expressions. Flukt's own terms differ from them in two ways, and changing RocketPy's terms in exactly these ways reproduces Flukt's to 4e-12 m, which also checks Flukt's implementation independently:
+  - **The changing flow inside the motor.** RocketPy adds a force for it, which a thrust measured on a test stand already contains; Flukt takes thrust as measured on a stand (`simplifications.md`): 0.56 m.
+  - **The nozzle's size.** RocketPy's jet damping takes in the area of the nozzle's exit; Flukt's takes the nozzle as a point on the axis: 0.5 mm.
 
-  Together, Flukt's own terms put the apogee 2.6 m from RocketPy's; without any such terms it would be 2.0 m away on the other side. The terms are this rocket's largest modelling difference between the programs.
+  Together, Flukt's own terms put the apogee 0.56 m from RocketPy's; without any such terms it would be 4.5 m away. RocketPy 1.13.0 differed in two more ways, which 1.14.0 corrects (RocketPy's pull requests 1188 and 1196): its jet damping had a quarter of the squared distance from the centre of mass to the nozzle, where the standard equations have all of it (W. T. Thomson and G. S. Reiter, "Jet damping of a solid rocket: theory and flight results", AIAA Journal 3, 1965), which moved the apogee by 3.9 m; and its Coriolis force of the flow had the vector from the nozzle to the centre of dry mass, which reversed the force, 1.4 m. With 1.13.0 the terms put the apogee 2.6 m away, this rocket's largest modelling difference between the programs.
 - **Frame.** RocketPy's Earth rotation is switched off and its gravity is constant, which matches Flukt's flat Earth. The motor's propellant is centred on the rocket's centre of dry mass, the point RocketPy writes its equations for, so that both programs describe the motion of the same point.
 
-The remaining 0.12 mm comes from RocketPy's propellant mass at ignition, a spline that overshoots the start of the thrust curve by 0.7 g for 0.05 s. Besides the terms for the changing mass, the comparison turned up two things a RocketPy user may want to know: a drag curve given as a list of points is joined with a cubic spline, not straight lines, which here changed the drag coefficient by up to 1.6 % and the apogee by 4 m; and its propellant's inertia is sampled only at the points of the thrust curve.
+The remaining 0.13 mm comes from RocketPy's propellant mass at ignition, a spline that overshoots the start of the thrust curve by 0.7 g for 0.05 s. Besides the terms for the changing mass, the comparison turned up two things a RocketPy user may want to know: a drag curve given as a list of points is joined with a cubic spline, not straight lines, which here changed the drag coefficient by up to 1.6 % and the apogee by 4 m; and its propellant's inertia is sampled only at the points of the thrust curve.
 
 ## The F-16 models' own check cases
 

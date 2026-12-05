@@ -1,4 +1,4 @@
-// A rocket flight against RocketPy 1.13.0 (tests/data/rocketpy). Flukt is set up with the
+// A rocket flight against RocketPy 1.14.0 (tests/data/rocketpy). Flukt is set up with the
 // physics RocketPy uses (rocketpy_rocket.jsonc); variants then show what Flukt's own choices
 // change: its US Standard Atmosphere 1976 instead of RocketPy's approximation of it, and its own
 // terms for the changing mass (jet damping and others) instead of RocketPy's.
@@ -162,13 +162,13 @@ TEST_CASE("RocketPy comparison: Flukt with RocketPy's physics flies as RocketPy 
 
 TEST_CASE("RocketPy comparison: Flukt's US Standard Atmosphere 1976 instead of RocketPy's") {
     // RocketPy's speed of sound is linear in height through the troposphere (0.13 % low at
-    // 2 km), and its pressure a spline through points 808 m apart.
+    // 2 km), and its density 0.007 % off; here that moves the apogee by 2.5 mm.
     json config = configuration();
     config["setup"]["models"]["atmosphere"] = {{"type", "us1976"}};
     config["setup"]["variables"]["speed_of_sound"] = "atmosphere.speed_of_sound";
     const Differences d = compare(config);
-    CHECK(d.apogee_point > 0.01);
-    CHECK(d.apogee_point < 0.2);
+    CHECK(d.apogee_point > 0.001);
+    CHECK(d.apogee_point < 0.01);
 }
 
 namespace {
@@ -192,20 +192,20 @@ Vec3 end_position(const json& config) {
 } // namespace
 
 TEST_CASE("RocketPy comparison: Flukt's own terms for the changing mass instead of RocketPy's") {
-    // They differ from RocketPy's in three ways (see the next test); here that moves the apogee
-    // by about 2.6 m.
+    // They differ from RocketPy's in two ways (see the next test); here that moves the apogee
+    // by 0.56 m, nearly all of it RocketPy's force for the changing flow inside the motor.
     const Differences d = compare(with_own_terms());
-    CHECK(d.apogee_point > 1.5);
-    CHECK(d.apogee_point < 4.0);
+    CHECK(d.apogee_point > 0.3);
+    CHECK(d.apogee_point < 1.0);
 }
 
-TEST_CASE("RocketPy comparison: Flukt's terms are RocketPy's with three changes") {
-    // RocketPy's terms, written as expressions in rocketpy_rocket.jsonc, changed to the
-    // standard equations of a body that ejects mass: the full squared distance to the nozzle in
-    // the jet damping (RocketPy's nozzle tensor has a quarter of it), the nozzle's position
-    // relative to the centre of mass in the Coriolis force (RocketPy's vector points the other
-    // way), and no force for the changing flow inside the motor (a thrust measured on a stand
-    // contains it). The result must be Flukt's own model.
+TEST_CASE("RocketPy comparison: Flukt's terms are RocketPy's with two changes") {
+    // RocketPy's terms, written as expressions in rocketpy_rocket.jsonc, changed in two ways:
+    // the nozzle as a point on the axis (RocketPy's nozzle tensor takes in the exit's area too),
+    // and no force for the changing flow inside the motor (a thrust measured on a stand contains
+    // it). The result must be Flukt's own model. (RocketPy 1.13.0 differed in two more ways,
+    // which 1.14.0 corrects: a quarter of the squared distance to the nozzle in the jet damping,
+    // and the vector to the nozzle pointing the other way in the Coriolis force.)
     json changed = configuration();
     json& m = changed["setup"]["models"];
     m["mass_flow_force"]["components"] = {0, "-2 * mass_rate * r * rp.nozzle_to_cdm",
@@ -216,15 +216,16 @@ TEST_CASE("RocketPy comparison: Flukt's terms are RocketPy's with three changes"
         "-mass_rate * rp.propellant_inertia_axial_per_kg * p", transverse + " * q",
         transverse + " * r"};
     const double distance = norm(end_position(changed) - end_position(with_own_terms()));
-    MESSAGE("Flukt's terms against RocketPy's with the three changes: " << distance << " m");
+    MESSAGE("Flukt's terms against RocketPy's with the two changes: " << distance << " m");
     CHECK(distance < 1e-8);
 }
 
 TEST_CASE("RocketPy comparison: without any terms for the changing mass") {
-    // Without the nozzle's position, Flukt adds no terms for the changing mass.
+    // Without the nozzle's position, Flukt adds no terms for the changing mass: the apogee
+    // moves by 4.5 m.
     json config = configuration();
     config["phases"][1].erase("models");
     const Differences d = compare(config);
-    CHECK(d.apogee_point > 1.0);
-    CHECK(d.apogee_point < 4.0);
+    CHECK(d.apogee_point > 3.0);
+    CHECK(d.apogee_point < 6.0);
 }
