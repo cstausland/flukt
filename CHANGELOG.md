@@ -2,7 +2,7 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
-## Unreleased
+## 0.4.0 (2026-12-12)
 
 The format reviewed before 1.0 (`docs/design/format_review.md`): what would be awkward to keep for all of 1.x is changed now. A file that uses an old name is told the new one.
 
