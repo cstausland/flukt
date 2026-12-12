@@ -492,6 +492,7 @@ Vehicle files have a schema of their own, `schema/flukt-vehicle.schema.json`, an
 | `conventions.md` | Frames, rotations, angles and units |
 | `simplifications.md` | Every simplification in the models, with its size |
 | `validation.md` | Every comparison with other tools and published data |
+| `comparison.md` | Flukt beside JSBSim, RocketPy, GMAT, Orekit and Basilisk: what each models, and what Flukt leaves out |
 | `frames_and_time.md` | Earth orientation, time scales, epochs |
 | `orbits.md` | Central bodies, gravity fields, third bodies, sunlight |
 | `vehicles.md` | Vehicle files: one vehicle described apart from the scenarios that fly it |
