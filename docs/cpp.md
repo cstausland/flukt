@@ -8,7 +8,7 @@ You need a C++20 compiler: GCC 11, Clang 14, Visual Studio 2022 or Xcode 16, or 
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(flukt GIT_REPOSITORY https://github.com/cstausland/flukt.git GIT_TAG v0.2.0)
+FetchContent_Declare(flukt GIT_REPOSITORY https://github.com/cstausland/flukt.git GIT_TAG v0.3.0)
 set(FLUKT_BUILD_TESTS OFF)
 set(FLUKT_BUILD_CLI OFF)
 FetchContent_MakeAvailable(flukt)
@@ -19,12 +19,12 @@ target_link_libraries(my_program PRIVATE flukt::flukt)
 Or install Flukt (`cmake --install <build folder> --prefix <folder>`) and find it as a package:
 
 ```cmake
-find_package(flukt 0.2 REQUIRED)          # with the folder in CMAKE_PREFIX_PATH
+find_package(flukt 0.3 REQUIRED)          # with the folder in CMAKE_PREFIX_PATH
 target_link_libraries(my_program PRIVATE flukt::flukt)
 flukt_add_plugin(my_plugin my_plugin.c)   # a plugin (plugins.md), which needs flukt::plugin only
 ```
 
-The installed package has the library, its headers, the `flukt` program, the C interface and `flukt_add_plugin`. Its version check accepts the same minor version (0.2.x), since the C++ interface may change between minor versions before 1.0.
+The installed package has the library, its headers, the `flukt` program, the C interface and `flukt_add_plugin`. Its version check accepts the same minor version (0.3.x), since the C++ interface may change between minor versions before 1.0.
 
 The target `flukt::flukt` brings its include folder and its need for C++20 with it. One header has everything: `#include <flukt/flukt.hpp>`. Problems in a configuration throw `flukt::ConfigError` (with `where()`, the place in the configuration, and `message()`), other errors `flukt::Error`.
 

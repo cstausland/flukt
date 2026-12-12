@@ -2,7 +2,7 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
-## Unreleased
+## 0.3.0 (2026-12-12)
 
 - **Distances along the ground from the launch point**: `launch.ground_range`, along the shortest path on the central body's ellipsoid, and `launch.downrange` and `launch.crossrange`, along and across the line that leaves the launch point at the new stored variable `launch.azimuth`. Over a flat Earth they are distances in the plane. They come from GeographicLib's geodesics, now in `third_party/geographiclib` (MIT). `launch.azimuth` is the azimuth of the starting attitude (the launch azimuth, the Euler yaw, or north for a body that starts pointing straight up). In C++: `flukt::Geodesic` (`flukt/frames/geodesic.hpp`).
 - **`initial_state.launch`** gives another launch point (`position`) or direction downrange (`azimuth`) for the `launch.*` variables.
