@@ -10,6 +10,7 @@ option(FLUKT_BUILD_BENCHMARKS "Build the benchmarks" ${PROJECT_IS_TOP_LEVEL})
 option(FLUKT_BUILD_CLI "Build the command-line program" ${PROJECT_IS_TOP_LEVEL})
 option(FLUKT_BUILD_PYTHON "Build the Python module (downloads pybind11)" OFF)
 option(FLUKT_BUILD_FMU "Build the library inside FMUs (flukt fmu)" ON)
+option(FLUKT_BUILD_MATLAB "Build the MEX file of the MATLAB toolbox (needs MATLAB)" OFF)
 if(EMSCRIPTEN)
     set(FLUKT_C_API_DEFAULT OFF)
 else()
@@ -55,6 +56,14 @@ if(FLUKT_SANITIZE OR FLUKT_BOUNDS_CHECKS)
     add_compile_definitions(_GLIBCXX_ASSERTIONS
                             _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
                             _MSVC_STL_HARDENING=1)
+endif()
+if(WIN32)
+    # Flukt's libraries run inside other programs (MATLAB, the tools that import FMUs, Python),
+    # which may have loaded an older msvcp140.dll than the one Visual Studio 2022 17.10 and later
+    # build against: MATLAB R2022b's is 14.29. std::mutex's constexpr constructor from those
+    # versions crashes in an older one; this keeps the constructor that works with every version.
+    # (Microsoft's standard library, with MSVC or Clang; MinGW's ignores it.)
+    add_compile_definitions(_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
 endif()
 
 include(cmake/FluktOptions.cmake)
@@ -135,6 +144,9 @@ if(FLUKT_BUILD_CLI)
 endif()
 if(FLUKT_BUILD_PYTHON)
     add_subdirectory(bindings/python)
+endif()
+if(FLUKT_BUILD_MATLAB)
+    add_subdirectory(bindings/matlab)
 endif()
 if(EMSCRIPTEN)
     add_subdirectory(bindings/wasm)
