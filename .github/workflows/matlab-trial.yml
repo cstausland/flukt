@@ -34,6 +34,9 @@ jobs:
           - { name: macos, os: macos-latest, release: R2023b }
     steps:
       - uses: actions/checkout@v5
+      - name: Let Git read the repository in the container (for the revision)
+        if: matrix.container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: matlab-actions/setup-matlab@v3
         id: matlab
         with:
@@ -61,6 +64,17 @@ jobs:
             echo "libstdc++ symbol versions: $(objdump -T $mex | grep -o 'GLIBCXX_[0-9.]*' | sort -u -V | tr '\n' ' ')"
             echo
             echo "Exported functions: $(objdump -T $mex | awk '/ DF \.text/ {print $NF}' | tr '\n' ' ')"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: What the macOS MEX file needs
+        if: matrix.name == 'macos'
+        run: |
+          mex=build/matlab/matlab/flukt_mex.mexmaca64
+          {
+            echo "### The macOS MEX file"
+            echo '```'
+            otool -L $mex
+            otool -l $mex | grep -A4 -E "LC_RPATH|LC_BUILD_VERSION" || true
+            echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Make FMUs of the F-16
         if: matrix.name != 'macos'

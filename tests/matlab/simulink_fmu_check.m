@@ -6,8 +6,12 @@ function simulink_fmu_check(fmuFolder)
 %   Run as: matlab -batch "addpath('tests/matlab'); simulink_fmu_check('fmus')"
 fprintf("MATLAB %s on %s\n", version, computer);
 load_system("simulink");
-library = find_system("simulink", "SearchDepth", 2, "Name", "FMU");
-assert(~isempty(library), "Simulink has no FMU block");
+% The block is in "Ports & Subsystems", a library of its own that the main one links to.
+library = find_system("simulink", "FollowLinks", "on", "LookUnderMasks", "all", "Name", "FMU");
+fprintf("FMU blocks in Simulink's library: %s\n", strjoin(string(library), ", "));
+if isempty(library)
+    library = {'simulink/Ports & Subsystems/FMU'};   % where MathWorks' documentation has it
+end
 fprintf("The FMU block: %s\n", library{1});
 
 files = dir(fullfile(fmuFolder, "*.fmu"));

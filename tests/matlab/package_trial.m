@@ -22,9 +22,9 @@ for name = string(fieldnames(platforms))'
     switch name
         case {"Win64", "Glnxa64", "MatlabOnline"}
             platforms.(name) = true;
-        case "Maca64"   % Apple silicon
+        case {"Mac", "Maca64"}   % "Mac" in R2026b; the MEX file is for Apple silicon
             platforms.(name) = true;
-        otherwise       % Intel Macs (Maci64), which MATLAB no longer supports
+        otherwise                % Intel Macs (Maci64), which MATLAB no longer supports
             platforms.(name) = false;
     end
 end
