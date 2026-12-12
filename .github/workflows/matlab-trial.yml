@@ -187,11 +187,11 @@ jobs:
       # The FMUs that the released program makes, built before the fix for MATLAB's older C++
       # runtime on Windows: do they run in Simulink? A crash here does not fail the trial.
       - uses: actions/setup-python@v6
-        if: matrix.name == 'windows'
+        if: ${{ !cancelled() && matrix.name == 'windows' }}
         with:
           python-version: "3.13"
       - name: Make FMUs with Flukt from PyPI
-        if: matrix.name == 'windows'
+        if: ${{ !cancelled() && matrix.name == 'windows' }}
         shell: bash
         run: |
           python -m pip install flukt
@@ -202,7 +202,7 @@ jobs:
               --outputs geo.altitude --out pypi-fmus/f16_pypi_fmi$v.fmu
           done
       - uses: matlab-actions/run-command@v3
-        if: matrix.name == 'windows'
+        if: ${{ !cancelled() && matrix.name == 'windows' }}
         continue-on-error: true
         with:
           command: addpath('tests/matlab'); simulink_fmu_check('pypi-fmus')

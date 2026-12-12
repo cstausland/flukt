@@ -5,22 +5,17 @@ function simulink_fmu_check(fmuFolder)
 %   tests/python/test_fmu.py. Reports every FMU, then fails if one did.
 %   Run as: matlab -batch "addpath('tests/matlab'); simulink_fmu_check('fmus')"
 fprintf("MATLAB %s on %s\n", version, computer);
-load_system("simulink");
-% The block is in "Ports & Subsystems", a library of its own that the main one links to.
-library = find_system("simulink", "FollowLinks", "on", "LookUnderMasks", "all", "Name", "FMU");
-fprintf("FMU blocks in Simulink's library: %s\n", strjoin(string(library), ", "));
-if isempty(library)
-    library = {'simulink/Ports & Subsystems/FMU'};   % where MathWorks' documentation has it
-end
-fprintf("The FMU block: %s\n", library{1});
+% The block is in Simulink Extras, and takes the name of an FMU on MATLAB's path.
+load_system("simulink_extras");
+library = "simulink_extras/FMU Import/FMU";
+addpath(fmuFolder);
 
 files = dir(fullfile(fmuFolder, "*.fmu"));
 assert(~isempty(files), "no FMUs in %s", fmuFolder);
 failed = strings(0);
 for k = 1:numel(files)
-    file = fullfile(files(k).folder, files(k).name);
     try
-        altitude = fly(file, library{1});
+        altitude = fly(files(k).name, library);
         fprintf("%s: altitude %.3f m to %.3f m over %d steps\n", files(k).name, ...
                 altitude(1), altitude(end), numel(altitude));
         % 10013 ft at the start, held within a metre (the autopilot is off; altCmd only arrives).
@@ -37,6 +32,7 @@ end
 
 function altitude = fly(file, fmuBlock)
 % A model of three blocks: a constant into the FMU's input, its output to the model's output.
+% file is the name of an FMU on MATLAB's path.
 [~, name] = fileparts(file);
 model = "check_" + matlab.lang.makeValidName(name);
 new_system(model);
