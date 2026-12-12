@@ -1,6 +1,6 @@
 # A MATLAB toolbox
 
-Design note, December 2026, for review: Flukt as a MATLAB toolbox, installed with a double-click, without Python.
+Design note, December 2026: Flukt as a MATLAB toolbox, installed with a double-click, without Python. Reviewed: the decisions are under "Decisions" at the end, and the trial's results under "The trial".
 
 ## Why
 
@@ -51,13 +51,15 @@ lin = sim.linearize(Inputs=[...], Outputs=[...]);   % matrices and modes; an ss 
 - **MATLAB functions as callbacks.** A controller or a variable can be a MATLAB function, as it can be a Python function. A configuration names it (`{"callback": "schedule"}`), and the simulation is given the function handles. They run on MATLAB's own thread. A study that uses them runs its flights one after the other, since MATLAB cannot be called from Flukt's worker threads. Studies without callbacks use all cores.
 - **Documentation.** `help flukt.Simulation` works, and `docs/matlab.md` is the guide. MATLAB versions of the examples' Python scripts go in `examples/matlab`.
 
-**Simulink.** The FMUs already cover it, through Simulink's FMU block. A Simulink block of Flukt's own (an S-function) would come later, only if the FMU block falls short.
+**Simulink.** The FMUs already cover it, through Simulink's FMU block (Simulink Extras, FMU Import), which the trial checked: it runs Flukt's FMUs of FMI 2.0 and 3.0 in R2022b and R2026b, on Linux and Windows. A Simulink block of Flukt's own (an S-function) would come later, only if the FMU block falls short.
 
 ## How it is built
 
 **One compiled extension (a MEX file) per platform.** It is written in C++ against MATLAB's C++ interface for MEX files (the MATLAB Data API). It links Flukt's C++ library in, as the Python module does: the Python module is the pattern, and much of its code carries over.
 
 It is not built on Flukt's C interface: that interface has no batches or Monte Carlo studies. The MATLAB classes are thin. They hold the handle of a C++ object in the MEX file and call it, and the MEX file frees the object when MATLAB deletes it.
+
+**Callbacks.** The MATLAB Data API hands a function handle to C++ as an object that C++ cannot call (`HANDLE_OBJECT_REF`). So the MEX file calls a MATLAB function of the toolbox by name instead (`feval`), with the callback's name and its inputs, and that function calls the handle that the simulation was given.
 
 **Platforms:**
 - Windows (`mexw64`), built with MSVC;
@@ -66,14 +68,18 @@ It is not built on Flukt's C interface: that interface has no batches or Monte C
 
 These are MATLAB's platforms today, since R2026a no longer runs on Intel Macs. They are also the platforms of Flukt's wheels, less Linux on ARM, where MATLAB does not run.
 
-**MATLAB releases.** A MEX file built with one release runs in later ones. Building with the oldest release supported sets the floor. Proposed: **R2023b**, the first that runs natively on Apple silicon. That is three years of releases.
+**MATLAB releases.** A MEX file built with one release runs in later ones. Building with the oldest release supported sets the floor: **R2022b** on Windows and Linux, and **R2023b**, the first that runs natively on Apple silicon, on macOS.
 
-**Linux.** MATLAB on Linux loads its own copy of the C++ runtime library, often older than the compilers that build C++20. A MEX file built with a newer GCC can then fail to load. The MEX file links the C++ runtime in (`-static-libstdc++`) and hides its symbols. Flukt's other libraries (Lua, ERFA, GeographicLib and the rest) are linked in with hidden symbols already.
+**Linux.** MATLAB on Linux loads its own copy of the C++ runtime library, often older than the compilers that build C++20. A MEX file built with a newer GCC can then fail to load. The MEX file links the C++ runtime in (`-static-libstdc++`), and MATLAB's export map hides every symbol but MATLAB's five entry points. It is built in the image of the Linux wheels (manylinux_2_28), so it needs glibc 2.26 or later and no other libraries than MATLAB's (`libMatlabDataArray`, `libmex`) and the C library.
 
-**Packaging.** MATLAB's `matlab.addons.toolbox.packageToolbox` with `ToolboxOptions` writes the `.mltbx`. It records:
+**Windows.** MATLAB loads its own `msvcp140.dll`, the C++ runtime, older than the one current Visual Studio builds against (R2022b's is 14.29). Visual Studio 2022 17.10 and later construct `std::mutex` in a way that crashes in an older runtime, the first time a mutex is locked. Every Windows build of Flukt defines `_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR`, which keeps the constructor that works with every runtime: FMUs and the Python module are loaded into other programs too.
+
+**macOS.** The MEX file needs macOS 13.3 or later, as the wheels do. It links only MATLAB's two libraries and the system's: `matlab_add_mex` also links MATLAB's engine library, which a MEX file does not use and which MATLAB R2026b does not have where R2023b had it, so the linker leaves out the libraries not used (`-dead_strip_dylibs`). No MEX file carries a search path to the MATLAB it was built with.
+
+**Packaging.** MATLAB's `matlab.addons.toolbox.packageToolbox` with `ToolboxOptions` writes the `.mltbx`. `ToolboxOptions` came in R2023a, so the newest MATLAB packs the toolbox, and the toolbox declares R2022b as the oldest release it works with. It records:
 - a fixed identifier;
 - the version, Flukt's;
-- the platforms;
+- the platforms (in R2026b: `Win64`, `Glnxa64`, `Mac` and `MatlabOnline`);
 - the oldest MATLAB release it works with.
 
 One toolbox holds the MEX files of all three platforms, so the same file installs everywhere.
@@ -82,36 +88,55 @@ One toolbox holds the MEX files of all three platforms, so the same file install
 
 MathWorks provides MATLAB for GitHub's hosted runners (`matlab-actions/setup-matlab`, R2021a and later, on Linux, Windows and macOS). For public repositories, its actions that run MATLAB license all products, except those that turn MATLAB code into other code (MATLAB Coder and Compiler), which the toolbox does not need.
 
-One sentence in MathWorks' terms needs checking first: "Public project and MATLAB batch licensing do not support external language interfaces, including MATLAB Engine APIs for Python, Java, .NET, COM, C, C++, and Fortran". Its examples are the interfaces that call MATLAB from other languages. MEX files call the other way, and the sentence does not say whether they are included.
+One sentence in MathWorks' terms needed checking first: "Public project and MATLAB batch licensing do not support external language interfaces, including MATLAB Engine APIs for Python, Java, .NET, COM, C, C++, and Fortran". Its examples are the interfaces that call MATLAB from other languages. MEX files call the other way, and the sentence does not say whether they are included.
 
-The first step is therefore a small trial. A workflow installs MATLAB on all three runners, compiles a MEX file of a few lines, calls it from MATLAB, and packages a toolbox.
-
-- **If MEX files run under the public-project licence:** CI builds the toolbox and runs its tests on every push, as the other interfaces are tested.
-- **If they don't:** the build still works, since compiling a MEX file needs MATLAB's headers and libraries, not a licence. The tests then run on a computer with a MATLAB licence, before each release.
+The trial (below) answered it: **MEX files run under the public-project licence**, on all three runners, with R2022b, R2023b and R2026b. So CI builds the toolbox and runs its tests on every push, as the other interfaces are tested.
 
 The tests (`tests/matlab`, MATLAB's unit test framework) check that:
 - the examples run and give the same results as the Python package, bit for bit, since both run the same C++ code;
 - results, studies, linear models, groups, errors and callbacks come through as described;
 - a toolbox built in CI installs and runs.
 
+## The trial
+
+December 2026: `tests/matlab/trial.m`, run by `.github/workflows/matlab-trial.yml` and on a Windows computer with R2022b. A MEX file on Flukt's C++ library runs a configuration, calls a MATLAB function as a callback, runs 20 flights on Flukt's worker threads, and turns a configuration error into a MATLAB error with the identifier `flukt:config`.
+
+| Step | MATLAB | Result |
+|---|---|---|
+| Build on Linux (manylinux_2_28), Windows (MSVC), macOS (Apple Clang) | R2022b; R2023b on macOS | Built |
+| Run the trial with the MATLAB it was built with | R2022b; R2023b on macOS | Passes on all three |
+| Pack the three MEX files into one toolbox | R2026b, on Linux | 6.6 MB `.mltbx` |
+| Install the toolbox (`matlab.addons.install`) and run the trial | R2026b | Passes on all three |
+| Fly FMUs of the F-16 (FMI 2.0 and 3.0) in Simulink's FMU block | R2022b and R2026b, Linux and Windows | The altitude holds, as in FMPy |
+| The same, with FMUs made by Flukt 0.3.0 from PyPI | R2022b and R2026b, Windows | R2022b crashes (the Windows runtime, above); R2026b runs them |
+
+Three things had to change on the way, all described above: the Windows runtime (`_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR`, for all of Flukt), MATLAB's engine library on macOS, and the platform names of `ToolboxOptions`.
+
+Not tried yet: **MATLAB Online**, which CI cannot run. A free MathWorks account can (MATLAB Online basic, 20 hours a month): upload the toolbox, install it, and run the trial.
+
 ## Releasing
 
 The release workflow builds the toolbox after the wheels and attaches it to the GitHub Release. Two optional steps would make it easier to find:
 
 - **MATLAB File Exchange.** File Exchange can follow a GitHub repository's releases, so each release appears there, and in MATLAB's Add-On Explorer, without uploads by hand. It needs a MathWorks account to link the repository once.
-- **MATLAB Online.** The toolbox can declare that it works there too, if its MEX file for Linux runs in MATLAB Online. The trial should check this.
+- **MATLAB Online.** The toolbox can declare that it works there too, if its MEX file for Linux runs in MATLAB Online, which is not yet tried (above).
 
 ## The plan
 
 One milestone (30) in three parts, each tested and pushed:
 
-1. **The trial** above, and the decision on testing in CI.
+1. **The trial** above, and the decision on testing in CI. Done: CI tests the toolbox on every push.
 2. **The toolbox.** The MEX file and the classes, results as tables, studies, linear models, groups, errors, the program and FMU export, and the tests.
 3. **Callbacks in MATLAB, and the release.** MATLAB functions as controllers and variables. The packaging, the release workflow, `docs/matlab.md`, the MATLAB examples, and the README.
 
-## Questions
+## Decisions
 
-1. **Your MATLAB.** Do you have MATLAB on your computer, and which release? It would let the toolbox be tried on Windows before CI is set up, and run the tests if CI cannot.
-2. **The oldest MATLAB release: R2023b?** An older floor reaches more companies that update slowly. It needs a build on an older release, and on macOS it is not possible before R2023b.
-3. **File Exchange:** link the repository's releases to File Exchange from your MathWorks account, after the first release with a toolbox?
-4. **What goes in the first release:** everything above (recommended), or the toolbox without MATLAB callbacks first, with callbacks in a later release?
+Made in review, December 2026:
+
+1. **The oldest MATLAB release:** R2022b on Windows and Linux, R2023b on macOS (Apple silicon only).
+2. **MATLAB callbacks are in the first release.** Guidance written in MATLAB, by people who know MATLAB, is much of the reason for the toolbox.
+3. **File Exchange:** yes. The repository's releases are linked to File Exchange from the maintainer's MathWorks account, after the first release with a toolbox.
+4. **Simulink:** through the FMU block, checked in the trial, with an example. A block of Flukt's own comes later, if the FMU block falls short.
+5. **Order:** the format review first, released as Flukt 0.4.0; the toolbox after it.
+
+A MATLAB R2022b on the maintainer's Windows computer runs the trial and the tests locally, besides CI.

@@ -4,7 +4,7 @@ Every change that a user of Flukt may notice: in the configuration format, the c
 
 ## Unreleased
 
-- **Fixed: on Windows, Flukt's libraries work inside programs that have loaded an older C++ runtime** (`msvcp140.dll`) than the one they were built against, such as MATLAB R2022b, whose runtime is 14.29. Built with Visual Studio 2022 17.10 or later, the library crashed there the first time it locked a `std::mutex`. This concerns FMUs in such programs, and the Python module next to packages that bring an older runtime.
+- **Fixed: on Windows, Flukt's libraries work inside programs that have loaded an older C++ runtime** (`msvcp140.dll`) than the one they were built against, such as MATLAB R2022b, whose runtime is 14.29. Built with Visual Studio 2022 17.10 or later, the library crashed there the first time it locked a `std::mutex`: an FMU made by Flukt 0.3.0 crashes MATLAB R2022b when Simulink runs it (R2026b runs it), and 0.4.0 is built the same way. This also concerns other programs that import FMUs, and the Python module next to packages that bring an older runtime.
 
 ## 0.4.0 (2026-12-12)
 
