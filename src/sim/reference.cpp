@@ -437,6 +437,20 @@ std::string reference_markdown(const ModelRegistry& registry) {
           "configuration, or stored (integrated or assigned). A parameter whose default is "
           "\"none\" must be set where it is used, unless its description says what happens "
           "without it.\n\n";
+    std::string groups;
+    const auto reserved = reserved_name_groups();
+    for (std::size_t i = 0; i < reserved.size(); ++i) {
+        groups += (i == 0                     ? ""
+                   : i + 1 == reserved.size() ? " and "
+                                              : ", ") +
+                  std::string("`") + std::string(reserved[i]) + "`";
+    }
+    md << "Reserved names: " << groups
+       << ". The built-in variables, and the outputs of the world's models, are in these groups; "
+          "`flukt` is kept for groups to come. A configuration cannot define a variable in them "
+          "(such as `geo.x`), nor give a model or controller one of these names. Every 1.x "
+          "version of Flukt adds built-in variables only to these groups, so other names stay "
+          "free for configurations.\n\n";
 
     md << "## Built-in variables\n\n";
     const json vars = variable_reference();
@@ -855,10 +869,17 @@ json make_schema(const ModelRegistry& registry, bool vehicle_file) {
                                              "The file to write; its extension names the "
                                              "format: .json, .csv, .parquet or .mat"}}},
                                           {"active", {{"type", "boolean"}}}})})}};
-    defs["event"] = object_of({{"when", ref("condition")},
-                               {"set", ref("assignments")},
-                               {"lua", {{"type", json::array({"string", "object"})}}},
-                               {"active", {{"type", "boolean"}}}});
+    defs["event"] = object_of(
+        {{"when", ref("condition")},
+         {"set", ref("assignments")},
+         {"lua", {{"type", json::array({"string", "object"})}}},
+         {"stop",
+          {{"type", "boolean"},
+           {"description", "Ends the run where the event happens, after its set and lua"}}},
+         {"message",
+          {{"type", "string"},
+           {"description", "What the log says, instead of the event's name and condition"}}},
+         {"active", {{"type", "boolean"}}}});
     const json numbers3 = {{"type", "array"}, {"items", {{"type", "number"}}}, {"minItems", 3},
                            {"maxItems", 3}};
     defs["part"] = object_of({{"mass", ref("variable")},
@@ -1127,6 +1148,10 @@ json make_schema(const ModelRegistry& registry, bool vehicle_file) {
         root = object_of(
             {{"$schema", {{"type", "string"}}},
              {"format_version", {{"const", 1}}},
+             {"kind",
+              {{"const", "configuration"},
+               {"description", "Optional: says that this is a configuration, not a vehicle or "
+                               "group file"}}},
              {"description", {{"type", "string"}}},
              {"include", strings},
              {"vehicle",
@@ -1135,12 +1160,11 @@ json make_schema(const ModelRegistry& registry, bool vehicle_file) {
              {"run", run},
              {"setup", object_of(setup)},
              {"phases",
-              {{"anyOf",
-                json::array({{{"type", "array"}, {"items", phase_schema}},
-                             {{"type", "object"},
-                              {"description",
-                               "Changes to the phases of the vehicle's profile, by name"},
-                              {"additionalProperties", object_of(phase_change)}}})}}},
+              {{"anyOf", json::array({{{"type", "array"}, {"items", phase_schema}},
+                                      {{"type", "object"},
+                                       {"description",
+                                        "Changes to the phases of the vehicle's profile, by name"},
+                                       {"additionalProperties", object_of(phase_change)}}})}}},
              {"monte_carlo", {{"type", "object"}}},
              {"extensions", ref("extensions")},
              {"plugins",
@@ -1191,14 +1215,15 @@ json group_schema() {
           {{"type", "object"},
            {"description", "Changes to the member's configuration, merged onto it"}}},
          {"joins",
-          object_of({{"from", {{"type", "string"}, {"description", "The member that releases it"}}},
-                     {"release", {{"type", "string"}, {"description", "The release's name"}}},
-                     {"when", {{"type", "string"}, {"description", "A condition in group variables"}}},
-                     {"values",
-                      {{"type", "object"},
-                       {"description", "Start values of its stored variables: expressions in "
-                                       "group variables"},
-                       {"additionalProperties", {{"type", json::array({"string", "number"})}}}}}})}});
+          object_of(
+              {{"from", {{"type", "string"}, {"description", "The member that releases it"}}},
+               {"release", {{"type", "string"}, {"description", "The release's name"}}},
+               {"when", {{"type", "string"}, {"description", "A condition in group variables"}}},
+               {"set",
+                {{"type", "object"},
+                 {"description", "Start values of its stored variables: expressions in "
+                                 "group variables"},
+                 {"additionalProperties", {{"type", json::array({"string", "number"})}}}}}})}});
     member["required"] = {"configuration"};
     const json amount = {{"anyOf", json::array({{{"type", "number"}}, {{"$ref", "#/$defs/quantity"}}})}};
     const json at_least_zero = {
@@ -1251,7 +1276,8 @@ json group_schema() {
     const json direction = {{"type", "array"}, {"items", {{"type", "number"}}}, {"minItems", 3},
                             {"maxItems", 3}};
     json sensor = object_of(
-        {{"type", {{"const", "radar"}, {"description", "A sensor of range and direction (default)"}}},
+        {{"type",
+          {{"const", "radar"}, {"description", "A sensor of range and direction (default)"}}},
          {"on", {{"type", "string"}, {"description", "The site or the member it is on"}}},
          {"observes", {{"type", "string"}, {"description", "The member it observes"}}},
          {"rate", described(amount, "Measurements per second")},
@@ -1265,14 +1291,16 @@ json group_schema() {
            {"anyOf", json::array({direction, object_of({{"value", direction},
                                                         {"unit", {{"type", "string"}}}})})}}},
          {"boresight", described(direction, "The direction it looks along, in its frame")},
-         {"field_of_view", described(at_least_zero, "Half-angle about the boresight, rad unless given")},
+         {"field_of_view",
+          described(at_least_zero, "Half-angle about the boresight, rad unless given")},
          {"min_range", described(at_least_zero, "m")},
          {"max_range", described(at_least_zero, "m")},
          {"elevation_mask", described(amount, "The lowest elevation it sees, rad unless given")},
-         {"range_sd", described(definition, "Standard deviation of the range's noise, m")},
-         {"azimuth_sd", described(definition, "Standard deviation of the azimuth's noise, rad")},
-         {"elevation_sd", described(definition, "Standard deviation of the elevation's noise, rad")},
-         {"range_rate_sd",
+         {"range_noise", described(definition, "Standard deviation of the range's noise, m")},
+         {"azimuth_noise", described(definition, "Standard deviation of the azimuth's noise, rad")},
+         {"elevation_noise",
+          described(definition, "Standard deviation of the elevation's noise, rad")},
+         {"range_rate_noise",
           described(definition, "Standard deviation of the range rate's noise, m/s; without it "
                                 "the range rate is not measured")},
          {"range_bias", described(amount, "m")},
@@ -1282,7 +1310,8 @@ json group_schema() {
          {"range_resolution", described(at_least_zero, "The step of the range it reports, m")},
          {"angle_resolution", described(at_least_zero, "The step of the angles it reports, rad")},
          {"detection_probability",
-          described(definition, "The probability of detecting a visible target at a measurement")}});
+          described(definition,
+                    "The probability of detecting a visible target at a measurement")}});
     sensor["required"] = {"on", "observes"};
     json recorder = object_of(
         {{"variables", {{"type", "array"}, {"items", {{"type", "string"}}}, {"minItems", 1}}},

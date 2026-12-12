@@ -93,9 +93,10 @@ std::vector<std::string> Model::column_units(const std::vector<std::string>& nam
 
 namespace {
 
-constexpr std::array<std::string_view, 16> reserved_prefixes{
-    "time",    "phase",   "state",      "motion", "geo",   "frame",    "aero",  "body",
-    "launch",  "vehicle", "gravity",    "atmosphere", "wind", "orbit", "inertial", "random"};
+constexpr std::array<std::string_view, 18> reserved_prefixes{
+    "time", "phase", "state",    "motion",  "geo",      "frame",
+    "aero", "body",  "launch",   "vehicle", "gravity",  "atmosphere",
+    "wind", "orbit", "inertial", "random",  "magnetic", "flukt"};
 
 std::string first_segment(const std::string& name) {
     return name.substr(0, name.find('.'));
@@ -3285,7 +3286,7 @@ private:
                 if (!ev.is_object()) {
                     throw ConfigError(w, "expected an object with \"when\"");
                 }
-                check_keys(ev, {"when", "set", "lua", "active"}, w);
+                check_keys(ev, {"when", "set", "lua", "stop", "message", "active"}, w);
                 if (ev.contains("active") && !ev.at("active").is_boolean()) {
                     throw ConfigError(w + ".active", "expected true or false");
                 }
@@ -3303,6 +3304,15 @@ private:
                 }
                 if (ev.contains("lua")) {
                     spec.lua = lua_function(ev.at("lua"), w + ".lua");
+                }
+                if (ev.contains("stop")) {
+                    if (!ev.at("stop").is_boolean()) {
+                        throw ConfigError(w + ".stop", "expected true or false");
+                    }
+                    spec.ends_run = ev.at("stop").get<bool>();
+                }
+                if (ev.contains("message")) {
+                    spec.message = get_string(ev.at("message"), w + ".message");
                 }
                 prog.events.push_back(std::move(spec));
             }
@@ -4031,6 +4041,10 @@ ConfigError located_in_vehicle(const ConfigError& e, const PreparedConfig& p) {
 }
 
 } // namespace
+
+std::span<const std::string_view> reserved_name_groups() noexcept {
+    return reserved_prefixes;
+}
 
 std::shared_ptr<const Model> build_model(const json& config, const std::string& base_dir,
                                          const SetupOptions& options) {

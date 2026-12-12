@@ -161,8 +161,8 @@ public:
     explicit BuoyancyBlock(const ModelContext& c) : FluidBlock(c) {
         volume_ = param("volume");
         density_ = param("density");
-        if (c.is_set("center")) {
-            center_ = param("center");
+        if (c.is_set("center_of_buoyancy")) {
+            center_ = param("center_of_buoyancy");
             cg_ = var("vehicle.center_of_mass");
         }
         g_ = var("gravity.acceleration");
@@ -221,7 +221,7 @@ public:
             {"volume", Shape::scalar, nullptr, "m^3",
              "The volume displaced: the envelope of a balloon or an airship with its gas, or a "
              "body's own volume"},
-            {"center", Shape::vec3, nullptr, "m",
+            {"center_of_buoyancy", Shape::vec3, nullptr, "m",
              "The centre of buoyancy (the centroid of the displaced volume), body frame, from "
              "the vehicle's reference point; the centre of mass when not set, with no moment"},
             {"density", Shape::scalar, "atmosphere.density", "kg/m^3",

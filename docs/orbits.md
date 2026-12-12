@@ -214,7 +214,21 @@ An initial attitude can be given relative to it, or to the inertial frame, by ya
 "attitude": { "inertial": { "yaw": 0.1, "pitch": 1.2, "roll": 0, "sequence": "123" } }
 ```
 
-`sequence` is `321` (default: yaw, then pitch, then roll, as everywhere in Flukt) or `123` (roll, then pitch, then yaw, as some orbital tools use). The outputs `body.lvlh_yaw`, `body.lvlh_pitch`, `body.lvlh_roll` and `body.inertial_yaw`, `body.inertial_pitch`, `body.inertial_roll` give the attitude back as 3-2-1 angles.
+`sequence` is `321` (default: yaw, then pitch, then roll, as everywhere in Flukt) or `123` (roll, then pitch, then yaw, as some orbital tools use); `euler`, relative to north-east-down, takes it too. The outputs `body.lvlh_yaw`, `body.lvlh_pitch`, `body.lvlh_roll` and `body.inertial_yaw`, `body.inertial_pitch`, `body.inertial_roll` give the attitude back as 3-2-1 angles.
+
+An attitude from a star tracker or an attitude file is usually a quaternion relative to the inertial frame. `frame` says which frame a quaternion [w, x, y, z] is relative to: `ned` (the default), `inertial` or `lvlh`. It maps body components to that frame's, as the quaternion of the Euler angles does:
+
+```jsonc
+"attitude": { "quaternion": [0.9239, 0, 0.3827, 0], "frame": "inertial" }
+```
+
+A spacecraft that holds its attitude in the local orbit frame turns with it, at the orbit's rate. Its rates can be given relative to that frame, so that zero means holding the attitude:
+
+```jsonc
+"angular_velocity": { "lvlh": [0, 0, 0] }
+```
+
+The frame turns about the orbit's angular momentum at h / r² (for a circular orbit, the mean motion). Its slow turn about the radius, which accelerations across the orbit's plane cause (J2 makes it about a thousandth of the orbit's rate in low orbit), is left out.
 
 ## Initial states
 

@@ -77,7 +77,7 @@ TEST_CASE("a radar at a site measures the target's range and direction") {
     CHECK(group.get("radar.age") == doctest::Approx(0.25).epsilon(1e-12));
     CHECK(norm(vec(group.get_values("radar.position_fixed")) - Vec3{1010, 0, -100}) < 1e-9);
     CHECK(group.get("radar.true_range_rate") == doctest::Approx(10.0 * 1010.0 / std::hypot(1010.0, 100.0)).epsilon(1e-12));
-    CHECK(std::isnan(group.get("radar.range_rate"))); // not measured without range_rate_sd
+    CHECK(std::isnan(group.get("radar.range_rate"))); // not measured without range_rate_noise
 }
 
 TEST_CASE("a radar on the round Earth loses a target behind the horizon") {
@@ -116,8 +116,8 @@ TEST_CASE("a radar on the round Earth loses a target behind the horizon") {
 TEST_CASE("a radar's noise has the spread its definition gives, from its seed") {
     json g = watched();
     g["sensors"]["radar"]["rate"] = 20;
-    g["sensors"]["radar"]["range_sd"] = "1 + 0.01 * radar.true_range"; // some 11 m at 1 km
-    g["sensors"]["radar"]["azimuth_sd"] = 0.002;
+    g["sensors"]["radar"]["range_noise"] = "1 + 0.01 * radar.true_range"; // some 11 m at 1 km
+    g["sensors"]["radar"]["azimuth_noise"] = 0.002;
     g["sensors"]["radar"]["range_bias"] = 3.0;
     g["stop"] = "time >= 100";
     g["record"] = {{"r", {{"variables", {"radar.range", "radar.true_range", "radar.azimuth"}},

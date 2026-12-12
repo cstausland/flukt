@@ -229,7 +229,7 @@ await check("a group of two bodies that drift past each other stops where they a
         exchange: { every: 3 },
         relative: { gap: { from: "a", to: "b" } },
         sites: { tower: { north: 0, east: 0, altitude: 0 } },
-        sensors: { radar: { on: "tower", observes: "b", rate: 1, range_sd: 1 } },
+        sensors: { radar: { on: "tower", observes: "b", rate: 1, range_noise: 1 } },
         stop: "gap.range < 80",
         record: { r: { variables: ["time", "gap.range"] } },
     };

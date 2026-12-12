@@ -273,8 +273,16 @@
             "object"
           ]
         },
+        "message": {
+          "description": "What the log says, instead of the event's name and condition",
+          "type": "string"
+        },
         "set": {
           "$ref": "#/$defs/assignments"
+        },
+        "stop": {
+          "description": "Ends the run where the event happens, after its set and lua",
+          "type": "boolean"
         },
         "when": {
           "$ref": "#/$defs/condition"
@@ -659,7 +667,7 @@
           "description": "false switches it off",
           "type": "boolean"
         },
-        "center": {
+        "center_of_buoyancy": {
           "$ref": "#/$defs/definition",
           "description": "The centre of buoyancy (the centroid of the displaced volume), body frame, from the vehicle's reference point; the centre of mass when not set, with no moment [m]"
         },
@@ -708,7 +716,7 @@
             "brake": {},
             "ca": {},
             "cd": {},
-            "center": {},
+            "center_of_buoyancy": {},
             "cl": {},
             "clp": {},
             "cm": {},
@@ -827,7 +835,6 @@
             },
             "viscous_friction": {},
             "volume": {},
-            "wind_from": {},
             "wind_speed_20ft": {}
           },
           "type": "object"
@@ -1908,6 +1915,10 @@
           "description": "false switches it off",
           "type": "boolean"
         },
+        "from_direction": {
+          "$ref": "#/$defs/definition",
+          "description": "Direction the mean wind blows from, clockwise from north: the axes of the low-altitude model [rad]"
+        },
         "intensity": {
           "description": "Intensities and scale lengths from MIL-F-8785C by altitude, or given",
           "enum": [
@@ -1958,10 +1969,6 @@
         },
         "type": {
           "const": "turbulence"
-        },
-        "wind_from": {
-          "$ref": "#/$defs/definition",
-          "description": "Direction the mean wind blows from, clockwise from north: the axes of the low-altitude model [rad]"
         },
         "wind_speed_20ft": {
           "$ref": "#/$defs/definition",
@@ -2391,6 +2398,10 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "kind": {
+      "const": "configuration",
+      "description": "Optional: says that this is a configuration, not a vehicle or group file"
     },
     "monte_carlo": {
       "type": "object"

@@ -34,9 +34,9 @@
     "radar": {
       "on": "hill", "observes": "plane", "period": 4.8, "frame": "local",
       "max_range": { "value": 110, "unit": "km" },
-      "range_sd": "15 + 2e-4 * radar.true_range",
-      "azimuth_sd": { "value": 0.15, "unit": "deg" },
-      "elevation_sd": { "value": 0.3, "unit": "deg" },
+      "range_noise": "15 + 2e-4 * radar.true_range",
+      "azimuth_noise": { "value": 0.15, "unit": "deg" },
+      "elevation_noise": { "value": 0.3, "unit": "deg" },
       "range_resolution": 5,
       // The echo weakens as the fourth power of the range.
       "detection_probability": "0.99 - 0.4 * (radar.true_range / 110000)^4"

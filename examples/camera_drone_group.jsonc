@@ -17,7 +17,7 @@
       // the rocket is then; the drone's station is 20 m east of the rocket.
       "joins": {
         "when": "rocket.chute_area > 2",
-        "values": {
+        "set": {
           "start_north": "rocket.state.position.x",
           "start_east": "rocket.state.position.y + 35",
           "start_down": "rocket.state.position.z - 10",

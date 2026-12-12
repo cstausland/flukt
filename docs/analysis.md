@@ -26,7 +26,7 @@ lm["states"], lm["inputs"], lm["outputs"]   # the names of their rows and column
 lm["eigenvalues"], lm["modes"]
 ```
 
-From the command line, `flukt linearize` linearizes at the start, or at a time with `--at`, prints the modes and writes the matrices as JSON:
+From the command line, `flukt linearize` linearizes at the start, or at a time with `--at`, prints the modes and writes the matrices as JSON, with the keys above and `format_version`, `software` and `provenance` as results files have them (`results.md`):
 
 ```
 flukt linearize examples/f16.jsonc --inputs f16_control.longStkTrim,f16_control.throttleTrim --outputs aero.alpha
@@ -112,7 +112,7 @@ dx(t) = Φ(t, t0) dx(t0) + S(t) dp
 
 Φ is the state transition matrix, S the sensitivities to the parameters dp, which are stored variables (a drag coefficient, a thrust factor, a gravitational parameter). They serve to propagate uncertainty (a covariance P0 becomes Φ P0 Φᵀ), to target (how to change a burn to reach an orbit), to estimate (orbit determination), and to see how far a landing point moves per unit of a parameter.
 
-A configuration asks for them under `run`, and every run then carries them from its start; `flukt run` writes them to `<name>.sensitivities.json`:
+A configuration asks for them under `run`, and every run then carries them from its start; `flukt run` writes them to `<name>.sensitivities.json`, with the keys below and `format_version`, `software` and `provenance` as results files have them (`results.md`):
 
 ```jsonc
 "run": { "sensitivities": { "parameters": ["drag_coefficient"] } }

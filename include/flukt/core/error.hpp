@@ -56,10 +56,12 @@ struct Warning {
 };
 
 /// Returns the candidate closest to `name`, or an empty string if none is close enough to be a
-/// likely typo. Used for "did you mean" suggestions.
+/// likely typo; for a name renamed before 1.0, its new name. Used for "did you mean"
+/// suggestions.
 std::string closest_match(std::string_view name, const std::vector<std::string>& candidates);
 
-/// Returns " Did you mean 'x'?" for the closest candidate, or an empty string.
+/// Returns " Did you mean 'x'?" for the closest candidate (saying so when `name` was renamed),
+/// or an empty string.
 std::string did_you_mean(std::string_view name, const std::vector<std::string>& candidates);
 
 /// The name that a message's "Did you mean 'x'?" (from did_you_mean) proposes, or an empty

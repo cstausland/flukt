@@ -87,12 +87,12 @@ A member may join the group during the run: from another member's release, or wh
                    "joins": { "from": "launcher", "release": "first_stage" } },
   "drone": { "configuration": "camera_drone.jsonc",
              "joins": { "when": "rocket.chute_area > 2",
-                        "values": { "start_north": "rocket.state.position.x" } } }
+                        "set": { "start_north": "rocket.state.position.x" } } }
 }
 ```
 
 - **From a release** (`vehicles.md`): when the member `from` releases the body `release`, the member starts from the release's record: its state, and its epoch, at the moment of the release. Its configuration flies the released body (its vehicle, world, recorders and stop); its own initial state and epoch are replaced. `examples/stages/stages.jsonc` flies a launcher to orbit and its first stage to the ground in one group, as `examples/first_stage_impact.py` does in two runs.
-- **When a condition holds**: the member starts when a condition in group variables becomes true, at that moment as an event is found, with its stored variables starting from `values`, expressions in group variables at that moment (a number works too). With an epoch, its epoch is the group's at that moment.
+- **When a condition holds**: the member starts when a condition in group variables becomes true, at that moment as an event is found, with its stored variables starting from `set`, expressions in group variables at that moment (a number works too). With an epoch, its epoch is the group's at that moment.
 
 A member that has not joined has no values: its variables and the pairs it is in are not a number, so conditions on them are false, and links to and from it wait. When it joins, its time starts at zero (its `time` is the group's less the moment it joined), the links that go to it are passed on at once, and it catches up with the others to the end of the interval. The others go on as they were, so no checkpoint is needed.
 

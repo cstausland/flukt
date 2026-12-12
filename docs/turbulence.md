@@ -29,7 +29,7 @@ They describe the world, not the vehicle, so they belong in a scenario, not in a
 | Parameter | Default | Meaning |
 |---|---|---|
 | `wind_speed_20ft` | 15, 30 or 45 knots by severity | Wind speed 20 ft (6 m) above the ground, which sets the low-altitude intensities |
-| `wind_from` | 0 | Direction the mean wind blows from, clockwise from north: the axes of the low-altitude model |
+| `from_direction` | 0 | Direction the mean wind blows from, clockwise from north: the axes of the low-altitude model |
 | `sigma`, `scale_length` | none | With `"intensity": "custom"`: the intensities (m/s) and scale lengths (m) of u, v and w |
 
 Outputs: `velocity` (integration frame, added to the wind), `velocity_path` (u, v and w along the flight path's axes), `angular_velocity` (the air's rotation, integration frame), `intensity` and `scale_lengths` (what the vehicle meets now), and `speed` (its speed through the mean air). The state `distance` is the distance flown through the air.

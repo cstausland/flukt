@@ -267,7 +267,7 @@ public:
             if (c.is_set("wind_speed_20ft")) {
                 w20_ = param("wind_speed_20ft");
             }
-            from_ = param("wind_from");
+            from_ = param("from_direction");
             altitude_ = var("geo.altitude");
         }
         air_inputs();
@@ -466,7 +466,7 @@ public:
         return {{"wind_speed_20ft", Shape::scalar, nullptr, "m/s",
                  "Wind speed 20 ft (6 m) above the ground, which sets the low-altitude "
                  "intensities; default from the severity: 15, 30 or 45 knots"},
-                {"wind_from", Shape::scalar, 0.0, "rad",
+                {"from_direction", Shape::scalar, 0.0, "rad",
                  "Direction the mean wind blows from, clockwise from north: the axes of the "
                  "low-altitude model"},
                 {"sigma", Shape::vec3, nullptr, "m/s",

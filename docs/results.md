@@ -19,7 +19,7 @@ The extension of a file's name chooses the format. A recorder writes the file it
 
 A name that ends in anything else is refused when the configuration is set up. Where no file name is given, the results are JSON: `flukt run --all` writes recorders without a `file` as `<recorder>.json`, and `flukt monte-carlo` writes `<name>.monte_carlo.json` and `<name>.monte_carlo_events.json`. Both take `--format csv`, `parquet` or `mat` instead.
 
-Every format carries the same: the column names and units (SI units, or those the recorder names, `units.md`), the software's version and revision, and the provenance of the results (the SHA-256 of the configuration, the vehicle file and its parameters, and every data file read, as in the user guide's "Tracing results"). The resolved configuration, released bodies, sensitivities, linear models and saved runs are JSON always (`analysis.md`).
+Every format carries the same: the column names and units (SI units, or those the recorder names, `units.md`), the software's version and revision, and the provenance of the results (the SHA-256 of the configuration, the vehicle file and its parameters, and every data file read, as in the user guide's "Tracing results"). The resolved configuration, released bodies, sensitivities, linear models and saved runs are JSON always (`analysis.md`). The files of released bodies, sensitivities and linear models carry `format_version`, `software` and `provenance` as JSON results do, beside their own keys.
 
 ## JSON
 

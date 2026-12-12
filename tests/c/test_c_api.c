@@ -308,7 +308,7 @@ int main(void) {
             "  \"relative\": { \"gap\": { \"from\": \"a\", \"to\": \"b\" } },"
             "  \"sites\": { \"tower\": { \"north\": 0, \"east\": 0, \"altitude\": 0 } },"
             "  \"sensors\": { \"radar\": { \"on\": \"tower\", \"observes\": \"b\","
-            "                             \"rate\": 1, \"range_sd\": 1 } },"
+            "                             \"rate\": 1, \"range_noise\": 1 } },"
             "  \"stop\": \"gap.range < 80\","
             "  \"record\": { \"r\": { \"variables\": [\"time\", \"gap.range\"] } } }";
         flukt_group* group = flukt_group_from_text(group_text, "", NULL, NULL);

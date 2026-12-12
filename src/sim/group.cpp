@@ -832,9 +832,12 @@ void Group::build(const json& config, const std::string& base_dir, const SetupOp
         const std::string jw = "members." + order[i] + ".joins";
         if (!j.is_object()) {
             throw ConfigError(jw, "expected {\"from\": member, \"release\": name} or "
-                                  "{\"when\": condition, \"values\": {...}}");
+                                  "{\"when\": condition, \"set\": {...}}");
         }
-        check_keys(j, {"from", "release", "when", "values"}, jw);
+        if (j.contains("values")) {
+            throw ConfigError(jw + ".values", "this is \"set\" since Flukt 0.4.0, as in events");
+        }
+        check_keys(j, {"from", "release", "when", "set"}, jw);
         Member::Join join;
         if (j.contains("release") || j.contains("from")) {
             if (!j.contains("release") || !j.contains("from") || j.contains("when")) {
@@ -857,14 +860,14 @@ void Group::build(const json& config, const std::string& base_dir, const SetupOp
         } else {
             throw ConfigError(jw, "expected \"release\" and \"from\", or \"when\"");
         }
-        if (j.contains("values")) {
-            const json& values = j.at("values");
+        if (j.contains("set")) {
+            const json& values = j.at("set");
             if (!values.is_object()) {
-                throw ConfigError(jw + ".values", "expected {\"stored variable\": expression in "
-                                                  "group variables}");
+                throw ConfigError(jw + ".set", "expected {\"stored variable\": expression in "
+                                               "group variables}");
             }
             for (const auto& item : values.items()) {
-                const std::string vw = join_path(jw + ".values", item.key());
+                const std::string vw = join_path(jw + ".set", item.key());
                 try {
                     (void)models[i]->start_slot(item.key());
                 } catch (const Error& e) {
@@ -2453,11 +2456,30 @@ void Group::parse_sensors(const json& config, const std::vector<std::string>& or
         if (!s.is_object()) {
             throw ConfigError(sw, "expected {\"type\": \"radar\", \"on\": ..., \"observes\": ...}");
         }
-        check_keys(s, {"type", "on", "observes", "rate", "period", "frame", "position", "boresight",
-                       "field_of_view", "min_range", "max_range", "elevation_mask", "range_sd",
-                       "azimuth_sd", "elevation_sd", "range_rate_sd", "range_bias", "azimuth_bias",
-                       "elevation_bias", "range_rate_bias", "range_resolution", "angle_resolution",
-                       "detection_probability"},
+        check_keys(s,
+                   {"type",
+                    "on",
+                    "observes",
+                    "rate",
+                    "period",
+                    "frame",
+                    "position",
+                    "boresight",
+                    "field_of_view",
+                    "min_range",
+                    "max_range",
+                    "elevation_mask",
+                    "range_noise",
+                    "azimuth_noise",
+                    "elevation_noise",
+                    "range_rate_noise",
+                    "range_bias",
+                    "azimuth_bias",
+                    "elevation_bias",
+                    "range_rate_bias",
+                    "range_resolution",
+                    "angle_resolution",
+                    "detection_probability"},
                    sw);
         if (s.value("type", json("radar")) != "radar") {
             throw ConfigError(sw + ".type", "expected \"radar\": a sensor of range and direction");
@@ -2586,7 +2608,7 @@ void Group::parse_sensors(const json& config, const std::vector<std::string>& or
     for (std::size_t i = 0; i < sensors_.size(); ++i) {
         const json& s = *given[i].first;
         const std::string& sw = given[i].second;
-        const char* sds[] = {"range_sd", "azimuth_sd", "elevation_sd", "range_rate_sd"};
+        const char* sds[] = {"range_noise", "azimuth_noise", "elevation_noise", "range_rate_noise"};
         const char* units[] = {"m", "rad", "rad", "m/s"};
         for (std::size_t k = 0; k < 4; ++k) {
             if (s.contains(sds[k])) {

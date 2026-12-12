@@ -1137,12 +1137,16 @@ void Simulation::reset_here() {
 
 void Simulation::fire_event(int index) {
     const EventSpec& ev = program().events[static_cast<std::size_t>(index)];
-    if (ev.ends_run) {
-        finish(ev.message);
+    const std::string text = ev.message.empty()
+                                 ? "event '" + ev.name + "': \"" + ev.when.condition.text() + "\""
+                                 : ev.message;
+    if (ev.ends_run && ev.set.empty() && ev.lua < 0) {
+        finish(text);
         return;
     }
-    log(ev.message.empty() ? "event '" + ev.name + "': \"" + ev.when.condition.text() + "\""
-                           : ev.message);
+    if (!ev.ends_run) {
+        log(text);
+    }
     if (!ev.set.empty()) {
         apply(ev.set);
         reset_here();
@@ -1158,6 +1162,13 @@ void Simulation::fire_event(int index) {
         if (action_changed_) {
             record_all(false);
         }
+    }
+    if (ev.ends_run) {
+        // After its assignments and its Lua function, unless they ended the run already.
+        if (status_.running()) {
+            finish(text);
+        }
+        return;
     }
     check_conditions_now();
 }

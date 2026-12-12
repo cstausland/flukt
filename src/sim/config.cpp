@@ -141,9 +141,17 @@ ResolvedConfig resolve_config(const json& root) {
         throw ConfigError("kind", "this is a vehicle file, which a configuration flies with "
                                   "\"vehicle\": \"<file>\"; it cannot be run on its own");
     }
+    if (root.value("kind", json()) == "group") {
+        throw ConfigError("kind", "this is a group file, which flukt run and Group run; it is not "
+                                  "a configuration of one simulation");
+    }
+    if (root.contains("kind") && root.at("kind") != "configuration") {
+        throw ConfigError("kind", "expected \"configuration\", or no \"kind\" (vehicle files say "
+                                  "\"vehicle\", group files \"group\")");
+    }
     check_keys(root,
-               {"$schema", "format_version", "description", "run", "setup", "phases", "include",
-                "monte_carlo", "vehicle", "extensions", "plugins"},
+               {"$schema", "format_version", "kind", "description", "run", "setup", "phases",
+                "include", "monte_carlo", "vehicle", "extensions", "plugins"},
                "");
     if (root.contains("include")) {
         throw ConfigError("include", "includes must be expanded before resolving; use build_model");

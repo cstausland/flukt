@@ -535,7 +535,7 @@ TEST_CASE("a member joins when a condition holds, with start values from the gro
     g["members"]["c"] = {{"configuration", c},
                          {"joins",
                           {{"when", "time >= 30.25"},
-                           {"values",
+                           {"set",
                             {{"x0", "a.state.position.x"},
                              {"y0", "a.state.position.y - 1000"},
                              {"vy0", "a.state.velocity.y"}}}}}};
@@ -635,4 +635,12 @@ TEST_CASE("a Monte Carlo study of a group repeats on any number of threads") {
     // What a study cannot do.
     spec.dispersions.front().variable = "b.no_such";
     CHECK_THROWS_WITH((void)group.study(spec), doctest::Contains("no_such"));
+}
+
+TEST_CASE("a joining member's start values are \"set\", as events name them") {
+    json g = group_of(satellite(7000e3), satellite(7100e3));
+    g["members"]["c"] = {{"configuration", satellite(7200e3)},
+                         {"joins", {{"when", "time >= 10"}, {"values", json::object()}}}};
+    CHECK_THROWS_WITH_AS((void)Group::from_config(g),
+                         doctest::Contains("\"set\" since Flukt 0.4.0"), ConfigError);
 }

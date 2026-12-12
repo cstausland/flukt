@@ -17,6 +17,11 @@ struct Model;
 /// Appends a number in the shortest form that reads back to the same value.
 void append_number(std::string& out, double v);
 
+/// A JSON file that Flukt writes beside the results (released bodies, sensitivities, a linear
+/// model): `content` with "format_version": 1, the software and the provenance (without the
+/// software, which it gives by itself), as results files have them.
+json output_document(json content, const json& provenance);
+
 /// Writes text into a file, creating its folder if needed. Throws flukt::Error on failure.
 void write_text_file(const std::string& path, const std::string& content);
 

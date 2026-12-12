@@ -208,7 +208,7 @@
                 "description": "The release's name",
                 "type": "string"
               },
-              "values": {
+              "set": {
                 "additionalProperties": {
                   "type": [
                     "string",
@@ -350,7 +350,7 @@
             ],
             "description": "rad"
           },
-          "azimuth_sd": {
+          "azimuth_noise": {
             "anyOf": [
               {
                 "minimum": 0,
@@ -413,7 +413,7 @@
             ],
             "description": "The lowest elevation it sees, rad unless given"
           },
-          "elevation_sd": {
+          "elevation_noise": {
             "anyOf": [
               {
                 "minimum": 0,
@@ -536,6 +536,22 @@
             ],
             "description": "m"
           },
+          "range_noise": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/quantity"
+              },
+              {
+                "description": "An expression in group variables, such as the sensor's own true_range",
+                "type": "string"
+              }
+            ],
+            "description": "Standard deviation of the range's noise, m"
+          },
           "range_rate_bias": {
             "anyOf": [
               {
@@ -547,7 +563,7 @@
             ],
             "description": "m/s"
           },
-          "range_rate_sd": {
+          "range_rate_noise": {
             "anyOf": [
               {
                 "minimum": 0,
@@ -574,22 +590,6 @@
               }
             ],
             "description": "The step of the range it reports, m"
-          },
-          "range_sd": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "$ref": "#/$defs/quantity"
-              },
-              {
-                "description": "An expression in group variables, such as the sensor's own true_range",
-                "type": "string"
-              }
-            ],
-            "description": "Standard deviation of the range's noise, m"
           },
           "rate": {
             "anyOf": [

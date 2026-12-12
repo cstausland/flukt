@@ -201,3 +201,88 @@ TEST_CASE("rates relative to the local north-east-down frame follow the horizon"
         check_close({w_e[0], w_e[1], w_e[2]}, expected, 1e-15);
     }
 }
+
+TEST_CASE("a quaternion can be relative to the inertial or the local orbit frame") {
+    json c = json::parse(R"json({"format_version": 1, "run": {"central_body": "earth"},
+        "setup": {"motion": "6dof", "vehicle": {"mass": 1, "inertia": [1, 1, 1]},
+                  "models": {"gravity": {"type": "point_mass"}},
+                  "initial_state": {"position": {"cartesian": [7e6, 0, 0]},
+                                    "velocity": {"cartesian": [0, 7500, 0]}}}})json");
+    const EulerAngles e{0.3, -0.2, 1.1};
+    const Quat q = from_euler(e); // body to the reference frame, as for north-east-down
+    for (const char* frame : {"inertial", "lvlh"}) {
+        CAPTURE(frame);
+        json by_angles = c;
+        by_angles["setup"]["initial_state"]["attitude"][frame] = {
+            {"yaw", e.yaw}, {"pitch", e.pitch}, {"roll", e.roll}};
+        json by_quaternion = c;
+        by_quaternion["setup"]["initial_state"]["attitude"] = {{"quaternion", {q.w, q.x, q.y, q.z}},
+                                                               {"frame", frame}};
+        check_close(
+            Mat3::load(Simulation::from_config(by_angles).get_values("body.c_int_body").data()),
+            Mat3::load(Simulation::from_config(by_quaternion).get_values("body.c_int_body").data()),
+            1e-15);
+    }
+    // "ned" is the default.
+    json ned = c;
+    ned["setup"]["initial_state"]["attitude"] = {
+        {"euler", {{"yaw", e.yaw}, {"pitch", e.pitch}, {"roll", e.roll}}}};
+    json ned_q = c;
+    ned_q["setup"]["initial_state"]["attitude"] = {{"quaternion", {q.w, q.x, q.y, q.z}},
+                                                   {"frame", "ned"}};
+    check_close(Mat3::load(Simulation::from_config(ned).get_values("body.c_int_body").data()),
+                Mat3::load(Simulation::from_config(ned_q).get_values("body.c_int_body").data()),
+                1e-15);
+    json bad = c;
+    bad["setup"]["initial_state"]["attitude"] = {{"quaternion", {1, 0, 0, 0}},
+                                                 {"frame", "inertal"}};
+    CHECK_THROWS_WITH_AS((void)Simulation::from_config(bad),
+                         doctest::Contains("Did you mean 'inertial'?"), ConfigError);
+    bad["setup"]["initial_state"]["attitude"] = {{"euler", {{"yaw", 0}}}, {"frame", "inertial"}};
+    CHECK_THROWS_AS((void)Simulation::from_config(bad), ConfigError);
+}
+
+TEST_CASE("Euler angles relative to north-east-down can be in the 1-2-3 sequence") {
+    json c = json::parse(R"json({"format_version": 1, "run": {"central_body": "earth"},
+        "setup": {"motion": "6dof", "vehicle": {"mass": 1, "inertia": [1, 1, 1]},
+                  "initial_state": {"position": {"geodetic": {"latitude": 0.5, "longitude": 0.3, "altitude": 100}},
+                                    "attitude": {"euler": {"yaw": 0.3, "pitch": -0.2, "roll": 1.1,
+                                                           "sequence": "123"}}}}})json");
+    // Roll about x, then pitch about the new y, then yaw about the new z: the same body as the
+    // inertial form gives, with north-east-down in place of the inertial frame.
+    const Mat3 c_ned_body =
+        transpose(frame_rotation_z(0.3) * frame_rotation_y(-0.2) * frame_rotation_x(1.1));
+    Simulation sim = Simulation::from_config(c);
+    const Mat3 c_int_body = Mat3::load(sim.get_values("body.c_int_body").data());
+    const Mat3 c_int_ned = Mat3::load(sim.get_values("frame.c_int_ned").data());
+    check_close(transpose(c_int_ned) * c_int_body, c_ned_body, 1e-14);
+    // The default sequence is 3-2-1, as without "sequence".
+    c["setup"]["initial_state"]["attitude"]["euler"]["sequence"] = "321";
+    sim = Simulation::from_config(c);
+    CHECK(sim.get("body.yaw") == doctest::Approx(0.3).epsilon(1e-13));
+    CHECK(sim.get("body.roll") == doctest::Approx(1.1).epsilon(1e-13));
+}
+
+TEST_CASE("rates relative to the local orbit frame hold the attitude in it") {
+    // A circular orbit and point-mass gravity, with no torques: a body aligned with the local
+    // orbit frame and at rest in it turns with the frame, at the mean motion about its y axis.
+    json c = json::parse(R"json({"format_version": 1, "run": {"central_body": "earth"},
+        "setup": {"motion": "6dof", "vehicle": {"mass": 1, "inertia": [1, 2, 3]},
+                  "models": {"gravity": {"type": "point_mass"}},
+                  "initial_state": {"position": {"cartesian": [7e6, 0, 0], "frame": "inertial"},
+                                    "attitude": {"lvlh": {"yaw": 0, "pitch": 0, "roll": 0}},
+                                    "angular_velocity": {"lvlh": [0, 0, 0]}},
+                  "stop": "time >= 1500"}})json");
+    const double mu = 3.986004418e14, r = 7e6;
+    const double v = std::sqrt(mu / r);
+    c["setup"]["initial_state"]["velocity"] = {{"cartesian", {0, v, 0}}, {"frame", "inertial"}};
+    Simulation sim = Simulation::from_config(c);
+    const std::vector<double> w = sim.get_values("state.angular_velocity");
+    check_close({w[0], w[1], w[2]}, {0, -v / r, 0}, 1e-18);
+    sim.run();
+    // Within the integrator's accuracy: the orbit's position along the track is off by some
+    // 0.25 m after 1500 s (3.6e-8 rad); a rate off by the orbit's would give 1.6 rad.
+    CHECK(std::abs(sim.get("body.lvlh_pitch")) < 1e-7);
+    CHECK(std::abs(sim.get("body.lvlh_yaw")) < 1e-9);
+    CHECK(std::abs(sim.get("body.lvlh_roll")) < 1e-9);
+}

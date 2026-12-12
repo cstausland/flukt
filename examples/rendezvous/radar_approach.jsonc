@@ -40,8 +40,8 @@
     "radar": {
       "on": "station", "observes": "chaser", "rate": 1, "frame": "lvlh",
       "max_range": 5000,
-      "range_sd": "0.5 + 0.002 * radar.true_range",
-      "azimuth_sd": 0.001, "elevation_sd": 0.001
+      "range_noise": "0.5 + 0.002 * radar.true_range",
+      "azimuth_noise": 0.001, "elevation_noise": 0.001
     }
   },
 

@@ -410,13 +410,51 @@ InitialState compute_initial_state(const json& s, const FrameSetup& f, const Num
     } else {
         v_int = transport;
     }
+    // The local orbit frame (LVLH): z towards the centre, y against the orbit's angular
+    // momentum, x along the motion; from the inertial velocity.
+    const Vec3 v_inertial =
+        (!flat && f.frame == IntegrationFrame::fixed) ? v_int + cross(omega, r_int) : v_int;
+    auto c_int_lvlh = [&](const std::string& w) {
+        if (flat) {
+            throw ConfigError(w, "a flat Earth has no orbits, so no local orbit frame");
+        }
+        const Vec3 h = cross(r_int, v_inertial);
+        if (norm(h) == 0.0) {
+            throw ConfigError(w, "the local orbit frame needs a velocity that is not along the "
+                                 "position");
+        }
+        const Vec3 z = r_int * (-1.0 / norm(r_int));
+        const Vec3 y = h * (-1.0 / norm(h));
+        return Mat3::from_columns(cross(y, z), y, z);
+    };
+    // Euler angles in a sequence, "321" (yaw, pitch, roll; the default) or "123" (roll, pitch,
+    // yaw): the matrix from body components to the reference frame's.
+    auto euler_matrix = [&](const json& e, const std::string& ew) {
+        check_keys(e, {"yaw", "pitch", "roll", "sequence"}, ew);
+        const double yaw = in.number_in(e, "yaw", ew, "rad", 0.0);
+        const double pitch = in.number_in(e, "pitch", ew, "rad", 0.0);
+        const double roll = in.number_in(e, "roll", ew, "rad", 0.0);
+        const std::string sequence = e.value("sequence", std::string("321"));
+        if (sequence == "321") {
+            return to_matrix(from_euler(EulerAngles{yaw, pitch, roll}));
+        }
+        if (sequence == "123") {
+            // Roll about x first, then pitch about the new y, then yaw about the new z.
+            return transpose(frame_rotation_z(yaw) * frame_rotation_y(pitch) *
+                             frame_rotation_x(roll));
+        }
+        throw ConfigError(ew + ".sequence", "expected \"321\" (yaw, pitch, roll) or \"123\" "
+                                            "(roll, pitch, yaw)");
+    };
     // An attitude relative to the local orbit frame or to the inertial frame, if given so.
     std::optional<Mat3> c_int_body_given;
     std::optional<Mat3> c_ned_body_given;
     if (s.contains("attitude")) {
         const json& a = s.at("attitude");
         const std::string aw = where + ".attitude";
-        if (!a.is_object() || a.size() != 1 ||
+        const bool quaternion_in_frame =
+            a.is_object() && a.size() == 2 && a.contains("quaternion") && a.contains("frame");
+        if (!a.is_object() || (a.size() != 1 && !quaternion_in_frame) ||
             !(a.contains("launch") || a.contains("euler") || a.contains("lvlh") ||
               a.contains("inertial") || a.contains("quaternion"))) {
             throw ConfigError(aw, "give the attitude as {\"launch\": {\"azimuth\": ..., "
@@ -424,61 +462,46 @@ InitialState compute_initial_state(const json& s, const FrameSetup& f, const Num
                                   "\"pitch\": ..., \"roll\": ...} relative to north-east-down "
                                   "(\"euler\"), the local orbit frame (\"lvlh\") or the inertial "
                                   "frame (\"inertial\"), or as a quaternion [w, x, y, z] relative "
-                                  "to north-east-down (\"quaternion\")");
+                                  "to north-east-down (\"quaternion\"), or with \"frame\": "
+                                  "\"inertial\" or \"lvlh\" to another frame");
         }
         if (a.contains("lvlh") || a.contains("inertial")) {
             const bool lvlh = a.contains("lvlh");
-            const json& e = lvlh ? a.at("lvlh") : a.at("inertial");
             const std::string ew = aw + (lvlh ? ".lvlh" : ".inertial");
-            check_keys(e, {"yaw", "pitch", "roll", "sequence"}, ew);
-            const double yaw = in.number_in(e, "yaw", ew, "rad", 0.0);
-            const double pitch = in.number_in(e, "pitch", ew, "rad", 0.0);
-            const double roll = in.number_in(e, "roll", ew, "rad", 0.0);
-            const std::string sequence = e.value("sequence", std::string("321"));
-            Mat3 c_ref_body;
-            if (sequence == "321") {
-                c_ref_body = to_matrix(from_euler(EulerAngles{yaw, pitch, roll}));
-            } else if (sequence == "123") {
-                // Roll about x first, then pitch about the new y, then yaw about the new z.
-                c_ref_body = transpose(frame_rotation_z(yaw) * frame_rotation_y(pitch) *
-                                       frame_rotation_x(roll));
-            } else {
-                throw ConfigError(ew + ".sequence", "expected \"321\" (yaw, pitch, roll) or "
-                                                    "\"123\" (roll, pitch, yaw)");
-            }
-            Mat3 c_int_ref = c_int_inertial;
-            if (lvlh) {
-                if (flat) {
-                    throw ConfigError(ew, "a flat Earth has no orbits, so no local orbit frame");
-                }
-                // z towards the centre, y against the orbit's angular momentum, x along the
-                // motion; from the inertial velocity.
-                const Vec3 v_inertial =
-                    f.frame == IntegrationFrame::fixed ? v_int + cross(omega, r_int) : v_int;
-                const Vec3 h = cross(r_int, v_inertial);
-                if (norm(h) == 0.0) {
-                    throw ConfigError(ew, "the local orbit frame needs a velocity that is not "
-                                          "along the position");
-                }
-                const Vec3 z = r_int * (-1.0 / norm(r_int));
-                const Vec3 y = h * (-1.0 / norm(h));
-                c_int_ref = Mat3::from_columns(cross(y, z), y, z);
-            }
-            c_int_body_given = c_int_ref * c_ref_body;
+            const Mat3 c_ref_body = euler_matrix(lvlh ? a.at("lvlh") : a.at("inertial"), ew);
+            c_int_body_given = (lvlh ? c_int_lvlh(ew) : c_int_inertial) * c_ref_body;
         } else if (a.contains("quaternion")) {
-            // The quaternion of the Euler angles: it maps body components to north-east-down.
-            c_ned_body_given = to_matrix(in.quat_in(a.at("quaternion"), aw + ".quaternion"));
+            // The quaternion maps body components to the reference frame's, as the Euler
+            // angles' does.
+            const Mat3 c_ref_body = to_matrix(in.quat_in(a.at("quaternion"), aw + ".quaternion"));
+            const std::string frame =
+                a.contains("frame") ? get_string(a.at("frame"), aw + ".frame") : "ned";
+            if (frame == "ned") {
+                c_ned_body_given = c_ref_body;
+            } else if (frame == "inertial") {
+                c_int_body_given = c_int_inertial * c_ref_body;
+            } else if (frame == "lvlh") {
+                c_int_body_given = c_int_lvlh(aw + ".frame") * c_ref_body;
+            } else {
+                throw ConfigError(aw + ".frame",
+                                  "expected \"ned\" (north-east-down, the default), \"inertial\" "
+                                  "or \"lvlh\" (the local orbit frame)." +
+                                      did_you_mean(frame, {"ned", "inertial", "lvlh"}));
+            }
         } else if (a.contains("launch")) {
             check_keys(a.at("launch"), {"azimuth", "elevation"}, aw + ".launch");
             attitude = launch_angles(a.at("launch"), aw + ".launch");
         } else {
             const json& e = a.at("euler");
             const std::string ew = aw + ".euler";
-            check_keys(e, {"yaw", "pitch", "roll"}, ew);
-            attitude =
-                EulerAngles{in.number_in(e, "yaw", ew, "rad", 0.0),
-                            in.number_in(e, "pitch", ew, "rad", 0.0),
-                            in.number_in(e, "roll", ew, "rad", 0.0)};
+            if (e.is_object() && e.value("sequence", json("321")) != json("321")) {
+                c_ned_body_given = euler_matrix(e, ew);
+            } else {
+                check_keys(e, {"yaw", "pitch", "roll", "sequence"}, ew);
+                attitude = EulerAngles{in.number_in(e, "yaw", ew, "rad", 0.0),
+                                       in.number_in(e, "pitch", ew, "rad", 0.0),
+                                       in.number_in(e, "roll", ew, "rad", 0.0)};
+            }
         }
     }
     const Mat3 c_ned_body =
@@ -493,14 +516,24 @@ InitialState compute_initial_state(const json& s, const FrameSetup& f, const Num
         const json& rates = s.at("angular_velocity");
         const std::string ww = where + ".angular_velocity";
         if (!rates.is_object() || rates.size() != 1 ||
-            !(rates.contains("earth") || rates.contains("inertial") || rates.contains("ned"))) {
+            !(rates.contains("earth") || rates.contains("inertial") || rates.contains("ned") ||
+              rates.contains("lvlh"))) {
             throw ConfigError(ww, "give body rates as {\"earth\": [p, q, r]} (relative to the "
                                   "central body), {\"ned\": [p, q, r]} (relative to the local "
-                                  "north-east-down frame, which turns as the vehicle moves) or "
-                                  "{\"inertial\": [p, q, r]}");
+                                  "north-east-down frame, which turns as the vehicle moves), "
+                                  "{\"lvlh\": [p, q, r]} (relative to the local orbit frame, "
+                                  "which turns with the orbit) or {\"inertial\": [p, q, r]}");
         }
         if (rates.contains("inertial")) {
             w_body = in.vec3_in(rates.at("inertial"), ww + ".inertial", "rad/s");
+        } else if (rates.contains("lvlh")) {
+            // The local orbit frame turns about the orbit's angular momentum at h / r^2 (its
+            // turn about the radius, from accelerations across the orbit's plane, is left out).
+            (void)c_int_lvlh(ww + ".lvlh");
+            const Vec3 lvlh_rotation =
+                cross(r_int, v_inertial) * (1.0 / (norm(r_int) * norm(r_int)));
+            w_body = in.vec3_in(rates.at("lvlh"), ww + ".lvlh", "rad/s") +
+                     transpose_times(c_int_body, lvlh_rotation);
         } else if (rates.contains("earth")) {
             w_body = in.vec3_in(rates.at("earth"), ww + ".earth", "rad/s") + body_rotation;
         } else {

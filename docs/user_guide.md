@@ -79,6 +79,7 @@ Now open `flat_earth_rocket.jsonc` in an editor. It is short, and the next secti
 ```jsonc
 {
   "format_version": 1,                       // required
+  "kind": "configuration",                   // optional; vehicle and group files say theirs
   "description": "Small rocket over a flat Earth",
   "include": ["common/settings.jsonc"],      // other files merged in first (optional)
   "vehicle": "vehicles/rocket/vehicle.jsonc", // a vehicle file to fly (optional, vehicles.md)
@@ -125,6 +126,8 @@ You add variables of your own under `variables`, in any of these forms:
 | Stored | `{"initial": 0.0}` | Keeps its value until something assigns a new one (an event, a phase start, a controller, Python) |
 | Integrated | `{"initial": 0.0, "rate": "aero.dynamic_pressure"}` | A state: integrated with the motion |
 | Lua or a callback | `{"lua": "drag_coefficient"}` | Computed by a Lua function (`lua.md`) or by your C++ or Python code (`guidance_and_control.md`) |
+
+A variable's name may have dots (`range.max`), but not begin with the name of a model or controller, or with one of the reserved groups of the built-in variables: `time`, `geo`, `aero`, `magnetic` and the others that `reference.md` lists, and `flukt`, kept for groups to come. Every 1.x version of Flukt adds built-in variables only to these groups, so a name outside them stays yours.
 
 Tables are CSV files (one input: two columns; two inputs: a grid), JSON files, or inline `{"axes": [[...]], "values": [...]}`. `"out_of_range"` says what happens outside the table: `"error"` (the default), `"clamp"` or `"linear"`. When a table's input is `time` or `phase.time`, the integrator stops exactly at its corners.
 
@@ -221,15 +224,15 @@ A force may depend on the accelerations, through the rates of the air data (`aer
 |---|---|
 | `position` | `geodetic` (latitude, longitude, altitude above the ellipsoid); `local` (north, east, altitude, on the flat Earth); `cartesian` with `"frame"`: `"integration"` (the default), `"inertial"` or `"j2000"` |
 | `velocity` | `launch` (speed, azimuth clockwise from north, elevation above the horizon); `ned` (north, east and down, relative to the ground); `cartesian` with `"frame"` as above |
-| `attitude` | `launch` (azimuth and elevation of the body x axis); `euler` (yaw, pitch, roll relative to north-east-down); `lvlh` or `inertial` (Euler angles relative to the local orbit frame or the inertial frame, with `"sequence"`: `"321"` or `"123"`); `quaternion` ([w, x, y, z] relative to north-east-down, the quaternion of the Euler angles) |
-| `angular_velocity` | `earth` (body rates relative to the central body, the default zero), `ned` (relative to the local north-east-down frame, which turns as the vehicle moves) or `inertial` |
+| `attitude` | `launch` (azimuth and elevation of the body x axis); `euler` (yaw, pitch, roll relative to north-east-down); `lvlh` or `inertial` (Euler angles relative to the local orbit frame or the inertial frame); each Euler form with `"sequence"`: `"321"` (the default) or `"123"`; `quaternion` ([w, x, y, z] relative to north-east-down, the quaternion of the Euler angles), with `"frame": "inertial"` or `"lvlh"` relative to another frame |
+| `angular_velocity` | `earth` (body rates relative to the central body, the default zero), `ned` (relative to the local north-east-down frame, which turns as the vehicle moves), `lvlh` (relative to the local orbit frame, which turns with the orbit) or `inertial` |
 | `launch` | The launch point (`position`, in the forms above) and the direction downrange (`azimuth`, clockwise from north) that the `launch.*` variables are measured from; by default the starting position and the azimuth of the starting attitude |
 
 Over the round Earth the position is required; over the flat Earth it defaults to the origin. The other items default to rest relative to the ground, pointing straight up, without rotation relative to the ground. Orbits are given as inertial positions and velocities (`examples/satellite_orbit.jsonc`).
 
 **Distances from the launch point.** `launch.slant_range` is the straight distance from the launch point to the vehicle. `launch.ground_range` is the distance along the ground: from the launch point to the point under the vehicle, along the shortest path on the central body's ellipsoid (a geodesic, computed with GeographicLib to the rounding of the numbers). `launch.downrange` and `launch.crossrange` split it along and across the line that leaves the launch point at `launch.azimuth`, also a geodesic: downrange to the point of the line nearest the vehicle, negative behind the launch point, and crossrange from the line, positive to its right. Over a flat Earth they are distances in the horizontal plane. The usual plot of a flight path is `geo.altitude` against `launch.downrange`.
 
-The azimuth is that of the starting attitude: the launch azimuth of a rocket (also of a vertical launch) or the heading of an aircraft, as given in the `launch` and `euler` forms; for the other forms, the horizontal direction of the body's x axis. A body that starts pointing straight up, as a balloon does when no attitude is given, measures from north: downrange is then the distance north and crossrange the distance east. `"launch": {"azimuth": ...}` in the initial state measures along another direction, such as a runway's or the wind's, and `"launch": {"position": ...}` from another point; `at_start` can also set `launch.azimuth`. A body released from a vehicle keeps the vehicle's launch point and azimuth (`vehicles.md`), so a stage's impact is measured from the pad. For an orbit these distances mean little beyond its first part, as the Earth turns under the orbit and the ground range shrinks again beyond half the globe; `geo.latitude` and `geo.longitude` give the ground track.
+The azimuth is that of the starting attitude: the launch azimuth of a rocket (also of a vertical launch) or the heading of an aircraft, as given in the `launch` and `euler` forms (with the default sequence); for the other forms, the horizontal direction of the body's x axis. A body that starts pointing straight up, as a balloon does when no attitude is given, measures from north: downrange is then the distance north and crossrange the distance east. `"launch": {"azimuth": ...}` in the initial state measures along another direction, such as a runway's or the wind's, and `"launch": {"position": ...}` from another point; `at_start` can also set `launch.azimuth`. A body released from a vehicle keeps the vehicle's launch point and azimuth (`vehicles.md`), so a stage's impact is measured from the pad. For an orbit these distances mean little beyond its first part, as the Earth turns under the orbit and the ground range shrinks again beyond half the globe; `geo.latitude` and `geo.longitude` give the ground track.
 
 ## 8. Phases
 
@@ -349,7 +352,7 @@ An event notices a moment in the flight, logs it, and can act:
 }
 ```
 
-An event fires each time its condition becomes true (from false), located to the moment it happens; a condition that already holds when a phase begins does not fire. `set` assigns stored variables or states, like `at_start`; `"lua"` calls a Lua function (`lua.md`). Events are inherited by later phases like other settings; `null` or `"active": false` removes one. Each event appears in the event log, with the values of any variables you ask for (`Simulation.set_snapshot_variables` in Python).
+An event fires each time its condition becomes true (from false), located to the moment it happens; a condition that already holds when a phase begins does not fire. `set` assigns stored variables or states, like `at_start`; `"lua"` calls a Lua function (`lua.md`); `"stop": true` ends the run there, after them. The log says `"message"`, if given, instead of the event's name and condition, and so does the end of a run that the event stops. Events are inherited by later phases like other settings; `null` or `"active": false` removes one. Each event appears in the event log, with the values of any variables you ask for (`Simulation.set_snapshot_variables` in Python).
 
 ## 12. Recording results
 
@@ -414,6 +417,7 @@ From Python, `Model.run_batch` runs a list of start values in parallel, and `Mod
 | `flukt schema [--vehicle \| --group] [<file>]` | Writes the JSON schema of configuration files, with `--vehicle` of vehicle files, or with `--group` of group files |
 | `flukt download [<name>...] [--to <folder>]` | Fetches data files that Flukt does not ship (see below); without names, lists them |
 | `flukt version` | The version and the revision it was built from |
+| `flukt <command> --help` | That command's usage (also `-h`, or `flukt help <command>`); `flukt --help` lists every command |
 | `python -m flukt examples [<folder>]` | Copies the examples into a folder (default `flukt_examples`) |
 
 ### Data files

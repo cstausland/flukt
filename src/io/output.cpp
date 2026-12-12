@@ -103,6 +103,19 @@ std::vector<std::string> provenance_comments(const json& provenance) {
     return out;
 }
 
+json output_document(json content, const json& provenance) {
+    content["format_version"] = 1;
+    content["software"] = {{"name", "Flukt"},
+                           {"version", std::string(version())},
+                           {"revision", std::string(git_revision())}};
+    if (provenance.is_object()) {
+        json p = provenance;
+        p.erase("software"); // given by itself, as in results
+        content["provenance"] = std::move(p);
+    }
+    return content;
+}
+
 void append_number(std::string& out, double v) {
     char buffer[32];
 #if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
@@ -251,13 +264,15 @@ std::vector<std::string> write_outputs(const Simulation& sim, const std::string&
     // The bodies released, if any.
     if (!sim.releases().empty()) {
         const fs::path path = base / to_path(beside("releases"));
-        write_file(path, sim.releases().dump(2) + "\n");
+        write_file(path, output_document({{"releases", sim.releases()}}, sim.provenance()).dump(2) +
+                             "\n");
         written.push_back(from_path(path));
     }
     // The sensitivities, if the run carried them.
     if (sim.has_sensitivities()) {
         const fs::path path = base / to_path(beside("sensitivities"));
-        write_file(path, sim.sensitivities().to_json().dump(2) + "\n");
+        write_file(path,
+                   output_document(sim.sensitivities().to_json(), sim.provenance()).dump(2) + "\n");
         written.push_back(from_path(path));
     }
     return written;

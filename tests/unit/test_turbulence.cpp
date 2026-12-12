@@ -241,7 +241,7 @@ TEST_CASE("the rolling gust has the variance of its spectrum") {
 }
 
 TEST_CASE("MIL-F-8785C's altitude bands and the low-altitude axes") {
-    json t = json::parse(R"({"type": "turbulence", "severity": "moderate", "wind_from": 0})");
+    json t = json::parse(R"({"type": "turbulence", "severity": "moderate", "from_direction": 0})");
     // 100 m: the low-altitude model, 30 knots at 20 ft by default for moderate turbulence.
     {
         Simulation sim(build_model(level_flight(t, 100.0)));
@@ -270,7 +270,7 @@ TEST_CASE("MIL-F-8785C's altitude bands and the low-altitude axes") {
     }
     // Low altitude, the wind from the east: u along west, v along north... and w down. The
     // vertical component has the variance of w.
-    t["wind_from"] = pi / 2;
+    t["from_direction"] = pi / 2;
     t["shortest_wavelength"] = 1;
     json c = level_flight(t, 200.0);
     c["setup"]["stop"] = "time >= 5000";

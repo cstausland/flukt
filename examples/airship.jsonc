@@ -68,7 +68,7 @@
     "models": {
       "gravity": { "type": "j2" },
       "atmosphere": { "type": "us1976" },
-      "lift": { "type": "buoyancy", "volume": 4091, "center": [0, 0, 0] },
+      "lift": { "type": "buoyancy", "volume": 4091, "center_of_buoyancy": [0, 0, 0] },
       // Lamb's coefficients times the displaced air, and the displaced air's moment of
       // inertia (rho V (a^2 + b^2) / 5) times k'.
       "carried_air": {

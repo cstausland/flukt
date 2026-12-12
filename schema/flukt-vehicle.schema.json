@@ -273,8 +273,16 @@
             "object"
           ]
         },
+        "message": {
+          "description": "What the log says, instead of the event's name and condition",
+          "type": "string"
+        },
         "set": {
           "$ref": "#/$defs/assignments"
+        },
+        "stop": {
+          "description": "Ends the run where the event happens, after its set and lua",
+          "type": "boolean"
         },
         "when": {
           "$ref": "#/$defs/condition"
@@ -602,7 +610,7 @@
           "description": "false switches it off",
           "type": "boolean"
         },
-        "center": {
+        "center_of_buoyancy": {
           "$ref": "#/$defs/definition",
           "description": "The centre of buoyancy (the centroid of the displaced volume), body frame, from the vehicle's reference point; the centre of mass when not set, with no moment [m]"
         },
@@ -646,7 +654,7 @@
             "brake": {},
             "ca": {},
             "cd": {},
-            "center": {},
+            "center_of_buoyancy": {},
             "cl": {},
             "clp": {},
             "cm": {},

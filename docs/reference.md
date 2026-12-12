@@ -4,6 +4,8 @@ The built-in variables, model types, controller types and integration methods of
 
 Units are SI and radians. Shapes: a scalar is one number; a vector three (x, y, z, named as `name.x` and so on); a quaternion four (w, x, y, z); a matrix nine, row by row (`name.xx`, `name.xy`, ...). Origin: computed by the simulation, defined in the configuration, or stored (integrated or assigned). A parameter whose default is "none" must be set where it is used, unless its description says what happens without it.
 
+Reserved names: `time`, `phase`, `state`, `motion`, `geo`, `frame`, `aero`, `body`, `launch`, `vehicle`, `gravity`, `atmosphere`, `wind`, `orbit`, `inertial`, `random`, `magnetic` and `flukt`. The built-in variables, and the outputs of the world's models, are in these groups; `flukt` is kept for groups to come. A configuration cannot define a variable in them (such as `geo.x`), nor give a model or controller one of these names. Every 1.x version of Flukt adds built-in variables only to these groups, so other names stay free for configurations.
+
 ## Built-in variables
 
 ### Time and dates
@@ -465,7 +467,7 @@ Atmospheric turbulence as MIL-F-8785C defines it, with the Dryden or von Karman 
 | Parameter | Shape | Default | Unit | Description |
 |---|---|---|---|---|
 | `wind_speed_20ft` | scalar | none | m/s | Wind speed 20 ft (6 m) above the ground, which sets the low-altitude intensities; default from the severity: 15, 30 or 45 knots |
-| `wind_from` | scalar | `0.0` | rad | Direction the mean wind blows from, clockwise from north: the axes of the low-altitude model |
+| `from_direction` | scalar | `0.0` | rad | Direction the mean wind blows from, clockwise from north: the axes of the low-altitude model |
 | `sigma` | vector | none | m/s | Intensities of u, v and w along the flight path's axes (custom intensity) |
 | `scale_length` | vector | none | m | Scale lengths of u, v and w (custom intensity) |
 
@@ -589,7 +591,7 @@ The buoyancy of the air or water the vehicle displaces: the weight of the displa
 | Parameter | Shape | Default | Unit | Description |
 |---|---|---|---|---|
 | `volume` | scalar | none | m^3 | The volume displaced: the envelope of a balloon or an airship with its gas, or a body's own volume |
-| `center` | vector | none | m | The centre of buoyancy (the centroid of the displaced volume), body frame, from the vehicle's reference point; the centre of mass when not set, with no moment |
+| `center_of_buoyancy` | vector | none | m | The centre of buoyancy (the centroid of the displaced volume), body frame, from the vehicle's reference point; the centre of mass when not set, with no moment |
 | `density` | scalar | `atmosphere.density` | kg/m^3 | The density of the fluid displaced |
 
 | Output | Shape | Unit | Description |

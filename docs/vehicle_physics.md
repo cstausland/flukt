@@ -118,13 +118,13 @@ The canopy and what hangs from it are one rigid body here: their swinging agains
 The model type `buoyancy` adds the weight of the air or water the vehicle displaces, upwards, at the centre of buoyancy:
 
 ```jsonc
-"lift": { "type": "buoyancy", "volume": "gas.volume", "center": [-20, 0, -2] }
+"lift": { "type": "buoyancy", "volume": "gas.volume", "center_of_buoyancy": [-20, 0, -2] }
 ```
 
 | Parameter | Meaning |
 |---|---|
 | `volume` | The volume displaced, m^3: a balloon's or an airship's envelope with its gas, or a body's own volume. An expression, for a balloon that grows as it climbs. |
-| `center` | The centre of buoyancy, the centroid of that volume, in the body frame. Without it the force acts at the centre of mass and gives no moment. |
+| `center_of_buoyancy` | The centre of buoyancy, the centroid of that volume, in the body frame. Without it the force acts at the centre of mass and gives no moment. |
 | `density` | The density of the fluid, by default `atmosphere.density` (a `custom` atmosphere can be water) |
 
 The fluid is at rest relative to the central body, so its pressure holds it against gravity less the acceleration the body's rotation gives it. The buoyancy is therefore `-rho V (g - W x (W x r))`, with `W` the body's rotation: over the rotating Earth a balloon as heavy as the air it displaces stays where it is, in either integration frame. The model writes `force`, `force_body`, `moment` and `displaced_mass` (`rho V`). The last suits an added mass: a sphere carries half of it, so `"mass": ["0.5 * lift.displaced_mass", ...]`.

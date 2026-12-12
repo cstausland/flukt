@@ -5,6 +5,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <string>
@@ -351,4 +352,101 @@ TEST_CASE("mistakes in phases and events give clear messages") {
     fails(head + R"("setup": {"variables": {"v": {"initial": [0, 0, 0]}}},
                     "phases": [{"name": "a", "at_start": {"v": 1}}]})",
           "give a list of 3");
+}
+
+TEST_CASE("an event can stop the run, after its assignments, with its message") {
+    const char* text = R"({
+        "format_version": 1,
+        "kind": "configuration",
+        "run": { "central_body": "flat_earth" },
+        "setup": {
+            "initial_state": { "velocity": { "launch": { "speed": 50, "azimuth": 0, "elevation": 0.9 } } },
+            "variables": { "apogee_height": { "initial": 0 } },
+            "models": { "gravity": { "type": "constant" } },
+            "events": {
+                "apogee": { "when": "state.velocity.z >= 0", "set": { "apogee_height": "geo.altitude" },
+                            "stop": true, "message": "apogee reached" }
+            },
+            "stop": "geo.altitude < 0"
+        }
+    })";
+    Simulation sim = Simulation::from_text(text);
+    REQUIRE(sim.run().finished());
+    const double vz = 50 * std::sin(0.9);
+    CHECK(sim.time() == doctest::Approx(vz / g0).epsilon(1e-10));
+    CHECK(sim.status().message == "apogee reached");
+    CHECK(sim.get("apogee_height") == doctest::Approx(vz * vz / (2 * g0)).epsilon(1e-10));
+    CHECK(entries(sim, "end: apogee reached").size() == 1);
+    // Without a message, the log names the event and its condition.
+    json c = parse_json(text, "configuration");
+    c["setup"]["events"]["apogee"].erase("message");
+    sim = Simulation::from_config(c);
+    REQUIRE(sim.run().finished());
+    CHECK(sim.status().message == "event 'apogee': \"state.velocity.z >= 0\"");
+    // "stop": false is an event as any other.
+    c["setup"]["events"]["apogee"]["stop"] = false;
+    sim = Simulation::from_config(c);
+    REQUIRE(sim.run().finished());
+    CHECK(sim.get("geo.altitude") == doctest::Approx(0.0).epsilon(1e-6));
+    c["setup"]["events"]["apogee"]["stop"] = "yes";
+    CHECK_THROWS_WITH_AS((void)Simulation::from_config(c), doctest::Contains("true or false"),
+                         ConfigError);
+}
+
+TEST_CASE("a configuration may say \"kind\": \"configuration\", and only that") {
+    json c = parse_json(R"({"format_version": 1, "kind": "configuration",
+        "run": {"central_body": "flat_earth"}, "setup": {"stop": "time > 1"}})",
+                        "c");
+    CHECK_NOTHROW((void)Simulation::from_config(c));
+    c["kind"] = "group";
+    CHECK_THROWS_WITH_AS((void)Simulation::from_config(c), doctest::Contains("group file"),
+                         ConfigError);
+    c["kind"] = "configurations";
+    CHECK_THROWS_WITH_AS((void)Simulation::from_config(c),
+                         doctest::Contains("expected \"configuration\""), ConfigError);
+}
+
+TEST_CASE("names renamed in 0.4.0 are answered with their new names") {
+    json c = parse_json(R"({"format_version": 1, "run": {"central_body": "earth"},
+        "setup": {"initial_state": {"position": {"geodetic": {"latitude": 0, "longitude": 0, "altitude": 100}}},
+                  "models": {"atmosphere": {"type": "us1976"},
+                             "lift": {"type": "buoyancy", "volume": 1, "center": [0, 0, 0]}},
+                  "stop": "time > 1"}})",
+                        "c");
+    CHECK_THROWS_WITH_AS(
+        (void)Simulation::from_config(c),
+        doctest::Contains("Did you mean 'center_of_buoyancy'? It is called so since "
+                          "Flukt 0.4.0."),
+        ConfigError);
+    c["setup"]["models"]["lift"].erase("center");
+    c["setup"]["models"]["turbulence"] = {{"type", "turbulence"}, {"wind_from", 0}};
+    CHECK_THROWS_WITH_AS((void)Simulation::from_config(c),
+                         doctest::Contains("Did you mean 'from_direction'?"), ConfigError);
+    // A typo is still a typo.
+    c["setup"]["models"]["turbulence"] = {{"type", "turbulence"}, {"from_directon", 0}};
+    try {
+        (void)Simulation::from_config(c);
+        FAIL("accepted");
+    } catch (const ConfigError& e) {
+        CHECK(suggestion_in(e.message()) == "from_direction");
+        CHECK(std::string(e.what()).find("0.4.0") == std::string::npos);
+    }
+}
+
+TEST_CASE("names in the reserved groups, also magnetic and flukt, are refused") {
+    for (const char* name : {"geo.x", "magnetic.x", "flukt.x", "flukt"}) {
+        CAPTURE(name);
+        json c = parse_json(R"({"format_version": 1, "run": {"central_body": "flat_earth"},
+            "setup": {"stop": "time > 1"}})",
+                            "c");
+        c["setup"]["variables"][name] = 1.0;
+        CHECK_THROWS_WITH_AS((void)Simulation::from_config(c), doctest::Contains("reserved"),
+                             ConfigError);
+    }
+    json c = parse_json(R"({"format_version": 1, "run": {"central_body": "flat_earth"},
+        "setup": {"stop": "time > 1", "variables": {"sun.x": 1, "range.max": 2}}})",
+                        "c");
+    CHECK_NOTHROW((void)Simulation::from_config(c));
+    CHECK(std::find(reserved_name_groups().begin(), reserved_name_groups().end(), "magnetic") !=
+          reserved_name_groups().end());
 }

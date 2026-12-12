@@ -1,6 +1,6 @@
 # The format before 1.0: a review
 
-Design note, December 2026, for review. Version 1.0 will promise that what works in 1.0 keeps working in every 1.x. This note goes through everything that promise would cover, looking for what would be awkward to keep for all of 1.x, and proposes what to change first. Changes that break files are cheap now and expensive after 1.0; additions can come at any time.
+Design note, December 2026. **Status: A1 to A6 and B1 to B5 done for Flukt 0.4.0, at the user's decision; D is the promise proposed for 1.0.** Version 1.0 will promise that what works in 1.0 keeps working in every 1.x. This note goes through everything that promise would cover, looking for what would be awkward to keep for all of 1.x, and proposes what to change first. Changes that break files are cheap now and expensive after 1.0; additions can come at any time.
 
 ## What was reviewed
 

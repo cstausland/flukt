@@ -282,7 +282,7 @@ TEST_CASE("buoyancy: a light sphere rises with its added mass") {
 
 TEST_CASE("buoyancy: a centre of buoyancy above the centre of mass rights the body") {
     json c = floating(1000.0, 1000.0);
-    c["setup"]["models"]["buoyancy"]["center"] = {0, 0, -0.5};
+    c["setup"]["models"]["buoyancy"]["center_of_buoyancy"] = {0, 0, -0.5};
     c["setup"]["initial_state"]["attitude"]["euler"]["roll"] = 0.3;
     Simulation sim = Simulation::from_config(c);
     // Weight 9810 N down, buoyancy up at 0.5 m above: a moment of 9810 * 0.5 * sin(0.3) back.

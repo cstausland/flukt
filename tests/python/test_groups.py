@@ -186,7 +186,7 @@ def test_a_sensor_is_read_from_python_and_its_noise_differs_between_runs():
         "members": {"a": {"configuration": a}, "b": {"configuration": b}},
         "exchange": {"every": 1.0},
         "sensors": {"radar": {"on": "a", "observes": "b", "rate": 2, "frame": "lvlh",
-                              "range_sd": "0.1 + 0.001 * radar.true_range", "azimuth_sd": 0.001}},
+                              "range_noise": "0.1 + 0.001 * radar.true_range", "azimuth_noise": 0.001}},
         "links": {"a.seen": {"from": "radar.position", "message": "radio", "latency": 0.2},
                   "a.seen_at": {"from": "radar.measured_at", "message": "radio", "latency": 0.2}},
         "seed": 5,

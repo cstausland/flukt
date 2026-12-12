@@ -2,6 +2,22 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
+## Unreleased
+
+The format reviewed before 1.0 (`docs/design/format_review.md`): what would be awkward to keep for all of 1.x is changed now. A file that uses an old name is told the new one.
+
+- **Changed: three files Flukt writes carry `format_version`, `software` and `provenance`**, as results files do: `<name>.releases.json` (the records now under `"releases"`), `<name>.sensitivities.json` and the linear model of `flukt linearize`. `sim.releases`, `flukt_releases` and `sim.releases()` still give the list; only programs that read the files change. In C++: `output_document`.
+- **Changed: the turbulence model's `wind_from` is `from_direction`**, as in the `horizontal` wind model.
+- **Changed: a group's radar names its noise `range_noise`, `azimuth_noise`, `elevation_noise` and `range_rate_noise`** (were `range_sd` and so on), as the sensors of a configuration name white noise; `_sd` is the spread of a bias.
+- **Changed: a member that joins a group on a condition takes its start values from `set`** (was `values`), as events do.
+- **Changed: the buoyancy model's `center` is `center_of_buoyancy`.**
+- **Changed: `magnetic` and `flukt` are reserved groups of names**: a configuration cannot define `magnetic.x` or `flukt.x`, nor name a model or controller so. `reference.md` lists the reserved groups and states the rule: every 1.x version adds built-in variables only to them. In C++: `reserved_name_groups`.
+- **Attitudes as quaternions relative to the inertial or the local orbit frame**: `"attitude": {"quaternion": [w, x, y, z], "frame": "inertial"}` (or `"lvlh"`; `"ned"`, the default, as before). `euler` takes `"sequence"` (`"321"` or `"123"`), as `inertial` and `lvlh` do.
+- **Rates relative to the local orbit frame**: `"angular_velocity": {"lvlh": [p, q, r]}`, so that zero holds an attitude in that frame. The frame's rotation is taken as h / r² (`simplifications.md`).
+- **Events that stop the run**: `"stop": true` ends the run where the event happens, after its `set` and `lua`, and `"message"` is what the log says, as for a group's events.
+- **`"kind": "configuration"`**, optional, says that a file is a configuration, as vehicle and group files say theirs.
+- **`--help` on every command**: `flukt run --help` (or `-h`, or `flukt help run`) prints that command's usage. Before, most commands read `--help` as a file name.
+
 ## 0.3.0 (2026-12-12)
 
 - **Distances along the ground from the launch point**: `launch.ground_range`, along the shortest path on the central body's ellipsoid, and `launch.downrange` and `launch.crossrange`, along and across the line that leaves the launch point at the new stored variable `launch.azimuth`. Over a flat Earth they are distances in the plane. They come from GeographicLib's geodesics, now in `third_party/geographiclib` (MIT). `launch.azimuth` is the azimuth of the starting attitude (the launch azimuth, the Euler yaw, or north for a body that starts pointing straight up). In C++: `flukt::Geodesic` (`flukt/frames/geodesic.hpp`).

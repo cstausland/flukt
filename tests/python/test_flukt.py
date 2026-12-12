@@ -159,7 +159,13 @@ def test_releases_and_check_cases(tmp_path):
     assert stage.get("launch.downrange") > 0
     # The releases are written with the results.
     written = launcher.write_outputs(str(tmp_path))
-    assert any(p.endswith("releases.json") for p in written)
+    (releases_file,) = [p for p in written if p.endswith("releases.json")]
+    with open(releases_file, encoding="utf-8") as f:
+        document = json.load(f)
+    assert document["format_version"] == 1
+    assert document["software"]["version"] == flukt.__version__
+    assert "configuration_sha256" in document["provenance"]
+    assert document["releases"] == launcher.releases
 
     report = flukt.check_vehicle(str(EXAMPLES / "vehicles" / "example_rocket" / "vehicle.jsonc"), run=True)
     assert report["passed"] and report["checks"][0]["name"] == "ballistic"

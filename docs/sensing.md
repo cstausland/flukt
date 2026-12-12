@@ -32,9 +32,9 @@ A site is a point fixed to the central body: geodetic `latitude`, `longitude` (r
   "radar": {
     "on": "hill", "observes": "plane", "period": 4.8, "frame": "local",
     "max_range": { "value": 110, "unit": "km" },
-    "range_sd": "15 + 2e-4 * radar.true_range",
-    "azimuth_sd": { "value": 0.15, "unit": "deg" },
-    "elevation_sd": { "value": 0.3, "unit": "deg" },
+    "range_noise": "15 + 2e-4 * radar.true_range",
+    "azimuth_noise": { "value": 0.15, "unit": "deg" },
+    "elevation_noise": { "value": 0.3, "unit": "deg" },
     "range_resolution": 5,
     "detection_probability": "0.99 - 0.4 * (radar.true_range / 110000)^4"
   }
@@ -53,7 +53,7 @@ A sensor (`"type": "radar"`, the default and for now the only type) measures the
 | `boresight`, `field_of_view` | The direction it looks along, in its frame (default x), and the half-angle of its view about it; without `field_of_view` it sees all round |
 | `min_range`, `max_range` | The ranges it sees within; without `max_range`, any |
 | `elevation_mask` | The lowest elevation it sees, in its frame |
-| `range_sd`, `azimuth_sd`, `elevation_sd`, `range_rate_sd` | The standard deviations of its noise (below) |
+| `range_noise`, `azimuth_noise`, `elevation_noise`, `range_rate_noise` | The standard deviations of its noise (below) |
 | `range_bias`, `azimuth_bias`, `elevation_bias`, `range_rate_bias` | Constant errors added to what it measures |
 | `range_resolution`, `angle_resolution` | The steps of the range and of the angles it reports |
 | `detection_probability` | The probability that it detects a target it can see, at each measurement; default 1 |
@@ -79,7 +79,7 @@ Its outputs are group variables, named after it: `radar.range`, `radar.valid`.
 | `position` | Measured position of the target relative to the sensor, in its frame (from the measured range and angles) |
 | `position_fixed` | The same, as a position in the central body's fixed frame |
 | `range`, `azimuth`, `elevation` | What it measured |
-| `range_rate` | The measured range rate; NaN unless it has a `range_rate_sd` (a radar without Doppler measures none) |
+| `range_rate` | The measured range rate; NaN unless it has a `range_rate_noise` (a radar without Doppler measures none) |
 | `valid` | 1 if the last measurement saw the target, 0 if not |
 | `age` | The time since the last measurement that saw the target |
 | `measured_at` | The group time of the last measurement that saw the target |

@@ -187,6 +187,41 @@ def test_version():
     assert isinstance(out["lua"], bool) and isinstance(out["erfa"], bool)
 
 
+def test_every_command_has_help():
+    commands = ["guide", "docs", "examples", "run", "check", "resolve", "monte-carlo", "fmu",
+                "linearize", "reference", "schema", "download", "version"]
+    for command in commands:
+        for args in ([command, "--help"], [command, "-h"], ["help", command]):
+            out, _ = flukt_text(*args)
+            assert out.startswith("Usage:\n  flukt " + command), (args, out)
+            assert "--plugin" in out  # what every command takes
+            # Only this command's part.
+            others = [c for c in commands if c != command and not command.startswith(c)]
+            assert not any("\n  flukt " + c + " " in out or "\n  flukt " + c + "\n" in out
+                           for c in others), (args, out)
+    # A file named in front of --help is not read.
+    out, _ = flukt_text("run", "no_such_file.jsonc", "--help")
+    assert out.startswith("Usage:\n  flukt run")
+    assert flukt_json("check", "--help")["usage"].startswith("Usage:\n  flukt check")
+    _, err = flukt_text("help", "rnu", code=64)
+    assert "Did you mean 'run'?" in err
+    # Without a command, the whole usage.
+    out, _ = flukt_text("--help")
+    assert all("\n  flukt " + c in out for c in commands)
+
+
+def test_linear_models_are_written_with_their_provenance(tmp_path):
+    out = tmp_path / "f16.linear.json"
+    flukt_json("linearize", str(EXAMPLES / "f16.jsonc"), "--inputs", "f16_control.throttleTrim",
+               "--outputs", "aero.alpha", "--out", str(out))
+    document = json.loads(out.read_text(encoding="utf-8"))
+    assert document["format_version"] == 1
+    assert document["software"]["version"] == flukt.__version__
+    assert "configuration_sha256" in document["provenance"]
+    assert "software" not in document["provenance"]
+    assert document["inputs"] == ["f16_control.throttleTrim"] and len(document["A"]) == 12
+
+
 DOCS = SOURCE / "docs"
 
 

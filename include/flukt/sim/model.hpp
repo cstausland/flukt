@@ -15,6 +15,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -248,6 +249,12 @@ struct SetupOptions {
     /// configurations it did not write lists the ones it allows, often none (flukt --confine).
     std::optional<std::vector<std::string>> allowed_lua_libraries{};
 };
+
+/// The reserved groups of names: the built-in variables' and the world's models' groups, and
+/// "flukt" for groups to come. A configuration cannot define a variable in them (such as
+/// `geo.x`), nor give a model or controller one of these names; every 1.x version adds built-in
+/// variables only to these groups.
+[[nodiscard]] std::span<const std::string_view> reserved_name_groups() noexcept;
 
 /// Builds a model from a configuration tree. `base_dir` is the folder that relative file
 /// names in the configuration refer to. Throws ConfigError for any problem in the

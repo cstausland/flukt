@@ -37,92 +37,116 @@ using namespace flukt;
 
 namespace {
 
-void usage(std::FILE* out) {
-    std::fprintf(out,
-                 "Usage:\n"
-                 "  Every command takes --plugin <file> (as often as needed) to load a plugin\n"
-                 "  with more model and controller types first (plugins.md), and --json to\n"
-                 "  write one JSON document instead of text, for programs, errors included\n"
-                 "  (\"ok\": false, with the error's kind, place, message and suggestion).\n"
-                 "  run, check and monte-carlo report what was found and warn of what is\n"
-                 "  allowed but probably not meant.\n"
-                 "  --confine <folder> is for configurations that someone else wrote, such\n"
-                 "  as an AI agent: every file they read or write must be inside the folder\n"
-                 "  (or, for reading, in the data folder FLUKT_DATA), and they cannot open\n"
-                 "  Lua's io, os, package or debug libraries, unless --allow-lua <names>\n"
-                 "  allows some (names separated by commas). fmu and download are not\n"
-                 "  available then.\n"
-                 "  flukt guide\n"
-                 "      Prints the short guide to writing a configuration: the steps, the\n"
-                 "      parts, the easy mistakes and the warnings. Start here.\n"
-                 "  flukt docs [<topic>]\n"
-                 "      Lists the pages of the documentation of this version, or prints one.\n"
-                 "  flukt examples [<name>] [--copy <folder>]\n"
+/// What every command takes, in the usage.
+constexpr const char* common_options =
+    "  Every command takes --plugin <file> (as often as needed) to load a plugin\n"
+    "  with more model and controller types first (plugins.md), and --json to\n"
+    "  write one JSON document instead of text, for programs, errors included\n"
+    "  (\"ok\": false, with the error's kind, place, message and suggestion).\n"
+    "  run, check and monte-carlo report what was found and warn of what is\n"
+    "  allowed but probably not meant.\n"
+    "  --confine <folder> is for configurations that someone else wrote, such\n"
+    "  as an AI agent: every file they read or write must be inside the folder\n"
+    "  (or, for reading, in the data folder FLUKT_DATA), and they cannot open\n"
+    "  Lua's io, os, package or debug libraries, unless --allow-lua <names>\n"
+    "  allows some (names separated by commas). fmu and download are not\n"
+    "  available then.\n";
+
+/// The usage of each command, in the order "flukt --help" lists them.
+struct CommandUsage {
+    std::string_view command;
+    const char* text;
+};
+constexpr CommandUsage command_usages[] = {
+    {"guide", "  flukt guide\n"
+              "      Prints the short guide to writing a configuration: the steps, the\n"
+              "      parts, the easy mistakes and the warnings. Start here.\n"},
+    {"docs", "  flukt docs [<topic>]\n"
+             "      Lists the pages of the documentation of this version, or prints one.\n"},
+    {"examples", "  flukt examples [<name>] [--copy <folder>]\n"
                  "      Lists the examples with what each shows, prints one, or copies them\n"
-                 "      all, with their data files, into a folder.\n"
-                 "  flukt run <configuration or group> [--out <folder>] [--all] [--format <format>]\n"
-                 "            [--save-at <time>] [--save <file>] [--restore <file>]\n"
-                 "      Runs the configuration and writes the files of its recorders, and the\n"
-                 "      resolved configuration, into the folder (default: the current folder).\n"
-                 "      Prints the events, the values at the end, each recorded column's first,\n"
-                 "      last, smallest and largest value, and warnings.\n"
-                 "      A recorder's file is written in the format its extension names: .json,\n"
-                 "      .csv, .parquet or .mat (MATLAB). --all also writes recorders without a\n"
-                 "      \"file\", as <recorder>.json, or in the --format (json, csv, parquet or\n"
-                 "      mat).\n"
-                 "      --save-at saves the run at the end of the first step at or after that\n"
-                 "      time (to --save, default <name>.snapshot.json in the folder) and goes on;\n"
-                 "      --restore continues a saved run of the same configuration instead of\n"
-                 "      starting it. Either way the results are those of the run without them.\n"
-                 "      A group file (\"kind\": \"group\", groups.md) runs its members together;\n"
-                 "      each member's files go into a folder of its own, <folder>/<member>.\n"
-                 "  flukt check <configuration, group or vehicle file> [--variables] [--run]\n"
-                 "      Sets up the configuration and reports any problem, without running it,\n"
-                 "      and with --variables lists all its variables; or checks a vehicle file\n"
-                 "      and sets up its check cases, and with --run runs them and compares\n"
-                 "      them with their reference results.\n"
-                 "  flukt resolve <configuration> [--phase <name>]\n"
-                 "      Prints the configuration with all inheritance resolved, or one phase.\n"
-                 "  flukt monte-carlo <configuration> [--runs <n>] [--seed <n>] [--threads <n>]\n"
-                 "                    [--out <folder>] [--format <format>]\n"
-                 "      Runs the study in the configuration's \"monte_carlo\" section and writes\n"
-                 "      <name>.monte_carlo.json (one row per run, with the drawn values and the\n"
-                 "      outputs), <name>.monte_carlo_events.json and the resolved configuration;\n"
-                 "      or in the --format (json, csv, parquet or mat). A group file's study\n"
-                 "      (groups.md) runs the whole group for each run. Prints the mean,\n"
-                 "      standard deviation, extremes and percentiles of each column.\n"
-                 "  flukt fmu <configuration> [--fmi 2|3] [--inputs <names>]\n"
-                 "            [--parameters <names>] [--outputs <names>] [--out <file>]\n"
-                 "            [--step <s>] [--stop-time <s>] [--binary <file>]\n"
-                 "      Packs the configuration, its files and Flukt into a Functional Mock-up\n"
-                 "      Unit for co-simulation (FMI 2.0, or 3.0), for Simulink and other tools:\n"
-                 "      inputs and parameters are stored variables, outputs any variables\n"
-                 "      (default: those of the first recorder). Names are separated by commas.\n"
-                 "      See fmu.md.\n"
-                 "  flukt linearize <configuration> [--at <time>] [--inputs <names>]\n"
-                 "                  [--outputs <names>] [--states <names>] [--out <file>]\n"
-                 "      Linearizes the motion at the start (after any trim) or at a time: prints\n"
-                 "      its modes, and writes the matrices A, B, C and D with their estimated\n"
-                 "      errors as JSON (default <name>.linear.json). Names are separated by\n"
-                 "      commas. See analysis.md.\n"
-                 "  flukt reference [<name>] [--out <file>]\n"
-                 "      Prints the reference of built-in variables, model types and controller\n"
-                 "      types, in Markdown (as in docs/reference.md), or writes it into a\n"
-                 "      file; with a name, what it says about a model or controller type\n"
-                 "      (drag_only), a variable (geo.altitude), a group of variables (aero),\n"
-                 "      units or methods, or else the types and variables that mention it.\n"
-                 "  flukt schema [--vehicle | --group] [<file>]\n"
-                 "      Writes the JSON schema of configuration files (as in\n"
-                 "      schema/flukt.schema.json), with --vehicle of vehicle files (as in\n"
-                 "      schema/flukt-vehicle.schema.json), or with --group of group files (as\n"
-                 "      in schema/flukt-group.schema.json), for editors to complete and check\n"
-                 "      them.\n"
-                 "  flukt download <name>... [--to <folder>]\n"
+                 "      all, with their data files, into a folder.\n"},
+    {"run", "  flukt run <configuration or group> [--out <folder>] [--all] [--format <format>]\n"
+            "            [--save-at <time>] [--save <file>] [--restore <file>]\n"
+            "      Runs the configuration and writes the files of its recorders, and the\n"
+            "      resolved configuration, into the folder (default: the current folder).\n"
+            "      Prints the events, the values at the end, each recorded column's first,\n"
+            "      last, smallest and largest value, and warnings.\n"
+            "      A recorder's file is written in the format its extension names: .json,\n"
+            "      .csv, .parquet or .mat (MATLAB). --all also writes recorders without a\n"
+            "      \"file\", as <recorder>.json, or in the --format (json, csv, parquet or\n"
+            "      mat).\n"
+            "      --save-at saves the run at the end of the first step at or after that\n"
+            "      time (to --save, default <name>.snapshot.json in the folder) and goes on;\n"
+            "      --restore continues a saved run of the same configuration instead of\n"
+            "      starting it. Either way the results are those of the run without them.\n"
+            "      A group file (\"kind\": \"group\", groups.md) runs its members together;\n"
+            "      each member's files go into a folder of its own, <folder>/<member>.\n"},
+    {"check", "  flukt check <configuration, group or vehicle file> [--variables] [--run]\n"
+              "      Sets up the configuration and reports any problem, without running it,\n"
+              "      and with --variables lists all its variables; or checks a vehicle file\n"
+              "      and sets up its check cases, and with --run runs them and compares\n"
+              "      them with their reference results.\n"},
+    {"resolve", "  flukt resolve <configuration> [--phase <name>]\n"
+                "      Prints the configuration with all inheritance resolved, or one phase.\n"},
+    {"monte-carlo",
+     "  flukt monte-carlo <configuration> [--runs <n>] [--seed <n>] [--threads <n>]\n"
+     "                    [--out <folder>] [--format <format>]\n"
+     "      Runs the study in the configuration's \"monte_carlo\" section and writes\n"
+     "      <name>.monte_carlo.json (one row per run, with the drawn values and the\n"
+     "      outputs), <name>.monte_carlo_events.json and the resolved configuration;\n"
+     "      or in the --format (json, csv, parquet or mat). A group file's study\n"
+     "      (groups.md) runs the whole group for each run. Prints the mean,\n"
+     "      standard deviation, extremes and percentiles of each column.\n"},
+    {"fmu", "  flukt fmu <configuration> [--fmi 2|3] [--inputs <names>]\n"
+            "            [--parameters <names>] [--outputs <names>] [--out <file>]\n"
+            "            [--step <s>] [--stop-time <s>] [--binary <file>]\n"
+            "      Packs the configuration, its files and Flukt into a Functional Mock-up\n"
+            "      Unit for co-simulation (FMI 2.0, or 3.0), for Simulink and other tools:\n"
+            "      inputs and parameters are stored variables, outputs any variables\n"
+            "      (default: those of the first recorder). Names are separated by commas.\n"
+            "      See fmu.md.\n"},
+    {"linearize", "  flukt linearize <configuration> [--at <time>] [--inputs <names>]\n"
+                  "                  [--outputs <names>] [--states <names>] [--out <file>]\n"
+                  "      Linearizes the motion at the start (after any trim) or at a time: prints\n"
+                  "      its modes, and writes the matrices A, B, C and D with their estimated\n"
+                  "      errors as JSON (default <name>.linear.json). Names are separated by\n"
+                  "      commas. See analysis.md.\n"},
+    {"reference", "  flukt reference [<name>] [--out <file>]\n"
+                  "      Prints the reference of built-in variables, model types and controller\n"
+                  "      types, in Markdown (as in docs/reference.md), or writes it into a\n"
+                  "      file; with a name, what it says about a model or controller type\n"
+                  "      (drag_only), a variable (geo.altitude), a group of variables (aero),\n"
+                  "      units or methods, or else the types and variables that mention it.\n"},
+    {"schema", "  flukt schema [--vehicle | --group] [<file>]\n"
+               "      Writes the JSON schema of configuration files (as in\n"
+               "      schema/flukt.schema.json), with --vehicle of vehicle files (as in\n"
+               "      schema/flukt-vehicle.schema.json), or with --group of group files (as\n"
+               "      in schema/flukt-group.schema.json), for editors to complete and check\n"
+               "      them.\n"},
+    {"download", "  flukt download <name>... [--to <folder>]\n"
                  "      Fetches data files that Flukt does not ship, such as JPL's\n"
                  "      ephemerides, into the folder (default: the data folder FLUKT_DATA,\n"
                  "      else the current folder). It needs curl. \"flukt download\" alone lists\n"
-                 "      them.\n"
-                 "  flukt version\n");
+                 "      them.\n"},
+    {"version", "  flukt version\n"},
+};
+
+void usage(std::FILE* out) {
+    std::fprintf(out, "Usage:\n%s", common_options);
+    for (const CommandUsage& c : command_usages) {
+        std::fprintf(out, "%s", c.text);
+    }
+}
+
+/// The usage of one command, with what every command takes; null for an unknown command.
+const char* command_usage(std::string_view command) {
+    for (const CommandUsage& c : command_usages) {
+        if (c.command == command) {
+            return c.text;
+        }
+    }
+    return nullptr;
 }
 
 /// --json: commands write one JSON document to the standard output instead of text, for
@@ -652,7 +676,7 @@ int linearize(const std::vector<std::string>& args) {
         if (!file) {
             throw Error("cannot write " + out);
         }
-        file << lm.to_json().dump(2) << "\n";
+        file << output_document(lm.to_json(), sim.provenance()).dump(2) << "\n";
         print_json({{"ok", true},
                     {"kind", "linear_model"},
                     {"time", lm.time},
@@ -692,7 +716,7 @@ int linearize(const std::vector<std::string>& args) {
         std::fprintf(stderr, "Cannot write %s\n", out.c_str());
         return 1;
     }
-    file << lm.to_json().dump(2) << "\n";
+    file << output_document(lm.to_json(), sim.provenance()).dump(2) << "\n";
     std::printf("\nwrote %s\n", out.c_str());
     return 0;
 }
@@ -1491,9 +1515,6 @@ int reference(const std::vector<std::string>& args) {
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--out" && i + 1 < args.size()) {
             out = args[++i];
-        } else if (args[i] == "-h" || args[i] == "--help") {
-            usage(stdout);
-            return 0;
         } else if (name.empty() && !args[i].starts_with("--")) {
             name = args[i];
         } else {
@@ -1554,10 +1575,6 @@ int reference(const std::vector<std::string>& args) {
 
 /// Writes generated text to a file (with LF line ends on every platform) or to the console.
 int write_generated(const std::vector<std::string>& args, const std::string& text) {
-    if (!args.empty() && (args[0] == "-h" || args[0] == "--help")) {
-        usage(stdout);
-        return 0;
-    }
     // An option it does not know is not a file name.
     if (args.size() > 1 || (!args.empty() && args[0].size() > 1 && args[0][0] == '-')) {
         return bad_usage("Unknown option, or more than one file name.", true);
@@ -1611,11 +1628,37 @@ int main(int argc, char** argv) {
         return bad_usage("--allow-lua goes with --confine <folder>; without it, a configuration "
                          "may open any Lua library.");
     }
-    if (args.empty() || args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
-        if (args.empty()) {
-            return bad_usage("", true);
+    if (args.empty()) {
+        return bad_usage("", true);
+    }
+    // flukt <command> --help (or -h), and flukt help <command>: that command's usage.
+    std::string help_for;
+    if (args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
+        if (args.size() == 1) {
+            usage(stdout);
+            return 0;
         }
-        usage(stdout);
+        help_for = args[1];
+    } else if (std::find(args.begin(), args.end(), "--help") != args.end() ||
+               std::find(args.begin(), args.end(), "-h") != args.end()) {
+        help_for = args[0];
+    }
+    if (!help_for.empty()) {
+        const char* text = command_usage(help_for == "--version" ? "version" : help_for);
+        if (text == nullptr) {
+            std::vector<std::string> commands;
+            for (const CommandUsage& c : command_usages) {
+                commands.emplace_back(c.command);
+            }
+            return bad_usage("Unknown command '" + help_for + "'." +
+                             did_you_mean(help_for, commands) + " flukt --help lists them.");
+        }
+        const std::string full = std::string("Usage:\n") + text + "\n" + common_options;
+        if (json_output) {
+            print_json({{"ok", true}, {"command", help_for}, {"usage", full}});
+        } else {
+            std::fputs(full.c_str(), stdout);
+        }
         return 0;
     }
     const std::string command = args[0];
@@ -1714,9 +1757,10 @@ int main(int argc, char** argv) {
                         std::string(git_revision()).c_str());
             return 0;
         }
-        const std::vector<std::string> commands = {
-            "run",    "check",    "resolve", "monte-carlo", "fmu",      "linearize", "reference",
-            "schema", "download", "docs",    "guide",       "examples", "version"};
+        std::vector<std::string> commands;
+        for (const CommandUsage& c : command_usages) {
+            commands.emplace_back(c.command);
+        }
         return bad_usage("Unknown command '" + command + "'." + did_you_mean(command, commands),
                          true);
     } catch (const ConfigError& e) {
