@@ -43,7 +43,7 @@ lin = sim.linearize(Inputs=[...], Outputs=[...]);   % matrices and modes; an ss 
                                                     % the Control System Toolbox is installed
 ```
 
-- **Classes.** `flukt.Model`, `flukt.Simulation` and `flukt.Group`, as handle classes. The functions `flukt.readVehicle`, `flukt.checkVehicle`, `flukt.convert`, `flukt.version` and `flukt.download`.
+- **Classes.** `flukt.Model`, `flukt.Simulation` and `flukt.Group`, as handle classes, and `flukt.LinearModel`. The functions `flukt.run`, `flukt.program`, `flukt.exportFmu`, `flukt.readVehicle`, `flukt.checkVehicle`, `flukt.convert`, `flukt.magneticField`, `flukt.readJsonc`, `flukt.example`, `flukt.version` and `flukt.download`.
 - **Names follow MATLAB's conventions:** `fromFile`, `advanceTo`, `monteCarlo`, with options as name-value arguments.
 - **Results are tables.** Each column is named as the variable is (`r.("geo.altitude")`) and carries its unit. Studies give a table of samples and one of outputs.
 - **Errors.** Flukt's errors become MATLAB errors. The identifier says the kind (`flukt:config`), and the message says where in the file and what to do, as everywhere else.
@@ -82,7 +82,9 @@ These are MATLAB's platforms today, since R2026a no longer runs on Intel Macs. T
 - the platforms (in R2026b: `Win64`, `Glnxa64`, `Mac` and `MatlabOnline`);
 - the oldest MATLAB release it works with.
 
-One toolbox holds the MEX files of all three platforms, so the same file installs everywhere.
+One toolbox holds the MEX files of all three platforms, so the same file installs everywhere. `bindings/matlab/package_toolbox.m` packs the folders that the three builds make (`<build>/matlab/toolbox`), and declares the platforms whose MEX files are there. The toolbox carries Flukt's licence and those of the libraries built into it, as the wheels do.
+
+A toolbox file does not keep the permission to run a program on Linux and macOS, so the toolbox gives it back to its `flukt` program the first time it runs it. On Linux it runs the program without MATLAB's library path, which leads to MATLAB's older C++ runtime.
 
 ## Testing and CI
 
@@ -92,14 +94,16 @@ One sentence in MathWorks' terms needed checking first: "Public project and MATL
 
 The trial (below) answered it: **MEX files run under the public-project licence**, on all three runners, with R2022b, R2023b and R2026b. So CI builds the toolbox and runs its tests on every push, as the other interfaces are tested.
 
-The tests (`tests/matlab`, MATLAB's unit test framework) check that:
-- the examples run and give the same results as the Python package, bit for bit, since both run the same C++ code;
-- results, studies, linear models, groups, errors and callbacks come through as described;
+The tests (`tests/matlab/unit`, MATLAB's unit test framework; `tests/matlab/run_tests.m` runs them) check that:
+- the program and the MEX file write the same recording of an example, byte for byte, since both run the same C++ code;
+- results, studies, linear models, sensitivities, groups, saving and restoring, and errors come through as described, with the answers that `tests/python` checks where it has them;
 - a toolbox built in CI installs and runs.
+
+`.github/workflows/matlab.yml` runs them on every push. It builds the toolbox on the three platforms with the oldest releases and tests it there, packs it with the newest release, installs the package on the three with the oldest and the newest release and tests it again, and flies the FMUs that `flukt.exportFmu` makes in Simulink (R2022b and the newest release, on Linux and Windows). Started by hand with `pypi_fmus`, it also flies the FMUs of the newest Flukt on PyPI, to check a release.
 
 ## The trial
 
-December 2026: `tests/matlab/trial.m`, run by `.github/workflows/matlab-trial.yml` and on a Windows computer with R2022b. A MEX file on Flukt's C++ library runs a configuration, calls a MATLAB function as a callback, runs 20 flights on Flukt's worker threads, and turns a configuration error into a MATLAB error with the identifier `flukt:config`.
+December 2026: a first MEX file and the script `tests/matlab/trial.m`, run by the workflow `matlab-trial.yml` and on a Windows computer with R2022b (both replaced by the toolbox and its tests in part 2). A MEX file on Flukt's C++ library runs a configuration, calls a MATLAB function as a callback, runs 20 flights on Flukt's worker threads, and turns a configuration error into a MATLAB error with the identifier `flukt:config`.
 
 | Step | MATLAB | Result |
 |---|---|---|
@@ -126,7 +130,7 @@ The release workflow builds the toolbox after the wheels and attaches it to the 
 One milestone (30) in three parts, each tested and pushed:
 
 1. **The trial** above, and the decision on testing in CI. Done: CI tests the toolbox on every push.
-2. **The toolbox.** The MEX file and the classes, results as tables, studies, linear models, groups, errors, the program and FMU export, and the tests.
+2. **The toolbox.** The MEX file and the classes, results as tables, studies, linear models, groups, errors, the program and FMU export, and the tests. Done: CI builds, packs, installs and tests it.
 3. **Callbacks in MATLAB, and the release.** MATLAB functions as controllers and variables. The packaging, the release workflow, `docs/matlab.md`, the MATLAB examples, and the README.
 
 ## Decisions

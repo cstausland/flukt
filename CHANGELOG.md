@@ -2,6 +2,10 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
+## Unreleased
+
+- **A MATLAB toolbox, not yet released** (`bindings/matlab`; `docs/design/matlab_toolbox.md`). Built with `-DFLUKT_BUILD_MATLAB=ON` into `<build>/matlab/toolbox`, it runs Flukt's C++ library in MATLAB R2022b and later (R2023b on macOS), without Python: `flukt.Simulation`, `flukt.Model` and `flukt.Group` as in Python, with results and event logs as tables with units, batch runs and Monte Carlo studies on all cores, linear models, sensitivities, saving and restoring, MATLAB errors with identifiers (`flukt:config`, `flukt:simulation`), and the `flukt` program and FMU export (`flukt.run`, `flukt.exportFmu`). MATLAB functions as callbacks, the toolbox file with each release, and its guide come next.
+
 ## 0.4.1 (2026-12-12)
 
 - **Fixed: on Windows, Flukt's libraries work inside programs that have loaded an older C++ runtime** (`msvcp140.dll`) than the one they were built against, such as MATLAB R2022b, whose runtime is 14.29. Built with Visual Studio 2022 17.10 or later, the library crashed there the first time it locked a `std::mutex`: an FMU made by Flukt 0.3.0 crashes MATLAB R2022b when Simulink runs it (R2026b runs it), and 0.4.0 is built the same way. This also concerns other programs that import FMUs, and the Python module next to packages that bring an older runtime.

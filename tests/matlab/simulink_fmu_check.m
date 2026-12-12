@@ -1,10 +1,21 @@
 function simulink_fmu_check(fmuFolder)
 %SIMULINK_FMU_CHECK Flies the FMUs in fmuFolder in Simulink's FMU block. Each is the F-16 in
-%   trimmed level flight (examples/f16.jsonc), made by `flukt fmu` with the input
-%   f16_control.altCmd and the output geo.altitude: the altitude must hold for 10 s, as in
-%   tests/python/test_fmu.py. Reports every FMU, then fails if one did.
+%   trimmed level flight (examples/f16.jsonc), made by `flukt fmu` or flukt.exportFmu with the
+%   input f16_control.altCmd and the output geo.altitude: the altitude must hold for 10 s, as in
+%   tests/python/test_fmu.py. Reports every FMU, then fails if one did. Without a folder, the
+%   toolbox on MATLAB's path makes them, for FMI 2 and 3.
 %   Run as: matlab -batch "addpath('tests/matlab'); simulink_fmu_check('fmus')"
 fprintf("MATLAB %s on %s\n", version, computer);
+if nargin == 0
+    fmuFolder = tempname;
+    mkdir(fmuFolder);
+    info = flukt.info();
+    fprintf("Flukt %s from %s\n", info.Version, info.Folder);
+    for v = [2, 3]
+        flukt.exportFmu(flukt.example("f16.jsonc"), fullfile(fmuFolder, "f16_fmi" + v + ".fmu"), ...
+                        FmiVersion=v, Inputs="f16_control.altCmd", Outputs="geo.altitude");
+    end
+end
 % The block is in Simulink Extras, and takes the name of an FMU on MATLAB's path.
 load_system("simulink_extras");
 library = "simulink_extras/FMU Import/FMU";

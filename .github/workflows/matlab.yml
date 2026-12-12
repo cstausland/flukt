@@ -1,20 +1,28 @@
-name: MATLAB trial
+name: MATLAB
 
-# The trial of the MATLAB toolbox (docs/design/matlab_toolbox.md): build a MEX file of Flukt on
-# Linux, Windows and macOS with the oldest MATLAB the toolbox is to support, run it with that
-# MATLAB, pack the three into a toolbox with the newest MATLAB, install that toolbox on all three
-# and run it again, and fly Flukt's FMUs in Simulink's FMU block. MATLAB comes from MathWorks'
-# actions, licensed for public repositories. The Linux build runs in the image of the Linux
-# wheels (manylinux_2_28), for an old enough glibc.
+# The MATLAB toolbox (docs/design/matlab_toolbox.md): build it on Linux, Windows and macOS with
+# the oldest MATLAB it supports and test it there, pack the three into one toolbox with the
+# newest MATLAB, install that on all three with the oldest and the newest MATLAB and test it
+# again, and fly the FMUs it makes in Simulink. MATLAB comes from MathWorks' actions, licensed
+# for public repositories. The Linux build runs in the image of the Linux wheels
+# (manylinux_2_28), for an old enough glibc. A run started by hand can also fly the FMUs that
+# the newest Flukt on PyPI makes, after a release.
 
 on:
   push:
     branches: [main]
-    paths: ["bindings/matlab/**", "tests/matlab/**", ".github/workflows/matlab-trial.yml"]
+    paths-ignore: ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", ".gitignore"]
+  pull_request:
+    paths-ignore: ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", ".gitignore"]
   workflow_dispatch:
+    inputs:
+      pypi_fmus:
+        description: "Also fly the FMUs of the newest Flukt on PyPI in Simulink (Windows)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: matlab-trial-${{ github.ref }}
+  group: matlab-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -46,59 +54,41 @@ jobs:
         shell: bash
         run: >
           cmake -S . -B build/matlab -DCMAKE_BUILD_TYPE=Release -DFLUKT_BUILD_MATLAB=ON
-          -DFLUKT_BUILD_TESTS=OFF -DFLUKT_BUILD_BENCHMARKS=OFF -DFLUKT_BUILD_C_API=OFF
-          -DFLUKT_INSTALL=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+          -DFLUKT_BUILD_CLI=ON -DFLUKT_BUILD_FMU=ON -DFLUKT_BUILD_TESTS=OFF
+          -DFLUKT_BUILD_BENCHMARKS=OFF -DFLUKT_BUILD_C_API=OFF -DFLUKT_INSTALL=OFF
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
           -DMatlab_ROOT_DIR="${{ steps.matlab.outputs.matlabroot }}"
       - name: Build
         run: cmake --build build/matlab --config Release --parallel 4
-      - name: What the Linux MEX file needs
+      - name: What the Linux files need
         if: matrix.name == 'linux'
         run: |
-          mex=build/matlab/matlab/flukt_mex.mexa64
           {
-            echo "### The Linux MEX file"
-            echo "Libraries: $(objdump -p $mex | awk '/NEEDED/ {print $2}' | tr '\n' ' ')"
-            echo
-            echo "Newest glibc symbol version: $(objdump -T $mex | grep -o 'GLIBC_[0-9.]*' | sort -u -V | tail -1)"
-            echo
-            echo "libstdc++ symbol versions: $(objdump -T $mex | grep -o 'GLIBCXX_[0-9.]*' | sort -u -V | tr '\n' ' ')"
-            echo
-            echo "Exported functions: $(objdump -T $mex | awk '/ DF \.text/ {print $NF}' | tr '\n' ' ')"
+            echo "### The Linux MEX file, program and FMU library"
+            for f in build/matlab/matlab/toolbox/+flukt/private/flukt_mex.mexa64 \
+                     build/matlab/matlab/toolbox/+flukt/private/bin/glnxa64/*; do
+              echo "- $(basename $f): $(objdump -p $f | awk '/NEEDED/ {print $2}' | tr '\n' ' ')," \
+                   "glibc $(objdump -T $f | grep -o 'GLIBC_[0-9.]*' | sort -u -V | tail -1)," \
+                   "libstdc++ $(objdump -T $f | grep -o 'GLIBCXX_[0-9.]*' | sort -u -V | tail -1)"
+            done
           } | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: What the macOS MEX file needs
+      - name: What the macOS files need
         if: matrix.name == 'macos'
         run: |
-          mex=build/matlab/matlab/flukt_mex.mexmaca64
           {
-            echo "### The macOS MEX file"
+            echo "### The macOS MEX file, program and FMU library"
             echo '```'
-            otool -L $mex
-            otool -l $mex | grep -A4 -E "LC_RPATH|LC_BUILD_VERSION" || true
+            otool -L build/matlab/matlab/toolbox/+flukt/private/flukt_mex.mexmaca64 \
+                     build/matlab/matlab/toolbox/+flukt/private/bin/maca64/*
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Make FMUs of the F-16
-        if: matrix.name != 'macos'
-        shell: bash
-        run: |
-          program=build/matlab/apps/flukt
-          [ -x "$program" ] || program=build/matlab/apps/Release/flukt.exe
-          mkdir fmus
-          for v in 2 3; do
-            "$program" fmu examples/f16.jsonc --fmi $v --inputs f16_control.altCmd \
-              --outputs geo.altitude --out fmus/f16_fmi$v.fmu
-          done
       - uses: actions/upload-artifact@v4
         with:
-          name: mex-${{ matrix.name }}
-          path: build/matlab/matlab/flukt_mex.mex*
-      - uses: actions/upload-artifact@v4
-        if: matrix.name != 'macos'
-        with:
-          name: fmus-${{ matrix.name }}
-          path: fmus
+          name: toolbox-${{ matrix.name }}
+          path: build/matlab/matlab/toolbox
 
-  run:
-    name: Run (${{ matrix.name }}, ${{ matrix.release }})
+  test:
+    name: Test (${{ matrix.name }}, ${{ matrix.release }})
     needs: build
     runs-on: ${{ matrix.os }}
     strategy:
@@ -112,14 +102,14 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          name: mex-${{ matrix.name }}
-          path: mex
+          name: toolbox-${{ matrix.name }}
+          path: toolbox
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: ${{ matrix.release }}
       - uses: matlab-actions/run-command@v3
         with:
-          command: addpath('tests/matlab'); trial('mex')
+          command: addpath('tests/matlab'); run_tests('toolbox')
 
   package:
     name: Package
@@ -129,35 +119,45 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          pattern: mex-*
+          pattern: toolbox-*
           path: toolbox
           merge-multiple: true
       - uses: matlab-actions/setup-matlab@v3
       - uses: matlab-actions/run-command@v3
         with:
-          command: addpath('tests/matlab'); package_trial('toolbox', 'flukt-trial.mltbx')
+          command: addpath('bindings/matlab'); package_toolbox('toolbox', 'Flukt.mltbx')
       - uses: actions/upload-artifact@v4
         with:
-          name: toolbox
-          path: flukt-trial.mltbx
+          name: matlab-toolbox
+          path: Flukt.mltbx
 
   install:
-    name: Install (${{ matrix.os }}, newest MATLAB)
+    name: Install (${{ matrix.name }}, ${{ matrix.release }})
     needs: package
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        include:
+          - { name: linux, os: ubuntu-22.04, release: R2022b }
+          - { name: windows, os: windows-latest, release: R2022b }
+          - { name: macos, os: macos-latest, release: R2023b }
+          - { name: linux, os: ubuntu-24.04, release: latest }
+          - { name: windows, os: windows-latest, release: latest }
+          - { name: macos, os: macos-latest, release: latest }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          name: toolbox
+          name: matlab-toolbox
       - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: ${{ matrix.release }}
       - uses: matlab-actions/run-command@v3
         with:
-          command: matlab.addons.install('flukt-trial.mltbx'); addpath('tests/matlab'); trial()
+          command: >
+            matlab.addons.install('Flukt.mltbx'); disp(matlab.addons.installedAddons());
+            addpath('tests/matlab'); run_tests()
 
   simulink:
     name: Simulink (${{ matrix.name }}, ${{ matrix.release }})
@@ -175,23 +175,21 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          name: fmus-${{ matrix.name }}
-          path: fmus
+          name: toolbox-${{ matrix.name }}
+          path: toolbox
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: ${{ matrix.release }}
           products: Simulink
       - uses: matlab-actions/run-command@v3
         with:
-          command: addpath('tests/matlab'); simulink_fmu_check('fmus')
-      # The FMUs that the released program makes, built before the fix for MATLAB's older C++
-      # runtime on Windows: do they run in Simulink? A crash here does not fail the trial.
+          command: addpath('toolbox'); addpath('tests/matlab'); simulink_fmu_check()
       - uses: actions/setup-python@v6
-        if: ${{ !cancelled() && matrix.name == 'windows' }}
+        if: ${{ inputs.pypi_fmus && matrix.name == 'windows' }}
         with:
           python-version: "3.13"
-      - name: Make FMUs with Flukt from PyPI
-        if: ${{ !cancelled() && matrix.name == 'windows' }}
+      - name: Make FMUs with the newest Flukt on PyPI
+        if: ${{ inputs.pypi_fmus && matrix.name == 'windows' }}
         shell: bash
         run: |
           python -m pip install flukt
@@ -202,7 +200,6 @@ jobs:
               --outputs geo.altitude --out pypi-fmus/f16_pypi_fmi$v.fmu
           done
       - uses: matlab-actions/run-command@v3
-        if: ${{ !cancelled() && matrix.name == 'windows' }}
-        continue-on-error: true
+        if: ${{ inputs.pypi_fmus && matrix.name == 'windows' }}
         with:
           command: addpath('tests/matlab'); simulink_fmu_check('pypi-fmus')
