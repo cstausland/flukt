@@ -944,9 +944,14 @@ private:
                 "Moment of the changing mass (jet damping, the changing inertia, the moving "
                 "centre of mass), body frame");
         add_var("launch.position_fixed", Shape::vec3, Origin::stored, "m",
-                "Starting position, body-fixed frame");
+                "Launch point, body-fixed frame: the starting position unless "
+                "initial_state.launch gives another");
         add_var("launch.direction_fixed", Shape::vec3, Origin::stored, "",
                 "Launch direction, body-fixed frame (straight up if not given)");
+        add_var("launch.azimuth", Shape::scalar, Origin::stored, "rad",
+                "Direction of the line that launch.downrange and launch.crossrange are measured "
+                "along, at the launch point, clockwise from north: the starting attitude's "
+                "azimuth unless initial_state.launch gives another");
         const int pitch_cmd =
             add_var("motion.pitch_command", Shape::scalar, Origin::defined, "rad",
                     "Commanded pitch above the local horizon (attitude \"command\")");
@@ -972,7 +977,18 @@ private:
             }
         }
         add_var("launch.slant_range", Shape::scalar, Origin::computed, "m",
-                "Distance from the starting position");
+                "Straight distance from the launch point");
+        add_var("launch.ground_range", Shape::scalar, Origin::computed, "m",
+                "Distance from the launch point to the point under the vehicle, along the "
+                "shortest path on the central body's ellipsoid (over a flat Earth, the "
+                "horizontal distance)");
+        add_var("launch.downrange", Shape::scalar, Origin::computed, "m",
+                "Distance along the line that leaves the launch point at launch.azimuth (a "
+                "geodesic of the ellipsoid) to the point of it nearest the point under the "
+                "vehicle; negative behind the launch point");
+        add_var("launch.crossrange", Shape::scalar, Origin::computed, "m",
+                "Distance of the point under the vehicle from the line that leaves the launch "
+                "point at launch.azimuth; positive to the right of it");
     }
 
     void collect_models() {
@@ -2934,6 +2950,10 @@ private:
             add_block("relative_velocity", detail::make_relative_velocity_block(m_->vars, f)));
         d.blocks.push_back(add_block("flight_angles", detail::make_flight_angles_block(m_->vars)));
         d.blocks.push_back(add_block("launch", detail::make_launch_block(m_->vars)));
+        d.blocks.push_back(
+            add_block("ground_range", detail::make_ground_range_block(m_->vars, f, false)));
+        d.blocks.push_back(
+            add_block("range_components", detail::make_ground_range_block(m_->vars, f, true)));
         // Gusts and turbulence active in this phase: the air's motion added to the wind.
         std::vector<VarRef> gust_velocities;
         std::vector<VarRef> gust_rates;

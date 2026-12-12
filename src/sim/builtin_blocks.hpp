@@ -129,7 +129,12 @@ std::unique_ptr<Block> make_rotation_block_6dof(const VariableTable& vars, const
 /// orbit.*: the osculating orbit about the central body.
 std::unique_ptr<Block> make_orbit_block(const VariableTable& vars, const FrameSetup& frames);
 
-/// launch.slant_range: the distance from the starting point.
+/// launch.slant_range: the straight distance from the launch point.
 std::unique_ptr<Block> make_launch_block(const VariableTable& vars);
+
+/// launch.ground_range, or with `components` launch.downrange and launch.crossrange: the point
+/// under the vehicle relative to the launch point, along the central body's ellipsoid.
+std::unique_ptr<Block> make_ground_range_block(const VariableTable& vars,
+                                               const FrameSetup& frames, bool components);
 
 } // namespace flukt::detail

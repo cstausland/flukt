@@ -3,6 +3,8 @@
 #include <flukt/io/sha256.hpp>
 #include <flukt/version.hpp>
 
+#include <geodesic.h>
+
 #if FLUKT_WITH_ERFA
 #include <erfaextra.h>
 #endif
@@ -55,6 +57,9 @@ json software_info() {
 #if FLUKT_WITH_LUA
     s["lua"] = LUA_RELEASE;
 #endif
+    s["geographiclib"] = std::to_string(GEODESIC_VERSION_MAJOR) + "." +
+                         std::to_string(GEODESIC_VERSION_MINOR) + "." +
+                         std::to_string(GEODESIC_VERSION_PATCH);
     return s;
 }
 

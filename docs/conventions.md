@@ -69,6 +69,7 @@ The same angles relative to the local orbit frame or the inertial frame, in plac
 - Azimuth is measured clockwise from north, towards east.
 - Elevation is measured up from the local horizontal.
 - The direction in north-east-down components is `(cos(el) cos(az), cos(el) sin(az), -sin(el))`.
+- `launch.downrange` is measured along the line that leaves the launch point at `launch.azimuth`, positive ahead; `launch.crossrange` across it, positive to the right (east of a line that runs north).
 
 ## Aerodynamic angles
 

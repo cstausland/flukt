@@ -143,9 +143,13 @@ Units are SI and radians. Shapes: a scalar is one number; a vector three (x, y, 
 
 | Variable | Unit | Shape | Description |
 |---|---|---|---|
+| `launch.azimuth` | rad | scalar | Direction of the line that launch.downrange and launch.crossrange are measured along, at the launch point, clockwise from north: the starting attitude's azimuth unless initial_state.launch gives another |
+| `launch.crossrange` | m | scalar | Distance of the point under the vehicle from the line that leaves the launch point at launch.azimuth; positive to the right of it |
 | `launch.direction_fixed` |  | vector | Launch direction, body-fixed frame (straight up if not given) |
-| `launch.position_fixed` | m | vector | Starting position, body-fixed frame |
-| `launch.slant_range` | m | scalar | Distance from the starting position |
+| `launch.downrange` | m | scalar | Distance along the line that leaves the launch point at launch.azimuth (a geodesic of the ellipsoid) to the point of it nearest the point under the vehicle; negative behind the launch point |
+| `launch.ground_range` | m | scalar | Distance from the launch point to the point under the vehicle, along the shortest path on the central body's ellipsoid (over a flat Earth, the horizontal distance) |
+| `launch.position_fixed` | m | vector | Launch point, body-fixed frame: the starting position unless initial_state.launch gives another |
+| `launch.slant_range` | m | scalar | Straight distance from the launch point |
 
 ### The vehicle (setup.vehicle)
 

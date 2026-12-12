@@ -23,7 +23,10 @@
   "setup": {
     "initial_state": {
       // On the pad at 28.6 degrees north, at rest on the ground (the default velocity).
-      "position": { "geodetic": { "latitude": 0.5, "longitude": -1.4, "altitude": 0.0 } }
+      "position": { "geodetic": { "latitude": 0.5, "longitude": -1.4, "altitude": 0.0 } },
+      // It starts pointing straight up, so launch.downrange is measured along the heading it
+      // turns to, not from north. The first stage it releases measures from here too.
+      "launch": { "azimuth": "launch_azimuth" }
     },
 
     "variables": {
@@ -45,8 +48,8 @@
         "value_scale": 0.017453292519943295,  // degrees to radians
         "out_of_range": "clamp"
       },
-      // Due east, in radians clockwise from north.
-      "launch_azimuth": 1.5707963267948966
+      // Due east, in radians clockwise from north; stored, so that the initial state can use it.
+      "launch_azimuth": { "initial": 1.5707963267948966 }
     },
 
     // The world the launcher flies through.

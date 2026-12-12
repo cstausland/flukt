@@ -15,6 +15,7 @@ Where a comparison shows a difference, this page says how large it is and where 
 | [RocketPy](#rocketpy) | A hobby rocket from its rail to a 1535 m apogee, in a crosswind | 0.13 mm with the same physics; 2.5 mm with Flukt's own atmosphere; 0.56 m with Flukt's own terms for the changing mass, which differ from RocketPy's in two identified ways |
 | [The F-16 models' own check cases](#the-f-16-models-own-check-cases) | NASA's F-16 aerodynamic and engine models (DAVE-ML), translated by `tools/daveml_to_flukt.py` | All 1,037 values within the tolerances given in the models |
 | [Astropy and ERFA](#time-and-frames) | Time scales and leap seconds, 1965 to 2027; Earth-fixed to inertial positions and velocities | Positions within a micrometre, velocities within 1e-5 m/s |
+| [GeographicLib's test values](#time-and-frames) | Geodesics on WGS-84 for `launch.ground_range`: three of Karney's test geodesics, New York to Paris, two points nearly opposite each other; `launch.downrange` and `launch.crossrange` of points placed along a line and at right angles to it, and on a sphere against the closed form | Distances and azimuths to 1e-13 (relative), the opposite points to 0.5 mm; the components within a micrometre; the sphere to 1e-12 |
 | [NAIF's SPICE](#time-and-frames) | The rotation of the Sun, Venus, the Moon, Mars and Jupiter | 1.3e-11 rad |
 | [JPL's DE440 and SPICE](#ephemerides-gravity-and-atmosphere) | DE440 and the Moon's orientation read from JPL's files; ERFA's analytic ephemerides | Positions as SPICE reads them, to 1e-15 of the distance; the Moon's orientation to 2e-12 rad; ERFA's ephemerides within their stated accuracy |
 | [A 40-digit computation](#ephemerides-gravity-and-atmosphere) | Spherical-harmonic gravity | 5e-16, relative |
@@ -127,6 +128,8 @@ NASA's F-16 models come as DAVE-ML files (the ANSI/AIAA S-119 standard), with ch
 - the rotation models of the Sun, Venus, the Moon, Mars and Jupiter against NAIF's SPICE toolkit: matrices within 1.3e-11 rad, angular velocities within 4e-14 rad/s.
 
 `examples/compare_with_astropy.py` repeats the frames comparison for a satellite flown with measured Earth orientation data.
+
+`tests/unit/test_ground_range.cpp` checks the geodesics on the ellipsoid that `launch.ground_range`, `launch.downrange` and `launch.crossrange` come from (GeographicLib's C library, `third_party/geographiclib`) against values from GeographicLib's own tests: three geodesics of Karney's test set, with distances and azimuths to 1e-13, the geodesic from New York to Paris, and one between two points nearly opposite each other, where Vincenty's method fails, to 0.5 mm. Downrange and crossrange are checked with points placed on the line and at right angles to it, ahead, behind and up to 1,000 km to either side, which they find within a micrometre, and on a sphere against the right-angled spherical triangle, to 1e-12. Flights over the flat Earth check them against the plane's geometry, and a released body against the vehicle it left.
 
 ## Ephemerides, gravity and atmosphere
 

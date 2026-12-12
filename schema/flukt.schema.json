@@ -3184,6 +3184,26 @@
             "attitude": {
               "type": "object"
             },
+            "launch": {
+              "additionalProperties": false,
+              "description": "The launch point and the direction downrange, for launch.* (by default the starting position and the azimuth of the starting attitude)",
+              "properties": {
+                "azimuth": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/number_or_expression"
+                    },
+                    {
+                      "$ref": "#/$defs/quantity"
+                    }
+                  ]
+                },
+                "position": {
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
             "orbit": {
               "type": "object"
             },

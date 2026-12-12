@@ -1173,6 +1173,9 @@ void Simulation::record_releases(const PhaseProgram& next, double t) {
     const Vec3 v_cm = vec("state.velocity");
     const Mat3 c_int_body = Mat3::load(v.subspan(m.vars.resolve("body.c_int_body", "").offset));
     const Vec3 center_of_mass = vec("vehicle.center_of_mass");
+    const Vec3 launch_fixed = vec("launch.position_fixed");
+    const double launch_azimuth = v[static_cast<std::size_t>(
+        m.vars.resolve("launch.azimuth", "").offset)];
     // The body's rotation relative to the central body (zero in 3-DOF phases).
     const Vec3 w_earth = vec("body.angular_velocity_earth");
     const IntegrationFrameMotion motion = frame_motion(t);
@@ -1209,6 +1212,22 @@ void Simulation::record_releases(const PhaseProgram& next, double t) {
         const Quat q = from_matrix(transpose(c_fixed_local) * c_fixed_int * c_int_body);
         state["attitude"] = {{"quaternion", {q.w, q.x, q.y, q.z}}};
         state["angular_velocity"] = {{"earth", {w_earth.x, w_earth.y, w_earth.z}}};
+        // The vehicle's launch point and azimuth, so that the released body's launch.*
+        // variables are measured from where the flight began.
+        json launch_position;
+        if (flat) {
+            launch_position = {{"local",
+                                {{"north", launch_fixed.x},
+                                 {"east", launch_fixed.y},
+                                 {"altitude", -launch_fixed.z}}}};
+        } else {
+            const Geodetic g = fixed_to_geodetic(launch_fixed, m.frames.body.ellipsoid);
+            launch_position = {{"geodetic",
+                                {{"latitude", g.latitude},
+                                 {"longitude", g.longitude},
+                                 {"altitude", g.altitude}}}};
+        }
+        state["launch"] = {{"position", launch_position}, {"azimuth", launch_azimuth}};
 
         json record = json::object();
         record["name"] = r.name;

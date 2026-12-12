@@ -917,7 +917,14 @@ json make_schema(const ModelRegistry& registry, bool vehicle_file) {
                                         {"orbit", {{"type", "object"}}},
                                         {"tle", {{"type", "array"}, {"items", {{"type", "string"}}}}},
                                         {"attitude", {{"type", "object"}}},
-                                        {"angular_velocity", {{"type", "object"}}}});
+                                        {"angular_velocity", {{"type", "object"}}},
+                                        {"launch", object_of({{"position", {{"type", "object"}}},
+                                                              {"azimuth",
+                                                               {{"anyOf", json::array({ref("number_or_expression"),
+                                                                                       ref("quantity")})}}}})}});
+    setup["initial_state"]["properties"]["launch"]["description"] =
+        "The launch point and the direction downrange, for launch.* (by default the starting "
+        "position and the azimuth of the starting attitude)";
     setup["trim"] = object_of({{"adjust", {{"type", "array"}, {"items", {{"type", "string"}}}}},
                                {"zero", {{"type", "array"}, {"items", {{"type", "string"}}}}},
                                {"tolerance", {{"type", "number"}}},

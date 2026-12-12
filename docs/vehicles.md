@@ -226,10 +226,12 @@ As the phase begins, with the values the flight had just before it (before the p
 { "position": { "geodetic": { "latitude": 0.4999, "longitude": -1.3846, "altitude": 64279.6 } },
   "velocity": { "ned": [-15.76, 2367.47, -1235.61] },
   "attitude": { "quaternion": [0.6882, -0.1626, 0.1626, 0.6882] },
-  "angular_velocity": { "earth": [0, 0, 0] } }
+  "angular_velocity": { "earth": [0, 0, 0] },
+  "launch": { "position": { "geodetic": { "latitude": 0.5, "longitude": -1.4, "altitude": 0.0 } },
+              "azimuth": 1.5708 } }
 ```
 
-The state is given relative to the central body (`local` instead of `geodetic` over a flat Earth), so it means the same in a run that starts at the release's epoch, whatever the inertial frame of that run. The velocity is that of the body's point on the vehicle, including the vehicle's rotation. The attitude is the vehicle's, as a quaternion [w, x, y, z] relative to north-east-down; this form can be used in any configuration (`user_guide.md`, section 7).
+The state is given relative to the central body (`local` instead of `geodetic` over a flat Earth), so it means the same in a run that starts at the release's epoch, whatever the inertial frame of that run. The velocity is that of the body's point on the vehicle, including the vehicle's rotation. The attitude is the vehicle's, as a quaternion [w, x, y, z] relative to north-east-down; this form can be used in any configuration (`user_guide.md`, section 7). `launch` is the vehicle's launch point and azimuth, so that the released body's `launch.ground_range`, `launch.downrange` and the other distances are measured from where the vehicle's flight began, not from where the body left it.
 
 The records are in `sim.releases` (Python), `flukt_releases` (C) and `sim.releases()` (JavaScript), and `flukt run --out` writes them to `<name>.releases.json`. `examples/first_stage_impact.py` flies the launcher, then the stage from its record, to the ground.
 

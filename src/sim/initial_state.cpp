@@ -29,10 +29,12 @@ std::vector<std::pair<int, double>> initial_state_values(const InitialState& s,
     put("state.position", 3);
     s.velocity.store(buffer);
     put("state.velocity", 3);
-    s.position_fixed.store(buffer);
+    s.launch_fixed.store(buffer);
     put("launch.position_fixed", 3);
     s.direction_fixed.store(buffer);
     put("launch.direction_fixed", 3);
+    buffer[0] = s.launch_azimuth;
+    put("launch.azimuth", 1);
     s.attitude.store(buffer);
     put("state.attitude", 4);
     s.angular_velocity.store(buffer);
@@ -175,7 +177,8 @@ double true_from_mean(double m, double e) {
 InitialState compute_initial_state(const json& s, const FrameSetup& f, const NumberSource& number) {
     const Reader in(number);
     const std::string where = "setup.initial_state";
-    check_keys(s, {"position", "velocity", "orbit", "tle", "attitude", "angular_velocity"}, where);
+    check_keys(s, {"position", "velocity", "orbit", "tle", "attitude", "angular_velocity", "launch"},
+               where);
     const bool flat = f.flat();
     // The body-fixed frame at time zero.
     const IntegrationFrameMotion start = integration_frame_motion(f, 0.0, {});
@@ -286,14 +289,10 @@ InitialState compute_initial_state(const json& s, const FrameSetup& f, const Num
         }
     }
 
-    // Position.
-    Vec3 r_fixed{};
-    std::optional<Geodetic> geodetic; // as given, if given so
-    if (orbit) {
-        r_fixed = transpose_times(c_int_fixed, orbit->first);
-    } else if (s.contains("position")) {
-        const json& p = s.at("position");
-        const std::string pw = where + ".position";
+    // A position in one of its forms: its body-fixed coordinates, and its geodetic ones if
+    // given so.
+    auto read_position = [&](const json& p, const std::string& pw,
+                             std::optional<Geodetic>& geodetic) -> Vec3 {
         check_one_form(p, {"geodetic", "local", "cartesian"}, pw,
                        "give the position in one form: \"geodetic\", \"local\" or \"cartesian\" "
                        "(with \"frame\" if not the integration frame)");
@@ -307,23 +306,30 @@ InitialState compute_initial_state(const json& s, const FrameSetup& f, const Num
             geodetic = Geodetic{in.number_in(g, "latitude", gw, "rad", std::nullopt),
                                 in.number_in(g, "longitude", gw, "rad", std::nullopt),
                                 in.number_in(g, "altitude", gw, "m", 0.0)};
-            r_fixed = geodetic_to_fixed(*geodetic, f.body.ellipsoid);
-        } else if (p.contains("local")) {
+            return geodetic_to_fixed(*geodetic, f.body.ellipsoid);
+        }
+        if (p.contains("local")) {
             if (!flat) {
                 throw ConfigError(pw, "\"local\" positions are for a flat Earth; use \"geodetic\"");
             }
             const json& l = p.at("local");
             const std::string lw = pw + ".local";
             check_keys(l, {"north", "east", "altitude"}, lw);
-            r_fixed = {in.number_in(l, "north", lw, "m", 0.0), in.number_in(l, "east", lw, "m", 0.0),
-                       -in.number_in(l, "altitude", lw, "m", 0.0)};
-        } else if (p.contains("cartesian")) {
-            const Vec3 r = to_integration(in.vec3_in(p.at("cartesian"), pw + ".cartesian", "m"),
-                                          cartesian_frame(p, pw, f));
-            r_fixed = transpose(c_int_fixed) * r;
-        } else {
-            check_keys(p, {"geodetic", "local", "cartesian"}, pw);
+            return {in.number_in(l, "north", lw, "m", 0.0), in.number_in(l, "east", lw, "m", 0.0),
+                    -in.number_in(l, "altitude", lw, "m", 0.0)};
         }
+        const Vec3 r = to_integration(in.vec3_in(p.at("cartesian"), pw + ".cartesian", "m"),
+                                      cartesian_frame(p, pw, f));
+        return transpose(c_int_fixed) * r;
+    };
+
+    // Position.
+    Vec3 r_fixed{};
+    std::optional<Geodetic> geodetic; // as given, if given so
+    if (orbit) {
+        r_fixed = transpose_times(c_int_fixed, orbit->first);
+    } else if (s.contains("position")) {
+        r_fixed = read_position(s.at("position"), where + ".position", geodetic);
     } else if (!flat) {
         throw ConfigError(where, "needs a \"position\", for example {\"geodetic\": {\"latitude\": "
                                  "0.5, \"longitude\": 0.2, \"altitude\": 0}}");
@@ -526,6 +532,33 @@ InitialState compute_initial_state(const json& s, const FrameSetup& f, const Num
     out.velocity = v_int;
     out.position_fixed = r_fixed;
     out.direction_fixed = transpose_times(c_int_fixed, c_int_body.column(0));
+
+    // The launch point, and the direction of the line that launch.downrange and
+    // launch.crossrange are measured along: the starting position and the azimuth of the
+    // starting attitude, unless "launch" gives others. The azimuth is the one given in the
+    // "launch" and "euler" forms (north for the default attitude, straight up), so that a
+    // vertical launch keeps its azimuth; for the other forms, the horizontal direction of the
+    // body's x axis, or north when it points straight up or down.
+    out.launch_fixed = r_fixed;
+    out.launch_azimuth = attitude.yaw;
+    if (c_ned_body_given || c_int_body_given) {
+        const Vec3 x = transpose_times(c_fixed_ned_0, out.direction_fixed);
+        out.launch_azimuth = std::hypot(x.x, x.y) > 1e-9 ? std::atan2(x.y, x.x) : 0.0;
+    }
+    if (s.contains("launch")) {
+        const json& l = s.at("launch");
+        const std::string lw = where + ".launch";
+        if (!l.is_object()) {
+            throw ConfigError(lw, "expected an object with \"position\" (the launch point) and "
+                                  "\"azimuth\" (the direction downrange), or one of them");
+        }
+        check_keys(l, {"position", "azimuth"}, lw);
+        if (l.contains("position")) {
+            std::optional<Geodetic> unused;
+            out.launch_fixed = read_position(l.at("position"), lw + ".position", unused);
+        }
+        out.launch_azimuth = in.number_in(l, "azimuth", lw, "rad", out.launch_azimuth);
+    }
     out.attitude = from_matrix(c_int_body);
     out.angular_velocity = w_body;
     return out;

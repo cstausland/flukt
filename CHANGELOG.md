@@ -2,6 +2,14 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
+## Unreleased
+
+- **Distances along the ground from the launch point**: `launch.ground_range`, along the shortest path on the central body's ellipsoid, and `launch.downrange` and `launch.crossrange`, along and across the line that leaves the launch point at the new stored variable `launch.azimuth`. Over a flat Earth they are distances in the plane. They come from GeographicLib's geodesics, now in `third_party/geographiclib` (MIT). `launch.azimuth` is the azimuth of the starting attitude (the launch azimuth, the Euler yaw, or north for a body that starts pointing straight up). In C++: `flukt::Geodesic` (`flukt/frames/geodesic.hpp`).
+- **`initial_state.launch`** gives another launch point (`position`) or direction downrange (`azimuth`) for the `launch.*` variables.
+- **Changed: a released body's `launch.*` variables are measured from the launch point of the vehicle it left**, not from where it left it, so that a stage's impact is measured from the pad. A release record's `initial_state` now holds `launch`, the vehicle's launch point and azimuth; remove it to measure from the release point as before. This also changes the released body's `launch.slant_range`.
+- The software named in a run's provenance includes GeographicLib's version.
+- The user guide said that a body without an attitude starts level and pointing north; it starts pointing straight up, as the code has always done.
+
 ## 0.2.0 (2026-12-02)
 
 - **The MCP server `flukt-mcp`** for AI agents, with the extra `pip install "flukt[mcp]"`: Flukt's guide, documentation, examples and reference as tools, and writing, checking and running configurations, all inside one working folder (`docs/agents.md`).

@@ -147,8 +147,16 @@ def test_releases_and_check_cases(tmp_path):
     assert stage.provenance["vehicle"]["name"] == "Example launcher's spent first stage"
     assert stage.get("geo.altitude") == pytest.approx(
         release["initial_state"]["position"]["geodetic"]["altitude"], abs=1e-6)
+    # The stage measures its distances from the launcher's pad.
+    pad = flukt.load_jsonc(str(EXAMPLES / "launch_to_orbit.jsonc"))["setup"]["initial_state"]["position"]["geodetic"]
+    launch = release["initial_state"]["launch"]["position"]["geodetic"]
+    assert launch["latitude"] == pytest.approx(pad["latitude"], abs=1e-12)
+    assert launch["longitude"] == pytest.approx(pad["longitude"], abs=1e-12)
+    assert stage.get("launch.azimuth") == pytest.approx(launcher.get("launch.azimuth"))
     stage.run()
     assert stage.status == "finished" and abs(stage.get("geo.altitude")) < 1e-6
+    assert stage.get("launch.ground_range") > stage.get("launch.slant_range") - 1.0
+    assert stage.get("launch.downrange") > 0
     # The releases are written with the results.
     written = launcher.write_outputs(str(tmp_path))
     assert any(p.endswith("releases.json") for p in written)

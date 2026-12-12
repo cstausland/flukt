@@ -13,7 +13,7 @@ description = "Simulation of flying rigid bodies: rockets, aircraft and orbits, 
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "third_party/json/LICENSE.MIT", "third_party/lua/LICENSE",
-                 "third_party/erfa/LICENSE"]
+                 "third_party/erfa/LICENSE", "third_party/geographiclib/LICENSE.txt"]
 requires-python = ">=3.10"
 dependencies = ["numpy"]
 authors = [{ name = "cstausland" }]

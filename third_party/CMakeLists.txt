@@ -58,3 +58,22 @@ if(FLUKT_WITH_ERFA)
     endif()
     set_target_properties(flukt_erfa PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
+
+# GeographicLib's geodesics, plain C. GEOD_DLL empty and hidden symbols keep its functions out
+# of the shared libraries and modules Flukt builds, which may be loaded beside PROJ (which has
+# the same functions).
+add_library(flukt_geodesic STATIC "${CMAKE_CURRENT_SOURCE_DIR}/geographiclib/src/geodesic.c")
+target_include_directories(flukt_geodesic SYSTEM PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/geographiclib/src>")
+target_compile_definitions(flukt_geodesic PUBLIC GEOD_DLL=)
+if(MSVC)
+    target_compile_options(flukt_geodesic PRIVATE /W0)
+else()
+    target_compile_options(flukt_geodesic PRIVATE -w)
+    find_library(FLUKT_MATH_LIBRARY m)
+    if(FLUKT_MATH_LIBRARY)
+        target_link_libraries(flukt_geodesic PRIVATE ${FLUKT_MATH_LIBRARY})
+    endif()
+endif()
+set_target_properties(flukt_geodesic PROPERTIES POSITION_INDEPENDENT_CODE ON
+    C_VISIBILITY_PRESET hidden)

@@ -47,13 +47,6 @@ def stage_configuration(release: dict) -> dict:
     }
 
 
-def ground_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Great-circle distance on a sphere of the Earth's mean radius, in metres."""
-    a = (math.sin((lat2 - lat1) / 2) ** 2
-         + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2)
-    return 2 * 6371e3 * math.asin(math.sqrt(a))
-
-
 def main() -> None:
     launcher = fly_launcher()
     release = launcher.releases[0]
@@ -61,16 +54,19 @@ def main() -> None:
     stage = flukt.Simulation.from_dict(stage_configuration(release), str(HERE))
     stage.run()
 
-    pad = flukt.load_jsonc(str(HERE / "launch_to_orbit.jsonc"))["setup"]["initial_state"]["position"]["geodetic"]
     lat, lon = stage.get("geo.latitude"), stage.get("geo.longitude")
     where = (f"{abs(math.degrees(lat)):.3f} {'N' if lat >= 0 else 'S'}, "
              f"{abs(math.degrees(lon)):.3f} {'E' if lon >= 0 else 'W'}")
-    distance = ground_distance(pad["latitude"], pad["longitude"], lat, lon)
+    # The release record carries the launcher's launch point and azimuth, so the stage's
+    # launch.* distances are measured from the pad, along the launcher's track.
     print(f"The launcher reached its orbit at {launcher.time:.1f} s.")
     print(f"The first stage separated at {release['time']:.1f} s, "
           f"{release['initial_state']['position']['geodetic']['altitude'] / 1000:.1f} km up.")
-    print(f"It came down {stage.time:.1f} s later at {where}, {distance / 1000:.0f} km from the "
-          f"pad, at {stage.get('geo.speed'):.0f} m/s.")
+    print(f"It came down {stage.time:.1f} s later at {where}, "
+          f"{stage.get('launch.ground_range') / 1000:.0f} km from the pad "
+          f"({stage.get('launch.downrange') / 1000:.0f} km downrange, "
+          f"{stage.get('launch.crossrange') / 1000:.1f} km crossrange), "
+          f"at {stage.get('geo.speed'):.0f} m/s.")
 
 
 if __name__ == "__main__":

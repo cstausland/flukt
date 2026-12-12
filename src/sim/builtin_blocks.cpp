@@ -1,6 +1,7 @@
 #include "builtin_blocks.hpp"
 
 #include <flukt/frames/earth.hpp>
+#include <flukt/frames/geodesic.hpp>
 #include <flukt/math/mat3.hpp>
 #include <flukt/math/quat.hpp>
 #include <flukt/models/physics.hpp>
@@ -1079,6 +1080,91 @@ private:
     int pos_, start_, out_;
 };
 
+/// The point under the vehicle relative to the launch point, along the central body's
+/// ellipsoid (over a flat Earth, in the horizontal plane): launch.ground_range, or with
+/// `components` launch.downrange and launch.crossrange. They are separate blocks so that a
+/// run that needs only the range, one geodesic, does not compute the components, which take
+/// a few.
+class GroundRangeBlock final : public BuiltinBlock {
+public:
+    GroundRangeBlock(const VariableTable& vars, const FrameSetup& f, bool components)
+        : BuiltinBlock(components ? "the downrange and crossrange" : "the ground range", vars),
+          flat_(f.flat()), components_(components), ellipsoid_(f.body.ellipsoid),
+          geodesic_(f.body.ellipsoid) {
+        start_ = in("launch.position_fixed");
+        if (flat_) {
+            pos_ = in("geo.position_fixed");
+        } else {
+            lat_ = in("geo.latitude");
+            lon_ = in("geo.longitude");
+        }
+        if (components_) {
+            azimuth_ = in("launch.azimuth");
+            down_ = out("launch.downrange");
+            cross_ = out("launch.crossrange");
+        } else {
+            range_ = out("launch.ground_range");
+        }
+        if (!flat_) {
+            // The launch point's latitude and longitude, kept while it stays the same.
+            set_memory_size(6);
+        }
+    }
+    void evaluate(EvalContext& ctx) const override {
+        const std::span<double> v = ctx.values;
+        const Vec3 start = Vec3::load(v.subspan(start_));
+        if (flat_) {
+            // North and east of the launch point.
+            const Vec3 d = Vec3::load(v.subspan(pos_)) - start;
+            if (!components_) {
+                v[range_] = std::hypot(d.x, d.y);
+                return;
+            }
+            const double c = std::cos(v[azimuth_]);
+            const double s = std::sin(v[azimuth_]);
+            v[down_] = d.x * c + d.y * s;
+            v[cross_] = d.y * c - d.x * s;
+            return;
+        }
+        const Geodetic g = launch_point(ctx, start);
+        if (!components_) {
+            v[range_] = geodesic_.inverse(g.latitude, g.longitude, v[lat_], v[lon_]).distance;
+            return;
+        }
+        const Geodesic::AlongAcross a =
+            geodesic_.along_across(g.latitude, g.longitude, v[azimuth_], v[lat_], v[lon_]);
+        v[down_] = a.along;
+        v[cross_] = a.across;
+    }
+
+private:
+    /// The launch point's geodetic coordinates, from the run's memory when the launch point is
+    /// the one they were computed for.
+    Geodetic launch_point(EvalContext& ctx, const Vec3& start) const {
+        const std::span<double> m = memory(ctx);
+        if (m.size() == 6 && m[5] == 1.0 && m[0] == start.x && m[1] == start.y &&
+            m[2] == start.z) {
+            return {m[3], m[4], 0.0};
+        }
+        const Geodetic g = fixed_to_geodetic(start, ellipsoid_);
+        if (m.size() == 6) {
+            m[0] = start.x;
+            m[1] = start.y;
+            m[2] = start.z;
+            m[3] = g.latitude;
+            m[4] = g.longitude;
+            m[5] = 1.0;
+        }
+        return g;
+    }
+
+    bool flat_, components_;
+    Ellipsoid ellipsoid_;
+    Geodesic geodesic_;
+    int start_, pos_ = -1, lat_ = -1, lon_ = -1, azimuth_ = -1, range_ = -1, down_ = -1,
+                cross_ = -1;
+};
+
 } // namespace
 
 std::unique_ptr<Block> make_orientation_block(const VariableTable& vars, const FrameSetup& frames) {
@@ -1178,6 +1264,10 @@ std::unique_ptr<Block> make_orbit_block(const VariableTable& vars, const FrameSe
 }
 std::unique_ptr<Block> make_launch_block(const VariableTable& vars) {
     return std::make_unique<LaunchBlock>(vars);
+}
+std::unique_ptr<Block> make_ground_range_block(const VariableTable& vars,
+                                               const FrameSetup& frames, bool components) {
+    return std::make_unique<GroundRangeBlock>(vars, frames, components);
 }
 
 } // namespace flukt::detail
