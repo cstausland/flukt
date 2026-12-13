@@ -11,6 +11,14 @@
 // Errors are MATLAB errors with an identifier: flukt:config (a configuration or file is wrong),
 // flukt:simulation (a run failed), flukt:error (anything else from Flukt), flukt:usage (the
 // toolbox called this file wrongly, or an object no longer exists).
+//
+// MATLAB functions as callbacks: C++ cannot call a MATLAB function handle, so the toolbox keeps
+// the handles in callbackTable (+flukt/private), by number, and the MEX file calls that function
+// by name with the number, the callback's name and its inputs. A controller's context is a
+// number too, valid while the controller runs. MATLAB runs only on its own thread: studies of a
+// model or group with callbacks run their flights one after the other, and a callback called on
+// another thread fails the run with a message. When no simulation uses a set of callbacks any
+// more, the MEX file tells callbackTable to let go of it, at the end of the call.
 
 #include "mex.hpp"
 #include "mexAdapter.hpp"
@@ -20,6 +28,7 @@
 #include <flukt/io/output.hpp>
 #include <flukt/sim/config.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -28,7 +37,11 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <mutex>
+#include <set>
+#include <span>
 #include <string>
+#include <thread>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -39,11 +52,12 @@ using matlab::mex::ArgumentList;
 namespace {
 
 /// A configuration set up once, shared by its simulations and batch runs (as flukt.Model in
-/// Python).
+/// Python), and whether it was given MATLAB callbacks.
 struct ModelObject {
     std::shared_ptr<const flukt::Batch> batch;
     flukt::json config;
     std::string base_dir;
+    bool callbacks = false;
 };
 
 /// A simulation, and whether it is a group's member (which the group runs, not MATLAB).
@@ -52,8 +66,41 @@ struct SimulationObject {
     bool member = false;
 };
 
-using Object =
-    std::variant<std::shared_ptr<ModelObject>, SimulationObject, std::shared_ptr<flukt::Group>>;
+/// A group, and whether it was given MATLAB callbacks.
+struct GroupObject {
+    std::shared_ptr<flukt::Group> group;
+    bool callbacks = false;
+};
+
+using Object = std::variant<std::shared_ptr<ModelObject>, SimulationObject, GroupObject>;
+
+/// The numbers of the sets of callbacks that no simulation uses any more, for MATLAB to let go
+/// of. A set may be let go of on any thread.
+struct Released {
+    std::mutex mutex;
+    std::vector<double> keys;
+};
+
+/// A set of MATLAB callbacks, kept in callbackTable by number for as long as anything uses it.
+struct CallbackSet {
+    double key;
+    std::shared_ptr<Released> released;
+
+    CallbackSet(double k, std::shared_ptr<Released> r) : key(k), released(std::move(r)) {}
+    CallbackSet(const CallbackSet&) = delete;
+    CallbackSet& operator=(const CallbackSet&) = delete;
+    ~CallbackSet() {
+        const std::lock_guard<std::mutex> lock(released->mutex);
+        released->keys.push_back(key);
+    }
+};
+
+/// One callback: its set, its place in the set (from 1) and its name.
+struct Callback {
+    std::shared_ptr<CallbackSet> set;
+    double index;
+    std::string name;
+};
 
 std::string status_name(const flukt::RunStatus& s) {
     return s.running() ? "running" : (s.finished() ? "finished" : "failed");
@@ -166,6 +213,11 @@ public:
             {"group_restore", &M::group_restore},
             {"group_monte_carlo", &M::group_monte_carlo},
             {"group_clone", &M::group_clone},
+
+            {"context_get", &M::context_get},
+            {"context_set", &M::context_set},
+            {"context_log", &M::context_log},
+            {"context_stop", &M::context_stop},
         };
     }
 
@@ -179,28 +231,62 @@ public:
             fail("flukt:usage", "flukt_mex has no command '" + command + "'");
         }
         Call call{outputs, inputs, command};
-        try {
-            (this->*(found->second))(call);
-        } catch (const flukt::ConfigError& e) {
-            fail("flukt:config", e.what());
-        } catch (const flukt::Error& e) {
-            fail("flukt:error", e.what());
-        } catch (const matlab::engine::MATLABException&) {
-            throw; // raised already, with its identifier
-        } catch (const std::exception& e) {
-            fail("flukt:error", e.what());
+        std::string id;
+        std::string message;
+        {
+            const Scope scope(*this, call);
+            try {
+                (this->*(found->second))(call);
+            } catch (const flukt::ConfigError& e) {
+                id = "flukt:config";
+                message = e.what();
+            } catch (const flukt::Error& e) {
+                id = "flukt:error";
+                message = e.what();
+            } catch (const matlab::engine::MATLABException&) {
+                release_callbacks();
+                throw; // raised already, with its identifier
+            } catch (const std::exception& e) {
+                id = "flukt:error";
+                message = e.what();
+            }
+        }
+        release_callbacks();
+        if (!id.empty()) {
+            fail(id, message);
         }
     }
 
 private:
-    /// One call: its arguments after the command, and its outputs.
+    /// One call: its arguments after the command, its outputs, and the simulations and groups
+    /// it uses, which callbacks it runs cannot use.
     struct Call {
         ArgumentList& outputs;
         ArgumentList& inputs;
         std::string command;
+        std::vector<std::uint64_t> held{};
 
         std::size_t size() { return inputs.size() - 1; }
         md::Array operator[](std::size_t i) { return inputs[i + 1]; }
+    };
+
+    /// While a call runs: it is the current one, and the objects it uses are busy. A callback
+    /// may call the MEX file again, which makes a call within the call.
+    struct Scope {
+        MexFunction& f;
+        Call& call;
+        Call* outer;
+        Scope(MexFunction& mex, Call& c) : f(mex), call(c), outer(mex.current_) {
+            f.current_ = &call;
+        }
+        Scope(const Scope&) = delete;
+        Scope& operator=(const Scope&) = delete;
+        ~Scope() {
+            f.current_ = outer;
+            for (const std::uint64_t id : call.held) {
+                f.busy_.erase(id);
+            }
+        }
     };
 
     using Command = void (MexFunction::*)(Call&);
@@ -208,6 +294,13 @@ private:
     std::map<std::uint64_t, Object> objects_;
     std::uint64_t next_id_ = 1;
     md::ArrayFactory factory_;
+
+    std::shared_ptr<Released> released_ = std::make_shared<Released>();
+    std::map<std::uint64_t, flukt::ActionContext*> contexts_; ///< of the controllers running
+    std::uint64_t next_context_ = 1;
+    std::set<std::uint64_t> busy_; ///< simulations and groups in a call that runs a callback
+    Call* current_ = nullptr;
+    const std::thread::id matlab_thread_ = std::this_thread::get_id();
 
     // ---- Errors and arguments ------------------------------------------------------------
 
@@ -449,43 +542,65 @@ private:
         return static_cast<double>(id);
     }
 
-    Object& object(const md::Array& a) {
+    std::pair<std::uint64_t, Object*> object(const md::Array& a) {
         const double id = number(a, "an object's number");
         const auto found = objects_.find(static_cast<std::uint64_t>(id));
         if (id <= 0 || found == objects_.end()) {
             fail("flukt:usage", "this Flukt object no longer exists: it was deleted, cleared "
                                 "with 'clear mex', or loaded from a MAT file");
         }
-        return found->second;
+        return {found->first, &found->second};
     }
 
-    ModelObject& model(const md::Array& a) {
-        Object& o = object(a);
-        if (auto* m = std::get_if<std::shared_ptr<ModelObject>>(&o)) {
-            return **m;
+    /// Marks a simulation or group as used by the current call. One that a call further out
+    /// uses (a callback's own simulation, while it runs) cannot be used.
+    void hold(std::uint64_t id) {
+        if (current_ == nullptr ||
+            std::find(current_->held.begin(), current_->held.end(), id) != current_->held.end()) {
+            return;
+        }
+        if (busy_.contains(id)) {
+            fail("flukt:usage",
+                 "this simulation is running the MATLAB callback that is using it, and cannot be "
+                 "used from it: a controller reads and assigns variables through the context it "
+                 "is given (c.get, c.set)");
+        }
+        busy_.insert(id);
+        current_->held.push_back(id);
+    }
+
+    /// A model, shared: a callback may delete the MATLAB object while the model runs.
+    std::shared_ptr<ModelObject> model(const md::Array& a) {
+        const auto [id, o] = object(a);
+        if (auto* m = std::get_if<std::shared_ptr<ModelObject>>(o)) {
+            return *m;
         }
         fail("flukt:usage", "not a model");
     }
 
     std::shared_ptr<flukt::Simulation> simulation(const md::Array& a, bool to_change = false) {
-        Object& o = object(a);
-        if (auto* s = std::get_if<SimulationObject>(&o)) {
+        const auto [id, o] = object(a);
+        if (auto* s = std::get_if<SimulationObject>(o)) {
             if (to_change && s->member) {
                 fail("flukt:usage", "this simulation is a member of a group: run the group, "
                                     "and set the member's variables through the group");
             }
+            hold(id);
             return s->sim;
         }
         fail("flukt:usage", "not a simulation");
     }
 
-    std::shared_ptr<flukt::Group> group(const md::Array& a) {
-        Object& o = object(a);
-        if (auto* g = std::get_if<std::shared_ptr<flukt::Group>>(&o)) {
+    GroupObject group_object(const md::Array& a) {
+        const auto [id, o] = object(a);
+        if (auto* g = std::get_if<GroupObject>(o)) {
+            hold(id);
             return *g;
         }
         fail("flukt:usage", "not a group");
     }
+
+    std::shared_ptr<flukt::Group> group(const md::Array& a) { return group_object(a).group; }
 
     /// Raises flukt:simulation if a run failed.
     void check_run(const flukt::RunStatus& status) {
@@ -494,7 +609,123 @@ private:
         }
     }
 
-    static flukt::SetupOptions setup_options() { return {}; }
+    // ---- Callbacks -------------------------------------------------------------------------
+
+    /// The setup options with the MATLAB callbacks kept in callbackTable as number `key` (0:
+    /// none), named `names`. Each serves as a definition and as a controller, as the
+    /// configuration uses it.
+    flukt::SetupOptions setup_options(const md::Array& key, const md::Array& names) {
+        flukt::SetupOptions options;
+        const double k = number(key, "the callbacks' number");
+        if (k == 0) {
+            return options;
+        }
+        // First, so that MATLAB lets go of them whatever happens next.
+        const auto set = std::make_shared<CallbackSet>(k, released_);
+        auto callbacks = std::make_shared<flukt::Callbacks>();
+        const std::vector<std::string> all = texts(names, "the callbacks' names");
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            const Callback callback{set, static_cast<double>(i + 1), all[i]};
+            callbacks->functions[all[i]] = [this, callback](std::span<const double> inputs) {
+                return call_function(callback, inputs);
+            };
+            callbacks->controllers[all[i]] = [this, callback](flukt::ActionContext& context) {
+                return call_controller(callback, context);
+            };
+        }
+        options.callbacks = std::move(callbacks);
+        return options;
+    }
+
+    void on_matlab_thread(const std::string& name) const {
+        if (std::this_thread::get_id() != matlab_thread_) {
+            throw flukt::Error("the MATLAB callback '" + name +
+                               "' was called on another thread than MATLAB's, where MATLAB "
+                               "cannot run: a group given MATLAB callbacks must step its members "
+                               "on one thread (\"threads\": 1)");
+        }
+    }
+
+    /// Calls callbackTable; an error in it, or in the callback, fails the run with its message.
+    md::Array call_matlab(const std::string& name, const std::vector<md::Array>& args) {
+        try {
+            return getEngine()->feval(u"callbackTable", args);
+        } catch (const matlab::engine::MATLABException& e) {
+            const std::string text = u8(e.getMessageText());
+            if (e.getMessageID() == "flukt:callback") {
+                throw flukt::Error(text);
+            }
+            throw flukt::Error("callback '" + name + "' raised an error: " + text);
+        } catch (const matlab::engine::Exception& e) {
+            throw flukt::Error("callback '" + name + "' raised an error: " + e.what());
+        }
+    }
+
+    double call_function(const Callback& f, std::span<const double> inputs) {
+        on_matlab_thread(f.name);
+        const md::Array result =
+            call_matlab(f.name, {char_array("function"), scalar(f.set->key), scalar(f.index),
+                                 column(std::vector<double>(inputs.begin(), inputs.end()))});
+        if (result.getType() != md::ArrayType::DOUBLE || result.getNumberOfElements() != 1) {
+            throw flukt::Error("callback '" + f.name + "' must return one real number");
+        }
+        return md::TypedArray<double>(result)[0];
+    }
+
+    double call_controller(const Callback& f, flukt::ActionContext& context) {
+        on_matlab_thread(f.name);
+        const std::uint64_t id = next_context_++;
+        contexts_.emplace(id, &context);
+        struct Close {
+            std::map<std::uint64_t, flukt::ActionContext*>& contexts;
+            std::uint64_t id;
+            Close(std::map<std::uint64_t, flukt::ActionContext*>& c, std::uint64_t i)
+                : contexts(c), id(i) {}
+            Close(const Close&) = delete;
+            Close& operator=(const Close&) = delete;
+            ~Close() { contexts.erase(id); }
+        } close(contexts_, id);
+        const md::Array result =
+            call_matlab(f.name, {char_array("controller"), scalar(f.set->key), scalar(f.index),
+                                 scalar(static_cast<double>(id)), scalar(context.time()),
+                                 char_array(context.phase())});
+        if (result.getNumberOfElements() == 0) {
+            return not_a_number;
+        }
+        if (result.getType() != md::ArrayType::DOUBLE || result.getNumberOfElements() != 1) {
+            throw flukt::Error("controller '" + f.name +
+                               "' must return the time until it runs next (s), or nothing");
+        }
+        return md::TypedArray<double>(result)[0];
+    }
+
+    /// Tells callbackTable which sets of callbacks no simulation uses any more.
+    void release_callbacks() {
+        std::vector<double> keys;
+        {
+            const std::lock_guard<std::mutex> lock(released_->mutex);
+            keys.swap(released_->keys);
+        }
+        if (keys.empty()) {
+            return;
+        }
+        try {
+            getEngine()->feval(u"callbackTable", 0,
+                               std::vector<md::Array>{char_array("remove"), column(keys)});
+        } catch (const matlab::engine::Exception&) {
+            // MATLAB then keeps the function handles until it closes; nothing else depends on it.
+        }
+    }
+
+    flukt::ActionContext& context(const md::Array& a) {
+        const auto found =
+            contexts_.find(static_cast<std::uint64_t>(number(a, "the context's number")));
+        if (found == contexts_.end()) {
+            fail("flukt:usage", "this controller context is no longer valid: use it only while "
+                                "the controller runs");
+        }
+        return *found->second;
+    }
 
     // ---- Commands: the library -------------------------------------------------------------
 
@@ -658,26 +889,32 @@ private:
         }
     }
 
-    double make_model(flukt::json config, const std::string& base_dir) {
+    double make_model(flukt::json config, const std::string& base_dir,
+                      const flukt::SetupOptions& options) {
         auto m = std::make_shared<ModelObject>();
-        m->batch = std::make_shared<const flukt::Batch>(config, base_dir, setup_options());
+        m->batch = std::make_shared<const flukt::Batch>(config, base_dir, options);
         m->config = std::move(config);
         m->base_dir = base_dir;
+        m->callbacks = options.callbacks != nullptr;
         return add(std::move(m));
     }
 
+    /// model_from_file(path, callbacks' number, their names)
     void model_from_file(Call& c) {
-        need(c, 1);
+        need(c, 3);
+        const flukt::SetupOptions options = setup_options(c[1], c[2]);
         const std::string path = text(c[0], "the path");
-        c.outputs[0] = scalar(
-            make_model(flukt::parse_json(read_file(path), path), flukt::parent_folder(path)));
+        c.outputs[0] = scalar(make_model(flukt::parse_json(read_file(path), path),
+                                         flukt::parent_folder(path), options));
     }
 
+    /// model_from_text(text, folder, callbacks' number, their names)
     void model_from_text(Call& c) {
-        need(c, 2);
+        need(c, 4);
+        const flukt::SetupOptions options = setup_options(c[2], c[3]);
         c.outputs[0] = scalar(
             make_model(flukt::parse_json(text(c[0], "the configuration"), "the configuration"),
-                       text(c[1], "the folder")));
+                       text(c[1], "the folder"), options));
     }
 
     /// Names, and one number each.
@@ -697,25 +934,25 @@ private:
 
     void model_simulation(Call& c) {
         need(c, 3);
-        const ModelObject& m = model(c[0]);
-        auto sim = std::make_shared<flukt::Simulation>(m.batch->model(), named_values(c[1], c[2]));
+        const auto m = model(c[0]);
+        auto sim = std::make_shared<flukt::Simulation>(m->batch->model(), named_values(c[1], c[2]));
         c.outputs[0] = scalar(add(SimulationObject{std::move(sim)}));
     }
 
     void model_provenance(Call& c) {
         need(c, 1);
-        c.outputs[0] = json_text(model(c[0]).batch->model()->provenance);
+        c.outputs[0] = json_text(model(c[0])->batch->model()->provenance);
     }
 
     void model_variables(Call& c) {
         need(c, 1);
-        c.outputs[0] = strings(model(c[0]).batch->model()->vars.names());
+        c.outputs[0] = strings(model(c[0])->batch->model()->vars.names());
     }
 
     void model_phases(Call& c) {
         need(c, 1);
         std::vector<std::string> out;
-        for (const flukt::PhaseProgram& p : model(c[0]).batch->model()->phases) {
+        for (const flukt::PhaseProgram& p : model(c[0])->batch->model()->phases) {
             out.push_back(p.name);
         }
         c.outputs[0] = strings(out);
@@ -723,14 +960,14 @@ private:
 
     void model_output_columns(Call& c) {
         need(c, 2);
-        c.outputs[0] = strings(model(c[0]).batch->output_columns(texts(c[1], "the names")));
+        c.outputs[0] = strings(model(c[0])->batch->output_columns(texts(c[1], "the names")));
     }
 
     /// model_run_batch(model, names, values (runs x names), overlays (JSON list or ""),
     ///                 outputs, event_outputs, end_time (NaN: none), threads, keep_recordings)
     void model_run_batch(Call& c) {
         need(c, 9);
-        const ModelObject& m = model(c[0]);
+        const auto m = model(c[0]);
         const std::vector<std::string> names = texts(c[1], "the names");
         const md::Array values_array = c[2];
         const std::vector<double> values = numbers(values_array, "the start values");
@@ -771,10 +1008,13 @@ private:
             o.end_time = end_time;
         }
         o.threads = static_cast<int>(number(c[7], "the threads"));
+        if (m->callbacks) {
+            o.threads = 1; // MATLAB runs only on its own thread
+        }
         o.keep_recordings = logical(c[8], "keep recordings");
-        const std::vector<flukt::BatchResult> results = m.batch->run(variants, o);
-        c.outputs[0] = batch_results(results, m.batch->output_columns(o.outputs),
-                                     m.batch->output_columns(o.event_outputs), o.keep_recordings);
+        const std::vector<flukt::BatchResult> results = m->batch->run(variants, o);
+        c.outputs[0] = batch_results(results, m->batch->output_columns(o.outputs),
+                                     m->batch->output_columns(o.event_outputs), o.keep_recordings);
     }
 
     /// The Monte Carlo section of a study: the configuration's (or the group's), with spec
@@ -809,14 +1049,17 @@ private:
     /// model_monte_carlo(model, spec, runs, seed, threads)
     void model_monte_carlo(Call& c) {
         need(c, 5);
-        const ModelObject& m = model(c[0]);
-        const flukt::MonteCarloSpec s =
-            study_spec(flukt::monte_carlo_section(m.config, m.base_dir), c, 1, "configuration");
-        flukt::check_monte_carlo(s, *m.batch->model());
+        const auto m = model(c[0]);
+        flukt::MonteCarloSpec s =
+            study_spec(flukt::monte_carlo_section(m->config, m->base_dir), c, 1, "configuration");
+        if (m->callbacks) {
+            s.options.threads = 1; // MATLAB runs only on its own thread
+        }
+        flukt::check_monte_carlo(s, *m->batch->model());
         const std::vector<flukt::Variant> variants = flukt::monte_carlo_variants(s);
-        const std::vector<flukt::BatchResult> results = m.batch->run(variants, s.options);
-        c.outputs[0] = batch_results(results, m.batch->output_columns(s.options.outputs),
-                                     m.batch->output_columns(s.options.event_outputs),
+        const std::vector<flukt::BatchResult> results = m->batch->run(variants, s.options);
+        c.outputs[0] = batch_results(results, m->batch->output_columns(s.options.outputs),
+                                     m->batch->output_columns(s.options.event_outputs),
                                      s.options.keep_recordings);
         c.outputs[1] = samples(variants);
         c.outputs[2] = scalar(static_cast<double>(s.seed));
@@ -824,17 +1067,21 @@ private:
 
     // ---- Commands: simulations -------------------------------------------------------------
 
+    /// sim_from_file(path, callbacks' number, their names)
     void sim_from_file(Call& c) {
-        need(c, 1);
+        need(c, 3);
+        const flukt::SetupOptions options = setup_options(c[1], c[2]);
         auto sim = std::make_shared<flukt::Simulation>(
-            flukt::Simulation::from_file(text(c[0], "the path"), setup_options()));
+            flukt::Simulation::from_file(text(c[0], "the path"), options));
         c.outputs[0] = scalar(add(SimulationObject{std::move(sim)}));
     }
 
+    /// sim_from_text(text, folder, callbacks' number, their names)
     void sim_from_text(Call& c) {
-        need(c, 2);
+        need(c, 4);
+        const flukt::SetupOptions options = setup_options(c[2], c[3]);
         auto sim = std::make_shared<flukt::Simulation>(flukt::Simulation::from_text(
-            text(c[0], "the configuration"), text(c[1], "the folder"), setup_options()));
+            text(c[0], "the configuration"), text(c[1], "the folder"), options));
         c.outputs[0] = scalar(add(SimulationObject{std::move(sim)}));
     }
 
@@ -1024,9 +1271,9 @@ private:
 
     void sim_restore(Call& c) {
         need(c, 2);
-        const ModelObject& m = model(c[0]);
+        const auto m = model(c[0]);
         auto sim = std::make_shared<flukt::Simulation>(flukt::Simulation::restore(
-            m.batch->model(), flukt::parse_json(text(c[1], "the snapshot"), "snapshot")));
+            m->batch->model(), flukt::parse_json(text(c[1], "the snapshot"), "snapshot")));
         c.outputs[0] = scalar(add(SimulationObject{std::move(sim)}));
     }
 
@@ -1113,16 +1360,26 @@ private:
 
     // ---- Commands: groups ------------------------------------------------------------------
 
-    void group_from_file(Call& c) {
-        need(c, 1);
-        c.outputs[0] = scalar(add(std::make_shared<flukt::Group>(
-            flukt::Group::from_file(text(c[0], "the path"), setup_options()))));
+    double add_group(flukt::Group group, const flukt::SetupOptions& options) {
+        return add(GroupObject{std::make_shared<flukt::Group>(std::move(group)),
+                               options.callbacks != nullptr});
     }
 
+    /// group_from_file(path, callbacks' number, their names)
+    void group_from_file(Call& c) {
+        need(c, 3);
+        const flukt::SetupOptions options = setup_options(c[1], c[2]);
+        c.outputs[0] =
+            scalar(add_group(flukt::Group::from_file(text(c[0], "the path"), options), options));
+    }
+
+    /// group_from_text(text, folder, callbacks' number, their names)
     void group_from_text(Call& c) {
-        need(c, 2);
-        c.outputs[0] = scalar(add(std::make_shared<flukt::Group>(flukt::Group::from_text(
-            text(c[0], "the group"), text(c[1], "the folder"), setup_options()))));
+        need(c, 4);
+        const flukt::SetupOptions options = setup_options(c[2], c[3]);
+        c.outputs[0] = scalar(add_group(
+            flukt::Group::from_text(text(c[0], "the group"), text(c[1], "the folder"), options),
+            options));
     }
 
     void group_run(Call& c) {
@@ -1247,20 +1504,25 @@ private:
         c.outputs[0] = json_text(group(c[0])->save(logical(c[1], "recordings")));
     }
 
-    /// group_restore(group text, folder, snapshot text)
+    /// group_restore(group text, folder, snapshot text, callbacks' number, their names)
     void group_restore(Call& c) {
-        need(c, 3);
+        need(c, 5);
+        const flukt::SetupOptions options = setup_options(c[3], c[4]);
         const flukt::json config = flukt::parse_json(text(c[0], "the group"), "the group");
         const flukt::json snapshot = flukt::parse_json(text(c[2], "the snapshot"), "snapshot");
-        c.outputs[0] = scalar(add(std::make_shared<flukt::Group>(
-            flukt::Group::restore(config, text(c[1], "the folder"), snapshot, setup_options()))));
+        c.outputs[0] = scalar(add_group(
+            flukt::Group::restore(config, text(c[1], "the folder"), snapshot, options), options));
     }
 
     /// group_monte_carlo(group, spec, runs, seed, threads)
     void group_monte_carlo(Call& c) {
         need(c, 5);
-        auto g = group(c[0]);
-        const flukt::MonteCarloSpec s = study_spec(g->study_section(), c, 1, "group");
+        const GroupObject o = group_object(c[0]);
+        const std::shared_ptr<flukt::Group>& g = o.group;
+        flukt::MonteCarloSpec s = study_spec(g->study_section(), c, 1, "group");
+        if (o.callbacks) {
+            s.options.threads = 1; // MATLAB runs only on its own thread
+        }
         g->check_study(s);
         const std::vector<flukt::BatchResult> results = g->study(s);
         c.outputs[0] = batch_results(results, g->column_names(s.options.outputs),
@@ -1271,6 +1533,37 @@ private:
 
     void group_clone(Call& c) {
         need(c, 1);
-        c.outputs[0] = scalar(add(std::make_shared<flukt::Group>(*group(c[0]))));
+        const GroupObject o = group_object(c[0]);
+        c.outputs[0] =
+            scalar(add(GroupObject{std::make_shared<flukt::Group>(*o.group), o.callbacks}));
+    }
+
+    // ---- Commands: the context of a controller written in MATLAB ---------------------------
+
+    void context_get(Call& c) {
+        need(c, 2);
+        c.outputs[0] = value(context(c[0]).get_values(text(c[1], "the name")));
+    }
+
+    void context_set(Call& c) {
+        need(c, 3);
+        flukt::ActionContext& x = context(c[0]);
+        const std::string name = text(c[1], "the name");
+        const std::vector<double> v = numbers(c[2], "the value");
+        if (v.size() == 1) {
+            x.set(name, v[0]);
+        } else {
+            x.set_values(name, v);
+        }
+    }
+
+    void context_log(Call& c) {
+        need(c, 2);
+        context(c[0]).log(text(c[1], "the text"));
+    }
+
+    void context_stop(Call& c) {
+        need(c, 2);
+        context(c[0]).stop(text(c[1], "the reason"));
     }
 };

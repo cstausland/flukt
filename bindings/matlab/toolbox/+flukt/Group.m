@@ -24,43 +24,54 @@ classdef Group < handle
     end
 
     methods (Static)
-        function group = fromFile(path)
+        function group = fromFile(path, options)
             %FROMFILE Sets up a group from a group file, with its members.
+            %   Callbacks= gives the MATLAB functions that the group file and the members'
+            %   configurations name with "callback": a struct (or a containers.Map) of names
+            %   and function handles. A group with them steps its members on one thread.
             arguments
                 path {mustBeTextScalar}
+                options.Callbacks = struct()
             end
-            group = flukt.Group(flukt_mex("group_from_file", char(path)));
+            [key, names] = callbackTable("add", options.Callbacks);
+            group = flukt.Group(flukt_mex("group_from_file", char(path), key, names));
         end
 
-        function group = fromText(text, baseFolder)
+        function group = fromText(text, baseFolder, options)
             %FROMTEXT Sets up a group from the text of a group file. Relative file names in it
-            %   refer to baseFolder.
+            %   refer to baseFolder. Callbacks= as for fromFile.
             arguments
                 text {mustBeTextScalar}
                 baseFolder {mustBeTextScalar} = ""
+                options.Callbacks = struct()
             end
-            group = flukt.Group(flukt_mex("group_from_text", char(text), char(baseFolder)));
+            [key, names] = callbackTable("add", options.Callbacks);
+            group = flukt.Group(flukt_mex("group_from_text", char(text), char(baseFolder), ...
+                                          key, names));
         end
 
-        function group = fromStruct(config, baseFolder)
+        function group = fromStruct(config, baseFolder, options)
             %FROMSTRUCT Sets up a group from a struct (or a containers.Map), encoded with
-            %   jsonencode. A member's "configuration" may be a struct too.
+            %   jsonencode. A member's "configuration" may be a struct too. Callbacks= as for
+            %   fromFile.
             arguments
                 config
                 baseFolder {mustBeTextScalar} = ""
+                options.Callbacks = struct()
             end
-            group = flukt.Group.fromText(encode(config), baseFolder);
+            group = flukt.Group.fromText(encode(config), baseFolder, Callbacks=options.Callbacks);
         end
 
         function group = restore(groupFile, snapshot, options)
             %RESTORE A group that continues a saved one bit for bit: groupFile is the same
             %   group file (a path), or its text with BaseFolder; snapshot is what save
-            %   returned, or its file as Path.
+            %   returned, or its file as Path. Callbacks= as for fromFile.
             arguments
                 groupFile {mustBeTextScalar}
                 snapshot {mustBeTextScalar} = ""
                 options.BaseFolder {mustBeTextScalar} = ""
                 options.Path {mustBeTextScalar} = ""
+                options.Callbacks = struct()
             end
             text = char(groupFile);
             folder = char(options.BaseFolder);
@@ -76,7 +87,8 @@ classdef Group < handle
             elseif isempty(saved)
                 error("flukt:usage", "restore: give the snapshot, or its file as Path");
             end
-            group = flukt.Group(flukt_mex("group_restore", text, folder, saved));
+            [key, names] = callbackTable("add", options.Callbacks);
+            group = flukt.Group(flukt_mex("group_restore", text, folder, saved, key, names));
         end
     end
 

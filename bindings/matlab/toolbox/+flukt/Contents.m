@@ -10,6 +10,11 @@
 %   Model          - A configuration set up once: simulations, batch runs, Monte Carlo studies
 %   Group          - Several simulations flown together
 %   LinearModel    - A linear model of the motion at one moment (ss with the Control System Toolbox)
+%   ControllerContext - What a MATLAB function serving as a controller is given
+%
+% MATLAB functions as callbacks: a configuration names them, {"callback": "guidance"}, as
+% definitions of variables or as controllers, and the constructors take them as
+% Callbacks=struct("guidance", @guidance).
 %
 % Files
 %   readVehicle    - Reads a vehicle file: its parameters, inputs, outputs and profiles

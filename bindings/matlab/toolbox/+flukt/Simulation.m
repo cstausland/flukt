@@ -32,38 +32,51 @@ classdef Simulation < handle
     end
 
     methods (Static)
-        function sim = fromFile(path)
+        function sim = fromFile(path, options)
             %FROMFILE Sets up a simulation from a configuration file.
+            %   Callbacks= gives the MATLAB functions that the configuration names with
+            %   "callback": a struct (or a containers.Map) of names and function handles.
             arguments
                 path {mustBeTextScalar}
+                options.Callbacks = struct()
             end
-            sim = flukt.Simulation(flukt_mex("sim_from_file", char(path)));
+            [key, names] = callbackTable("add", options.Callbacks);
+            sim = flukt.Simulation(flukt_mex("sim_from_file", char(path), key, names));
         end
 
-        function sim = fromText(text, baseFolder)
+        function sim = fromText(text, baseFolder, options)
             %FROMTEXT Sets up a simulation from configuration text (JSON, with comments
             %   allowed). Relative file names in it refer to baseFolder.
+            %   Callbacks= gives the MATLAB functions that the configuration names with
+            %   "callback": a struct (or a containers.Map) of names and function handles.
             arguments
                 text {mustBeTextScalar}
                 baseFolder {mustBeTextScalar} = ""
+                options.Callbacks = struct()
             end
-            sim = flukt.Simulation(flukt_mex("sim_from_text", char(text), char(baseFolder)));
+            [key, names] = callbackTable("add", options.Callbacks);
+            sim = flukt.Simulation(flukt_mex("sim_from_text", char(text), char(baseFolder), ...
+                                             key, names));
         end
 
-        function sim = fromStruct(config, baseFolder)
+        function sim = fromStruct(config, baseFolder, options)
             %FROMSTRUCT Sets up a simulation from a configuration given as a struct (or a
             %   containers.Map, for keys such as "geo.altitude"), encoded with jsonencode.
+            %   Callbacks= gives the MATLAB functions that the configuration names with
+            %   "callback": a struct (or a containers.Map) of names and function handles.
             arguments
                 config
                 baseFolder {mustBeTextScalar} = ""
+                options.Callbacks = struct()
             end
-            sim = flukt.Simulation.fromText(encode(config), baseFolder);
+            sim = flukt.Simulation.fromText(encode(config), baseFolder, ...
+                                            Callbacks=options.Callbacks);
         end
 
         function sim = restore(model, snapshot, options)
             %RESTORE A simulation that continues a saved run exactly, from the text that
             %   save returned or from a file (Path=). The model must come from the same
-            %   configuration and data files.
+            %   configuration and data files; its callbacks serve the simulation.
             arguments
                 model (1,1) flukt.Model
                 snapshot {mustBeTextScalar} = ""

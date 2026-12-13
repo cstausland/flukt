@@ -8,7 +8,8 @@ classdef Model < handle
     %   study = model.monteCarlo(Runs=1000, Seed=7);    % the "monte_carlo" section
     %
     %   Setting a configuration up reads its files and builds its models once; each simulation
-    %   of it then starts in a moment. Batch runs and studies use all processor cores.
+    %   of it then starts in a moment. Batch runs and studies use all processor cores, or one
+    %   if the model was given MATLAB callbacks, since MATLAB runs on one thread.
     %
     %   See also flukt.Simulation, flukt.Group.
 
@@ -22,32 +23,45 @@ classdef Model < handle
     end
 
     methods (Static)
-        function model = fromFile(path)
+        function model = fromFile(path, options)
             %FROMFILE Sets up a model from a configuration file.
+            %   Callbacks= gives the MATLAB functions that the configuration names with
+            %   "callback": a struct (or a containers.Map) of names and function handles.
+            %   They serve its simulations, batch runs and studies.
             arguments
                 path {mustBeTextScalar}
+                options.Callbacks = struct()
             end
-            model = flukt.Model(flukt_mex("model_from_file", char(path)));
+            [key, names] = callbackTable("add", options.Callbacks);
+            model = flukt.Model(flukt_mex("model_from_file", char(path), key, names));
         end
 
-        function model = fromText(text, baseFolder)
+        function model = fromText(text, baseFolder, options)
             %FROMTEXT Sets up a model from configuration text (JSON, with comments allowed).
             %   Relative file names in it refer to baseFolder (default: the current folder).
+            %   Callbacks= gives the MATLAB functions that the configuration names with
+            %   "callback": a struct (or a containers.Map) of names and function handles.
             arguments
                 text {mustBeTextScalar}
                 baseFolder {mustBeTextScalar} = ""
+                options.Callbacks = struct()
             end
-            model = flukt.Model(flukt_mex("model_from_text", char(text), char(baseFolder)));
+            [key, names] = callbackTable("add", options.Callbacks);
+            model = flukt.Model(flukt_mex("model_from_text", char(text), char(baseFolder), ...
+                                          key, names));
         end
 
-        function model = fromStruct(config, baseFolder)
+        function model = fromStruct(config, baseFolder, options)
             %FROMSTRUCT Sets up a model from a configuration given as a struct (or a
             %   containers.Map, for keys such as "geo.altitude"), encoded with jsonencode.
+            %   Callbacks= gives the MATLAB functions that the configuration names with
+            %   "callback": a struct (or a containers.Map) of names and function handles.
             arguments
                 config
                 baseFolder {mustBeTextScalar} = ""
+                options.Callbacks = struct()
             end
-            model = flukt.Model.fromText(encode(config), baseFolder);
+            model = flukt.Model.fromText(encode(config), baseFolder, Callbacks=options.Callbacks);
         end
     end
 
@@ -103,7 +117,8 @@ classdef Model < handle
             %   Outputs         variables recorded at the end of each run
             %   EventOutputs    variables recorded with each entry of the event log
             %   EndTime         run until this time if the configuration does not end itself
-            %   Threads         0 (the default) uses all; the results do not depend on it
+            %   Threads         0 (the default) uses all; the results do not depend on it.
+            %                   A model given MATLAB callbacks uses one
             %   KeepRecordings  keep each run's recordings (default false)
             %
             %   The result is a struct with Outputs (a table, a row per run), EndTime,
