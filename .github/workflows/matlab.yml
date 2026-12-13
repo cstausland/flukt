@@ -3,10 +3,13 @@ name: MATLAB
 # The MATLAB toolbox (docs/design/matlab_toolbox.md): build it on Linux, Windows and macOS with
 # the oldest MATLAB it supports and test it there, pack the three into one toolbox with the
 # newest MATLAB, install that on all three with the oldest and the newest MATLAB and test it
-# again, and fly the FMUs it makes in Simulink. MATLAB comes from MathWorks' actions, licensed
+# again, and fly the FMUs it makes in Simulink, with the Simulink example (examples/matlab/
+# simulink_fmu.m). MATLAB comes from MathWorks' actions, licensed
 # for public repositories. The Linux build runs in the image of the Linux wheels
 # (manylinux_2_28), for an old enough glibc. A run started by hand can also fly the FMUs that
-# the newest Flukt on PyPI makes, after a release.
+# the newest Flukt on PyPI makes, after a release. The release workflow (release.yml) calls this
+# one for the toolbox of a release: the artifact matlab-toolbox holds flukt-<version>.mltbx, for
+# the GitHub Release.
 
 on:
   push:
@@ -14,6 +17,11 @@ on:
     paths-ignore: ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", ".gitignore"]
   pull_request:
     paths-ignore: ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", ".gitignore"]
+  workflow_call:
+    inputs:
+      pypi_fmus:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       pypi_fmus:
@@ -21,8 +29,10 @@ on:
         type: boolean
         default: false
 
+# Called by the release workflow, github.workflow is that workflow's name: a release tried from
+# main is not cancelled by a push to main.
 concurrency:
-  group: matlab-${{ github.ref }}
+  group: matlab-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -125,11 +135,12 @@ jobs:
       - uses: matlab-actions/setup-matlab@v3
       - uses: matlab-actions/run-command@v3
         with:
-          command: addpath('bindings/matlab'); package_toolbox('toolbox', 'Flukt.mltbx')
+          command: addpath('bindings/matlab'); package_toolbox('toolbox', 'dist')
       - uses: actions/upload-artifact@v4
         with:
           name: matlab-toolbox
-          path: Flukt.mltbx
+          path: dist/*.mltbx
+          if-no-files-found: error
 
   install:
     name: Install (${{ matrix.name }}, ${{ matrix.release }})
@@ -150,14 +161,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: matlab-toolbox
+          path: dist
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: ${{ matrix.release }}
       - uses: matlab-actions/run-command@v3
         with:
           command: >
-            matlab.addons.install('Flukt.mltbx'); disp(matlab.addons.installedAddons());
-            addpath('tests/matlab'); run_tests()
+            file = dir('dist/flukt-*.mltbx'); matlab.addons.install(fullfile(file.folder, file.name));
+            disp(matlab.addons.installedAddons()); addpath('tests/matlab'); run_tests()
 
   simulink:
     name: Simulink (${{ matrix.name }}, ${{ matrix.release }})
@@ -183,7 +195,10 @@ jobs:
           products: Simulink
       - uses: matlab-actions/run-command@v3
         with:
-          command: addpath('toolbox'); addpath('tests/matlab'); simulink_fmu_check()
+          command: >
+            addpath('toolbox'); addpath('tests/matlab'); simulink_fmu_check();
+            addpath('examples/matlab'); for v = [2, 3], a = simulink_fmu(FmiVersion=v, Show=false);
+            assert(abs(a.Data(end) - 10113) < 5, 'the F-16 did not climb to 10113 ft'); end
       - uses: actions/setup-python@v6
         if: ${{ inputs.pypi_fmus && matrix.name == 'windows' }}
         with:

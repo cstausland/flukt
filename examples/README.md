@@ -1,6 +1,6 @@
 # Examples
 
-Each configuration runs with `flukt run <file> --out results`; the Python scripts with `python <file>`. `flukt examples --copy my_examples` (or `python -m flukt examples my_examples`) copies this folder, with its data, wherever you like; `flukt examples` lists the examples as this page does. All vehicles are made up, except NASA's public F-16.
+Each configuration runs with `flukt run <file> --out results`; the Python scripts with `python <file>`; the MATLAB functions in `matlab/` with Flukt's MATLAB toolbox (`docs/matlab.md`), after `addpath(flukt.example("matlab"))`. `flukt examples --copy my_examples` (or `python -m flukt examples my_examples`) copies this folder, with its data, wherever you like; `flukt examples` lists the examples as this page does. All vehicles are made up, except NASA's public F-16.
 
 Start with `flat_earth_rocket.jsonc`; `docs/user_guide.md` explains it part by part.
 
@@ -67,6 +67,17 @@ Start with `flat_earth_rocket.jsonc`; `docs/user_guide.md` explains it part by p
 | `optimize_launch_to_orbit.py` | Optimises the pitch program of `launch_to_orbit.jsonc` for the most mass left in orbit | SciPy |
 | `first_stage_impact.py` | Flies `launch_to_orbit.jsonc`, then the first stage it releases, in a run of its own, to the ground | |
 | `compare_with_astropy.py` | Runs `earth_orientation.jsonc` and checks its frames and dates against Astropy | Astropy |
+
+## MATLAB functions
+
+| File | What it shows | Needs |
+|---|---|---|
+| `matlab/plot_trajectory.m` | Runs `flat_earth_rocket.jsonc` and plots the flight, as `plot_trajectory.py` does | |
+| `matlab/camera_drone.m` | Two simulations stepped together: the drone films the parachute descent of `lua_recovery.jsonc`, as `camera_drone.py` does | |
+| `matlab/optimize_launch_to_orbit.m` | Optimises the pitch program of `launch_to_orbit.jsonc` for the most mass left in orbit: a differential evolution whose generations each run as one batch on all cores, then `fminsearch` | |
+| `matlab/first_stage_impact.m` | Flies `launch_to_orbit.jsonc`, then the first stage it releases, in a run of its own, to the ground, as `first_stage_impact.py` does | |
+| `matlab/pitch_autopilot.m` | The pitch autopilot of `controlled_rocket.jsonc` written in MATLAB, as a callback: a PID controller whose gains follow the dynamic pressure, compared with the configuration's | |
+| `matlab/simulink_fmu.m` | NASA's F-16 of `f16.jsonc` as an FMU in Simulink's FMU block, its autopilot told by a Step block to climb 100 ft (NASA's check case 13.1) | Simulink |
 
 ## Data
 

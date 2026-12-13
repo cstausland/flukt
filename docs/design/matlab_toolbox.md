@@ -59,7 +59,13 @@ lin = sim.linearize(Inputs=[...], Outputs=[...]);   % matrices and modes; an ss 
 
 It is not built on Flukt's C interface: that interface has no batches or Monte Carlo studies. The MATLAB classes are thin. They hold the handle of a C++ object in the MEX file and call it, and the MEX file frees the object when MATLAB deletes it.
 
-**Callbacks.** The MATLAB Data API hands a function handle to C++ as an object that C++ cannot call (`HANDLE_OBJECT_REF`). So the MEX file calls a MATLAB function of the toolbox by name instead (`feval`), with the callback's name and its inputs, and that function calls the handle that the simulation was given.
+**Callbacks.** The MATLAB Data API hands a function handle to C++ as an object that C++ cannot call (`HANDLE_OBJECT_REF`). So the MEX file calls a MATLAB function of the toolbox by name instead (`feval`), and that function calls the handle that the simulation was given:
+- `fromFile` and the other constructors give the handles to the private function `callbackTable`, which keeps them in a table and returns a number for them and their names. The MEX file sets the configuration up with a C++ function for each name, which calls `callbackTable` with that number, the callback's place among the names, and its inputs (a definition) or a context (a controller).
+- The models and simulations that use the handles share one C++ object that holds the number. When the last of them goes, the number is queued, and at the end of every call to the MEX file `callbackTable` forgets the handles. While it holds any, it is locked in memory (`mlock`), so that `clear functions` cannot lose them.
+- A controller is given a `flukt.ControllerContext`, with `Time`, `Phase` and the number of a C++ context that exists only during the call; its methods call the MEX file with that number. A controller that returns nothing keeps its rate. The MEX file checks what comes back: a definition must give one real number, a controller a number or nothing.
+- MATLAB can only be called on its own thread. Batch runs and Monte Carlo studies of a model or group given callbacks run on one thread, and a callback called on another thread (a group stepping its members on threads) fails with a message that says to use one.
+- A callback may call the MEX file again, to run another simulation, but not use an object that the call it is inside is using: that object is busy until the call returns. A model is held by shared ownership, so that deleting it from a callback does not pull it from under the run.
+- A call from C++ to MATLAB and back takes about 0.13 ms (R2022b, Windows): a definition costs about 0.14 ms per evaluation, a controller about 0.25 ms per run, against 3 µs for the built-in PID.
 
 **Platforms:**
 - Windows (`mexw64`), built with MSVC;
@@ -82,7 +88,7 @@ These are MATLAB's platforms today, since R2026a no longer runs on Intel Macs. T
 - the platforms (in R2026b: `Win64`, `Glnxa64`, `Mac` and `MatlabOnline`);
 - the oldest MATLAB release it works with.
 
-One toolbox holds the MEX files of all three platforms, so the same file installs everywhere. `bindings/matlab/package_toolbox.m` packs the folders that the three builds make (`<build>/matlab/toolbox`), and declares the platforms whose MEX files are there. The toolbox carries Flukt's licence and those of the libraries built into it, as the wheels do.
+One toolbox holds the MEX files of all three platforms, so the same file installs everywhere. `bindings/matlab/package_toolbox.m` packs the folders that the three builds make (`<build>/matlab/toolbox`) into `flukt-<version>.mltbx`, and declares the platforms whose MEX files are there. The toolbox carries Flukt's licence and those of the libraries built into it, as the wheels do.
 
 A toolbox file does not keep the permission to run a program on Linux and macOS, so the toolbox gives it back to its `flukt` program the first time it runs it. On Linux it runs the program without MATLAB's library path, which leads to MATLAB's older C++ runtime.
 
@@ -97,9 +103,11 @@ The trial (below) answered it: **MEX files run under the public-project licence*
 The tests (`tests/matlab/unit`, MATLAB's unit test framework; `tests/matlab/run_tests.m` runs them) check that:
 - the program and the MEX file write the same recording of an example, byte for byte, since both run the same C++ code;
 - results, studies, linear models, sensitivities, groups, saving and restoring, and errors come through as described, with the answers that `tests/python` checks where it has them;
+- MATLAB functions as definitions give what the same expression gives, bit for bit, and as controllers set, log and stop as described; errors and wrong results in them fail the run; studies with them run on one thread, and a group on threads says why it cannot; a callback cannot use its own simulation but can run another; saved runs continue with their callbacks; and nothing is kept once the simulations go (`CallbacksTest`);
+- the MATLAB examples run, with their answers (`ExamplesTest`);
 - a toolbox built in CI installs and runs.
 
-`.github/workflows/matlab.yml` runs them on every push. It builds the toolbox on the three platforms with the oldest releases and tests it there, packs it with the newest release, installs the package on the three with the oldest and the newest release and tests it again, and flies the FMUs that `flukt.exportFmu` makes in Simulink (R2022b and the newest release, on Linux and Windows). Started by hand with `pypi_fmus`, it also flies the FMUs of the newest Flukt on PyPI, to check a release.
+`.github/workflows/matlab.yml` runs them on every push. It builds the toolbox on the three platforms with the oldest releases and tests it there, packs it with the newest release, installs the package on the three with the oldest and the newest release and tests it again, and flies the FMUs that `flukt.exportFmu` makes in Simulink (R2022b and the newest release, on Linux and Windows): level, and climbing as `examples/matlab/simulink_fmu.m` tells them to. Started by hand with `pypi_fmus`, it also flies the FMUs of the newest Flukt on PyPI, to check a release.
 
 ## The trial
 
@@ -120,7 +128,7 @@ Not tried yet: **MATLAB Online**, which CI cannot run. A free MathWorks account 
 
 ## Releasing
 
-The release workflow builds the toolbox after the wheels and attaches it to the GitHub Release. Two optional steps would make it easier to find:
+The release workflow (`release.yml`) runs `matlab.yml` as one of its jobs: it builds, tests, packs, installs and tests the toolbox again, and keeps `flukt-<version>.mltbx` as the artifact `matlab-toolbox`. The GitHub Release is made with that file attached, next to the wheels on PyPI. Two optional steps would make it easier to find:
 
 - **MATLAB File Exchange.** File Exchange can follow a GitHub repository's releases, so each release appears there, and in MATLAB's Add-On Explorer, without uploads by hand. It needs a MathWorks account to link the repository once.
 - **MATLAB Online.** The toolbox can declare that it works there too, if its MEX file for Linux runs in MATLAB Online, which is not yet tried (above).
@@ -131,7 +139,7 @@ One milestone (30) in three parts, each tested and pushed:
 
 1. **The trial** above, and the decision on testing in CI. Done: CI tests the toolbox on every push.
 2. **The toolbox.** The MEX file and the classes, results as tables, studies, linear models, groups, errors, the program and FMU export, and the tests. Done: CI builds, packs, installs and tests it.
-3. **Callbacks in MATLAB, and the release.** MATLAB functions as controllers and variables. The packaging, the release workflow, `docs/matlab.md`, the MATLAB examples, and the README.
+3. **Callbacks in MATLAB, and the release.** MATLAB functions as controllers and variables. The packaging, the release workflow, `docs/matlab.md`, the MATLAB examples, and the README. Done: the next release carries the toolbox.
 
 ## Decisions
 

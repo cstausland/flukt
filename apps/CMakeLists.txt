@@ -2,7 +2,7 @@
 # of its own version (flukt docs, flukt guide, flukt examples), however it was installed. The
 # reference is not among them: the program generates it.
 set(FLUKT_EMBED_SCRIPT "${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake")
-set(FLUKT_EXAMPLE_EXTENSIONS "jsonc,csv,lua,py,md,c,h,txt,gfc")
+set(FLUKT_EXAMPLE_EXTENSIONS "jsonc,csv,lua,py,m,md,c,h,txt,gfc")
 file(GLOB FLUKT_DOC_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/docs/*.md")
 set(FLUKT_EXAMPLE_PATTERNS "")
 string(REPLACE "," ";" FLUKT_EXAMPLE_EXTENSION_LIST "${FLUKT_EXAMPLE_EXTENSIONS}")

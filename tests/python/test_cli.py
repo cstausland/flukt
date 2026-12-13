@@ -254,6 +254,9 @@ def test_the_examples_come_with_the_program(tmp_path):
     assert first["description"].startswith("The simplest complete flight")
     files = {e["file"] for e in listed}
     assert "rendezvous/rendezvous.jsonc" in files and "data/small_motor.csv" in files
+    drone = next(e for e in listed if e["file"] == "matlab/camera_drone.m")
+    assert drone["section"] == "MATLAB functions"
+    assert drone["description"].endswith("as `camera_drone.py` does")   # its "Needs" is empty
 
     text, _ = flukt_text("examples", "flat_earth_rocket")
     assert text == lf(EXAMPLES / "flat_earth_rocket.jsonc")

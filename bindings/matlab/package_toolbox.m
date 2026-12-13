@@ -1,15 +1,17 @@
-function package_toolbox(toolboxFolder, outputFile)
+function outputFile = package_toolbox(toolboxFolder, output)
 %PACKAGE_TOOLBOX Packs Flukt's MATLAB toolbox into a .mltbx file, for MATLAB's Add-On Manager
 %   and File Exchange. toolboxFolder holds the toolbox as the builds make it
 %   (bindings/matlab/CMakeLists.txt), merged from the platforms: +flukt with a MEX file and a
 %   bin/<arch> folder for each, examples, LICENSE and licenses. The toolbox declares the
 %   platforms whose MEX files are there, and takes its version from the MEX file of this one.
-%   Packing needs MATLAB R2023a or later (ToolboxOptions); the toolbox runs on R2022b and later.
+%   output is the file to write, or a folder to write flukt-<version>.mltbx into (default: the
+%   current folder); the file written is returned. Packing needs MATLAB R2023a or later
+%   (ToolboxOptions); the toolbox runs on R2022b and later.
 %
-%   matlab -batch "addpath('bindings/matlab'); package_toolbox('toolbox', 'Flukt.mltbx')"
+%   matlab -batch "addpath('bindings/matlab'); package_toolbox('toolbox', 'dist')"
 arguments
     toolboxFolder {mustBeTextScalar}
-    outputFile {mustBeTextScalar}
+    output {mustBeTextScalar} = "."
 end
 toolboxFolder = string(toolboxFolder);
 fprintf("MATLAB %s on %s\n", version, computer);
@@ -32,6 +34,13 @@ addpath(toolboxFolder);
 cleanup = onCleanup(@() rmpath(toolboxFolder));
 [toolboxVersion, revision] = flukt.version();
 fprintf("Flukt %s (%s)\n", toolboxVersion, revision);
+outputFile = string(output);
+if ~endsWith(outputFile, ".mltbx")
+    if ~isfolder(outputFile)
+        mkdir(outputFile);
+    end
+    outputFile = fullfile(outputFile, "flukt-" + toolboxVersion + ".mltbx");
+end
 
 % The toolbox's identifier, the same for every version: MATLAB knows a new version of it as
 % an update.

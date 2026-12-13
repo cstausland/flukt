@@ -1229,20 +1229,23 @@ std::string first_sentence(const std::string& text) {
     return end == std::string::npos ? text : text.substr(0, end + 1);
 }
 
-/// The cells of a Markdown table row: "| `a` | b |" -> {"`a`", "b"}.
+/// The cells of a Markdown table row: "| `a` | b |" -> {"`a`", "b"}, "| `a` | b | |" ->
+/// {"`a`", "b", ""}.
 std::vector<std::string> table_cells(std::string_view row) {
     std::vector<std::string> cells;
     if (!row.starts_with("| ") || !row.ends_with(" |")) {
         return cells;
     }
-    row = row.substr(2, row.size() - 4);
+    row = row.substr(2, row.size() - 3); // "`a` | b " or "`a` | b | "
     std::size_t start = 0;
     while (true) {
         const std::size_t bar = row.find(" | ", start);
-        cells.emplace_back(row.substr(start, bar == std::string_view::npos ? row.npos : bar - start));
         if (bar == std::string_view::npos) {
+            std::string_view last = row.substr(start);
+            cells.emplace_back(last.ends_with(' ') ? last.substr(0, last.size() - 1) : last);
             return cells;
         }
+        cells.emplace_back(row.substr(start, bar - start));
         start = bar + 3;
     }
 }

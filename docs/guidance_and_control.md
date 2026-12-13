@@ -30,7 +30,7 @@ Each controller is one of three kinds:
 |---|---|
 | `"type"` | A controller type registered in C++, such as the built-in `pid`, with its parameters |
 | `"lua"` | A Lua function: a name from the scripts, or a function written in place (see `lua.md`) |
-| `"callback"` | A function of the host program, in C++ or Python (see below) |
+| `"callback"` | A function of the host program, in C++, Python or MATLAB (see below) |
 
 **When it runs.** `"rate"` (runs per second) or `"period"` (seconds between runs) sets the schedule; one of them is required.
 - A controller runs as soon as it becomes active: at the start of the run, or when a phase begins in which it is active and was not active before. It then runs at its schedule.
@@ -106,6 +106,8 @@ sim = flukt.Simulation.from_file("config.jsonc", callbacks={"guidance": guidance
 The context offers `time`, `phase`, `get(name)`, `set(name, value)`, `log(text)` and `stop(reason)`, and is valid only during the call. In C++, fill a `flukt::Callbacks` and pass it in `SetupOptions::callbacks`. A C++ controller type can also be registered with `ModelRegistry::add`, as the built-in `pid` is.
 
 Python functions run with Python's global lock, which runs release otherwise. Batches with Python callbacks therefore work on several threads, but the Python parts run one at a time. An exception in a callback ends the run with its message (`flukt.SimulationError` in Python).
+
+In MATLAB, pass a struct of function handles, `flukt.Simulation.fromFile("config.jsonc", Callbacks=struct("guidance", @guidance))`; the context is a `flukt.ControllerContext` with `Time`, `Phase` and the same methods. MATLAB runs on one thread, so batches with MATLAB callbacks run their flights one after the other, and a group that steps its members on threads cannot call them (`matlab.md`).
 
 ## Several vehicles: stepping simulations together
 

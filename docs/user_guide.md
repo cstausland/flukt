@@ -25,6 +25,10 @@ python -c "import flukt; print(flukt.__version__, flukt.has_erfa, flukt.has_lua)
 
 The last line should print the version and `True True`: ERFA (precise Earth orientation, the Sun, the Moon and the planets) and Lua are built in.
 
+### The MATLAB toolbox
+
+For MATLAB R2022b or later (R2023b on macOS), the GitHub Releases after 0.4.1 carry the toolbox `flukt-<version>.mltbx`, one file for Windows, Linux and macOS, with the program `flukt` inside. Open it in MATLAB, or `matlab.addons.install("flukt-<version>.mltbx")`, and check it with `flukt.info()`. It needs no Python; `matlab.md` describes it.
+
 ### From the source code
 
 Where no wheel fits your platform, or for the newest code, pip builds Flukt from its source. You need a C++20 compiler: Visual Studio 2022 on Windows (the "Desktop development with C++" workload), GCC 11 or Clang 14 or newer on Linux, the command-line tools of Xcode 16 or newer on macOS. CMake 3.25 or newer is needed too; pip fetches it if it is missing. In the folder of the source code (`git clone https://github.com/cstausland/flukt.git`):
@@ -507,6 +511,7 @@ Vehicle files have a schema of their own, `schema/flukt-vehicle.schema.json`, an
 | `results.md` | The formats of results: JSON, CSV, Parquet and MAT |
 | `plugins.md` | Plugins: model and controller types in shared libraries, written in C or C++ |
 | `fmu.md` | FMUs (FMI 2.0 and 3.0, co-simulation): Flukt in Simulink and other tools |
+| `matlab.md` | The MATLAB toolbox: simulations, studies, groups, MATLAB functions as callbacks, FMUs in Simulink |
 | `cpp.md` | Flukt from a C++ program |
 | `aircraft.md` | Aerodynamic coefficients, air data, trim, DAVE-ML models |
 | `vehicle_physics.md` | Forces that depend on the accelerations (alpha-dot terms), added mass, rotors, propellers, parachutes, buoyancy, the terrain, landing gear, days off the standard atmosphere |
