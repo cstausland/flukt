@@ -51,7 +51,7 @@ lin = sim.linearize(Inputs=[...], Outputs=[...]);   % matrices and modes; an ss 
 - **MATLAB functions as callbacks.** A controller or a variable can be a MATLAB function, as it can be a Python function. A configuration names it (`{"callback": "schedule"}`), and the simulation is given the function handles. They run on MATLAB's own thread. A study that uses them runs its flights one after the other, since MATLAB cannot be called from Flukt's worker threads. Studies without callbacks use all cores.
 - **Documentation.** `help flukt.Simulation` works, and `docs/matlab.md` is the guide. MATLAB versions of the examples' Python scripts go in `examples/matlab`.
 
-**Simulink.** The FMUs already cover it, through Simulink's FMU block (Simulink Extras, FMU Import), which the trial checked: it runs Flukt's FMUs of FMI 2.0 and 3.0 in R2022b and R2026b, on Linux and Windows. A Simulink block of Flukt's own (an S-function) would come later, only if the FMU block falls short.
+**Simulink.** The FMUs already cover it, through Simulink's FMU block (Simulink Extras, FMU Import), which the trial checked: it runs Flukt's FMUs in R2022b and R2026b, on Linux and Windows. R2022b's block runs FMI 1.0 and 2.0 only: it loads an FMU of FMI 3.0 with a warning and holds the F-16 level, but when the input changes the run goes wrong (in `examples/matlab/simulink_fmu.m` the F-16 sinks to 8141 ft instead of climbing to 10113 ft). The newest release runs both versions. A Simulink block of Flukt's own (an S-function) would come later, only if the FMU block falls short.
 
 ## How it is built
 
@@ -107,7 +107,7 @@ The tests (`tests/matlab/unit`, MATLAB's unit test framework; `tests/matlab/run_
 - the MATLAB examples run, with their answers (`ExamplesTest`);
 - a toolbox built in CI installs and runs.
 
-`.github/workflows/matlab.yml` runs them on every push. It builds the toolbox on the three platforms with the oldest releases and tests it there, packs it with the newest release, installs the package on the three with the oldest and the newest release and tests it again, and flies the FMUs that `flukt.exportFmu` makes in Simulink (R2022b and the newest release, on Linux and Windows): level, and climbing as `examples/matlab/simulink_fmu.m` tells them to. Started by hand with `pypi_fmus`, it also flies the FMUs of the newest Flukt on PyPI, to check a release.
+`.github/workflows/matlab.yml` runs them on every push. It builds the toolbox on the three platforms with the oldest releases and tests it there, packs it with the newest release, installs the package on the three with the oldest and the newest release and tests it again, and flies the FMUs that `flukt.exportFmu` makes in Simulink (R2022b and the newest release, on Linux and Windows): level, and climbing as `examples/matlab/simulink_fmu.m` tells them to; FMI 3.0 only in the newest release. Started by hand with `pypi_fmus`, it also flies the FMUs of the newest Flukt on PyPI, to check a release.
 
 ## The trial
 

@@ -197,7 +197,9 @@ jobs:
         with:
           command: >
             addpath('toolbox'); addpath('tests/matlab'); simulink_fmu_check();
-            addpath('examples/matlab'); for v = [2, 3], a = simulink_fmu(FmiVersion=v, Show=false);
+            addpath('examples/matlab'); versions = [2, 3];
+            if isMATLABReleaseOlderThan('R2023a'), versions = 2; end;
+            for v = versions, a = simulink_fmu(FmiVersion=v, Show=false);
             assert(abs(a.Data(end) - 10113) < 5, 'the F-16 did not climb to 10113 ft'); end
       - uses: actions/setup-python@v6
         if: ${{ inputs.pypi_fmus && matrix.name == 'windows' }}

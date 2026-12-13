@@ -164,7 +164,7 @@ flukt.exportFmu(flukt.example("f16.jsonc"), "f16.fmu", FmiVersion=2, ...
                 Inputs="f16_control.altCmd", Outputs=["geo.altitude", "aero.airspeed"]);
 ```
 
-The block takes the name of an FMU on MATLAB's path. `examples/matlab/simulink_fmu.m` builds a model around the F-16's FMU, with a Step block that tells its autopilot to climb, and runs it. MATLAB R2022b runs FMUs of FMI 2.0 and 3.0, and warns, for FMI 3.0, that it does not know the version number; the run is the same. An FMU cannot call MATLAB functions: a configuration with callbacks cannot become one, and the program cannot run it.
+The block takes the name of an FMU on MATLAB's path. `examples/matlab/simulink_fmu.m` builds a model around the F-16's FMU, with a Step block that tells its autopilot to climb, and runs it. Simulink in R2022b runs FMUs of FMI 1.0 and 2.0 only: use `FmiVersion=2` there. It does load an FMU of FMI 3.0, with a warning that it cannot read the version, but a run whose input changes goes wrong. The newest release runs both versions. An FMU cannot call MATLAB functions: a configuration with callbacks cannot become one, and the program cannot run it.
 
 ## Other functions
 

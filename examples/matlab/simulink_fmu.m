@@ -7,11 +7,16 @@ function altitude = simulink_fmu(options)
 %   around it and runs it. It needs Simulink.
 %
 %   simulink_fmu                  % builds the model, opens it, runs it and plots the climb
-%   simulink_fmu(FmiVersion=3)    % the same with FMI 3.0
+%   simulink_fmu(FmiVersion=3)    % the same with FMI 3.0 (not in R2022b: its Simulink runs
+%                                 % FMUs of FMI 1.0 and 2.0 only)
 %   simulink_fmu(Show=false)      % without opening the model or plotting
 arguments
     options.FmiVersion (1,1) double {mustBeMember(options.FmiVersion, [2, 3])} = 2
     options.Show (1,1) logical = true
+end
+if options.FmiVersion == 3 && isMATLABReleaseOlderThan("R2023a")
+    error("flukt:usage", "Simulink in MATLAB R%s runs FMUs of FMI 1.0 and 2.0 only; " + ...
+          "use FmiVersion=2.", version("-release"));
 end
 % The F-16 of f16.jsonc with the autopilot of its simple control system engaged from the start,
 % holding the equivalent airspeed and the heading of 45 degrees, and the altitude it is given:
