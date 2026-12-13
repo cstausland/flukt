@@ -34,7 +34,7 @@ This installs the Python package and the command-line program `flukt`, from read
 
 ### In MATLAB
 
-The MATLAB toolbox runs Flukt's C++ library in MATLAB R2022b or later, without Python: simulations, results as tables with units, batch runs and Monte Carlo studies, linear models, groups, MATLAB functions as controllers, and FMUs for Simulink. It is one file for Windows, Linux and macOS, `flukt-<version>.mltbx`, attached to the [GitHub Releases](https://github.com/cstausland/flukt/releases) after 0.4.1; open it in MATLAB to install it. See [docs/matlab.md](docs/matlab.md).
+The MATLAB toolbox runs Flukt's C++ library in MATLAB R2022b or later, without Python: simulations, results as tables with units, batch runs and Monte Carlo studies, linear models, groups, MATLAB functions as controllers, and FMUs for Simulink. It is one file for Windows, Linux and macOS, `flukt-<version>.mltbx`, attached to the [GitHub Releases](https://github.com/cstausland/flukt/releases) from 0.5.0 on; open it in MATLAB to install it. See [docs/matlab.md](docs/matlab.md).
 
 ```matlab
 sim = flukt.Simulation.fromFile(flukt.example("flat_earth_rocket.jsonc"));

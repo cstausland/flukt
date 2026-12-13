@@ -11,7 +11,7 @@ plot(r.time, r.("geo.altitude"))
 
 ## Installing
 
-The GitHub Releases of Flukt after 0.4.1 carry the toolbox, `flukt-<version>.mltbx`: one file for every platform. Open it in MATLAB (double-click it in the Current Folder browser), or:
+The GitHub Releases of Flukt from 0.5.0 on carry the toolbox, `flukt-<version>.mltbx`: one file for every platform. Open it in MATLAB (double-click it in the Current Folder browser), or:
 
 ```matlab
 matlab.addons.install("flukt-<version>.mltbx");
