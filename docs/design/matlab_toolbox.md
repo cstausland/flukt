@@ -124,7 +124,7 @@ December 2026: a first MEX file and the script `tests/matlab/trial.m`, run by th
 
 Three things had to change on the way, all described above: the Windows runtime (`_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR`, for all of Flukt), MATLAB's engine library on macOS, and the platform names of `ToolboxOptions`.
 
-Not tried yet: **MATLAB Online**, which CI cannot run. A free MathWorks account can (MATLAB Online basic, 20 hours a month): upload the toolbox, install it, and run the trial.
+**MATLAB Online**, which CI cannot run, was tried by hand with 0.5.0 (December 2026, with a free account): the toolbox installs, and its Linux MEX file runs simulations, callbacks and FMU export. But MATLAB Online empties the Linux program when it installs a toolbox: of its 124 files only that one, while the MEX file, the libraries, the macOS program and `LICENSE` arrive whole. A copy unpacked into `/tmp` runs. So since 0.5.1 the toolbox also carries the Linux program compressed (`flukt.gz`, made by `package_toolbox.m`), and unpacks it into a temporary folder when the installed program is empty (`+flukt/private/binaryFile.m`). A test in the Linux install jobs empties the installed program and runs the copy.
 
 ## Releasing
 
@@ -134,7 +134,7 @@ The release workflow (`release.yml`) runs `matlab.yml` as one of its jobs: it bu
   - the toolbox's version must be the release's, as major.minor.patch; labels such as `2-beta` are not recognised;
   - the `.mltbx` must be attached when the release is made: a release that File Exchange has taken without one is offered as the source zip;
   - licences other than BSD (here MIT) are allowed for submissions linked to GitHub.
-- **MATLAB Online.** The toolbox can declare that it works there too, if its MEX file for Linux runs in MATLAB Online, which is not yet tried (above).
+- **MATLAB Online.** The toolbox declares that it works there, as tried (above); File Exchange gives every entry a button that opens it in MATLAB Online.
 
 ## The plan
 

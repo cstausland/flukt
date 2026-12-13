@@ -20,6 +20,31 @@ classdef ProgramTest < FluktTestCase
             test.verifyError(@() quietly(@() flukt.program("no-such-command")), "flukt:program");
         end
 
+        function runsItsPackedCopyWhenTheProgramIsEmpty(test)
+            % MATLAB Online empties the Linux program when it installs the toolbox; a packed
+            % toolbox (package_toolbox.m) carries it compressed too, and runs that instead.
+            test.assumeTrue(isunix && ~ismac, "only the Linux program has a packed copy");
+            info = flukt.info();
+            program = fullfile(info.Folder, "+flukt", "private", "bin", "glnxa64", "flukt");
+            test.assumeTrue(isfile(program + ".gz"), "not a packed toolbox");
+            saved = fullfile(test.Folder, "flukt");
+            copyfile(program, saved);
+            test.addTeardown(@() restoreProgram(saved, program));
+            fclose(fopen(program, "w"));   % as MATLAB Online leaves it
+            emptied = dir(program);
+            test.assertEqual(emptied.bytes, 0);
+
+            [status, output] = flukt.program("version");
+            test.verifyEqual(status, 0);
+            test.verifySubstring(output, flukt.version());
+            info = flukt.info();
+            test.verifyNotEqual(info.Program, string(program));
+            test.verifyTrue(startsWith(info.Program, tempdir));
+            summary = flukt.run(test.example("flat_earth_rocket.jsonc"), ...
+                                Out=fullfile(test.Folder, "out"));
+            test.verifyTrue(summary.ok);
+        end
+
         function writesWhatTheMexFileComputes(test)
             % The same configuration through the program and through the MEX file: the same
             % file, byte for byte, and the same numbers, bit for bit.
@@ -77,4 +102,10 @@ end
 function quietly(f)
 % Calls f, keeping what it writes out of the tests' report.
 evalc("f()");
+end
+
+function restoreProgram(saved, program)
+% Puts the toolbox's program back, as it was installed.
+copyfile(saved, program);
+fileattrib(program, "+x", "u");
 end

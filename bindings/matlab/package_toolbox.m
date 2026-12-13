@@ -29,6 +29,14 @@ for k = 1:numel(platforms)
 end
 assert(any(present), "flukt:package", "no MEX files in %s", private);
 
+% MATLAB Online empties the Linux program when it installs a toolbox. A compressed copy goes
+% with it, which the toolbox unpacks there (+flukt/private/binaryFile.m).
+linuxProgram = fullfile(private, platforms(2).program);
+if isfile(linuxProgram)
+    gzip(linuxProgram);
+    fprintf("Packed copy of the Linux program: %s.gz\n", linuxProgram);
+end
+
 % The version, from this platform's MEX file.
 addpath(toolboxFolder);
 cleanup = onCleanup(@() rmpath(toolboxFolder));

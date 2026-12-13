@@ -2,6 +2,11 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, MATLAB, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
+## 0.5.1 (2026-12-13)
+
+- **Fixed: the MATLAB toolbox's `flukt` program works in MATLAB Online.** MATLAB Online empties the Linux program when it installs a toolbox, so `flukt.run`, `flukt.program` and `flukt.download` did nothing there (simulations, callbacks and FMU export worked). The toolbox now also carries the program compressed and unpacks it into a temporary folder when the installed one is empty.
+- The MATLAB guide (`docs/matlab.md`) says how to install the toolbox in MATLAB Online, and to restart MATLAB before updating or uninstalling it.
+
 ## 0.5.0 (2026-12-13)
 
 - **The MATLAB toolbox** (`docs/matlab.md`): `flukt-<version>.mltbx`, attached to each GitHub Release from this version on, one file for Windows, Linux and macOS that carries the program and the FMU library too. It runs Flukt's C++ library in MATLAB R2022b and later (R2023b on macOS), without Python: `flukt.Simulation`, `flukt.Model` and `flukt.Group` as in Python, with results and event logs as tables with units, batch runs and Monte Carlo studies on all cores, linear models, sensitivities, saving and restoring, MATLAB errors with identifiers (`flukt:config`, `flukt:simulation`), and the `flukt` program and FMU export (`flukt.run`, `flukt.exportFmu`). MATLAB functions serve as callbacks, as Python functions do: as definitions of variables and as controllers, given to `fromFile` and the other constructors as `Callbacks=struct("guidance", @guidance)`; a controller is given a `flukt.ControllerContext`. They run on MATLAB's thread, so studies of a model or group given them run their flights one after the other. `examples/matlab` holds MATLAB versions of four of the Python scripts, among them a launcher's pitch program optimised and a first stage's impact point, and two more: a pitch autopilot in MATLAB whose gains follow the dynamic pressure, and the F-16's FMU climbing in Simulink. From the source: `-DFLUKT_BUILD_MATLAB=ON` builds it into `<build>/matlab/toolbox` (`docs/design/matlab_toolbox.md`).

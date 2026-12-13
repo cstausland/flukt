@@ -20,6 +20,16 @@ flukt.info()      % its version, its folder, and the program and FMU library it 
 
 It needs MATLAB R2022b or later on Windows (x86-64) and Linux (x86-64, glibc 2.26 or later), and R2023b or later on macOS 13.3 or later (Apple silicon). No other toolbox: with the Control System Toolbox, a linear model becomes an `ss` object; with Simulink, Flukt's FMUs run in its FMU block. The toolbox carries the `flukt` program and the FMU library too, so nothing else needs installing. A new version installs over the old one; the Add-On Manager uninstalls it. Restart MATLAB before updating or uninstalling if Flukt has been used since it started: on Windows, MATLAB holds the toolbox's MEX file until it exits, so the old files cannot be removed and stay behind.
 
+In MATLAB Online, download and install it in one go:
+
+```matlab
+file = websave("flukt-<version>.mltbx", ...
+    "https://github.com/cstausland/flukt/releases/download/v<version>/flukt-<version>.mltbx");
+matlab.addons.install(file);
+```
+
+MATLAB Online empties the `flukt` program when it installs the toolbox, so the toolbox carries a compressed copy and unpacks it into a temporary folder the first time it is needed (from 0.5.1; with 0.5.0, `flukt.run`, `flukt.program` and `flukt.download` do not work there).
+
 To build it from the source, configure with `-DFLUKT_BUILD_MATLAB=ON` (CMake finds MATLAB; `Matlab_ROOT_DIR` chooses one), build, and `addpath("<build>/matlab/toolbox")`.
 
 `help flukt` lists what the toolbox has; `help flukt.Simulation` and the like describe each part. The examples come with it: `flukt.example("six_dof_rocket.jsonc")` is the path of one, and `examples/matlab` holds MATLAB functions (`examples/README.md`), most of them versions of the Python scripts, which `addpath(flukt.example("matlab"))` makes callable.

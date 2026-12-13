@@ -28,6 +28,7 @@ if ~isfile(file)
           base + extensions.(arch), file, variable);
 end
 if name == "program" && ~ispc
+    file = unpackedIfEmpty(file);
     % A toolbox file does not keep the permission to run the program on Linux and macOS.
     [~, attributes] = fileattrib(file);
     if ~attributes.UserExecute
@@ -37,4 +38,28 @@ if name == "program" && ~ispc
         end
     end
 end
+end
+
+function file = unpackedIfEmpty(file)
+% MATLAB Online empties the Linux program when it installs the toolbox. The toolbox carries
+% it compressed too (package_toolbox.m), as <program>.gz, which is then unpacked into a
+% temporary folder of this session, once.
+persistent unpacked
+info = dir(file);
+if info.bytes > 0
+    return
+end
+if ~isempty(unpacked) && isfile(unpacked)
+    file = unpacked;
+    return
+end
+packed = file + ".gz";
+if ~isfile(packed)
+    error("flukt:usage", "%s is empty, and the toolbox has no packed copy of it (%s)", ...
+          file, packed);
+end
+folder = tempname;
+mkdir(folder);
+unpacked = string(gunzip(packed, folder));
+file = unpacked;
 end
