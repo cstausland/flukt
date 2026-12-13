@@ -7,7 +7,7 @@
 
 Flukt (Norwegian for "flight") is a C++ library for simulating a single rigid body in flight: aircraft, missiles, rockets inside and outside the atmosphere, and satellites. It is a framework rather than a fixed simulator: the forces, models, integrator, integration frame, flight phases, guidance code and outputs are chosen at runtime, mostly through a JSON configuration file.
 
-It is meant to be used from C++, Python and the browser (WebAssembly), and as the engine inside other tools. Several bodies flown together (a spacecraft and a station, an aircraft and a chase drone) are a group of single-body simulations, which can see each other directly or through sensors such as radars.
+It is meant to be used from C++, Python, MATLAB and the browser (WebAssembly), and as the engine inside other tools. Several bodies flown together (a spacecraft and a station, an aircraft and a chase drone) are a group of single-body simulations, which can see each other directly or through sensors such as radars.
 
 **Status:** version 0.x, in early development. The configuration format and the interfaces may still change before 1.0; [CHANGELOG.md](CHANGELOG.md) notes every change. Questions, problems and comparisons with other tools are welcome as issues ([CONTRIBUTING.md](CONTRIBUTING.md)).
 

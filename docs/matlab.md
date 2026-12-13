@@ -18,7 +18,7 @@ matlab.addons.install("flukt-<version>.mltbx");
 flukt.info()      % its version, its folder, and the program and FMU library it carries
 ```
 
-It needs MATLAB R2022b or later on Windows (x86-64) and Linux (x86-64, glibc 2.26 or later), and R2023b or later on macOS 13.3 or later (Apple silicon). No other toolbox: with the Control System Toolbox, a linear model becomes an `ss` object; with Simulink, Flukt's FMUs run in its FMU block. The toolbox carries the `flukt` program and the FMU library too, so nothing else needs installing. A new version installs over the old one; the Add-On Manager uninstalls it.
+It needs MATLAB R2022b or later on Windows (x86-64) and Linux (x86-64, glibc 2.26 or later), and R2023b or later on macOS 13.3 or later (Apple silicon). No other toolbox: with the Control System Toolbox, a linear model becomes an `ss` object; with Simulink, Flukt's FMUs run in its FMU block. The toolbox carries the `flukt` program and the FMU library too, so nothing else needs installing. A new version installs over the old one; the Add-On Manager uninstalls it. Restart MATLAB before updating or uninstalling if Flukt has been used since it started: on Windows, MATLAB holds the toolbox's MEX file until it exits, so the old files cannot be removed and stay behind.
 
 To build it from the source, configure with `-DFLUKT_BUILD_MATLAB=ON` (CMake finds MATLAB; `Matlab_ROOT_DIR` chooses one), build, and `addpath("<build>/matlab/toolbox")`.
 

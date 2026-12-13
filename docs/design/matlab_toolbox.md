@@ -130,7 +130,10 @@ Not tried yet: **MATLAB Online**, which CI cannot run. A free MathWorks account 
 
 The release workflow (`release.yml`) runs `matlab.yml` as one of its jobs: it builds, tests, packs, installs and tests the toolbox again, and keeps `flukt-<version>.mltbx` as the artifact `matlab-toolbox`. The GitHub Release is made with that file attached, next to the wheels on PyPI. Two optional steps would make it easier to find:
 
-- **MATLAB File Exchange.** File Exchange can follow a GitHub repository's releases, so each release appears there, and in MATLAB's Add-On Explorer, without uploads by hand. It needs a MathWorks account to link the repository once.
+- **MATLAB File Exchange.** File Exchange can follow a GitHub repository's releases, so each release appears there, and in MATLAB's Add-On Explorer, without uploads by hand. The maintainer links the repository once, from a MathWorks account: the Community profile, "Publish", link a GitHub repository, with the option "GitHub Releases" (MathWorks' recommendation; "Default branch" would hand out unreleased code). MathWorks' rules ("About File Exchange"):
+  - the toolbox's version must be the release's, as major.minor.patch; labels such as `2-beta` are not recognised;
+  - the `.mltbx` must be attached when the release is made: a release that File Exchange has taken without one is offered as the source zip;
+  - licences other than BSD (here MIT) are allowed for submissions linked to GitHub.
 - **MATLAB Online.** The toolbox can declare that it works there too, if its MEX file for Linux runs in MATLAB Online, which is not yet tried (above).
 
 ## The plan
