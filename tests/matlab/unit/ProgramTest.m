@@ -29,7 +29,10 @@ classdef ProgramTest < FluktTestCase
             test.assumeTrue(isfile(program + ".gz"), "not a packed toolbox");
             saved = fullfile(test.Folder, "flukt");
             copyfile(program, saved);
-            test.addTeardown(@() restoreProgram(saved, program));
+            % Newer releases install add-ons read-only.
+            [~, attributes] = fileattrib(program);
+            test.addTeardown(@() restoreProgram(saved, program, attributes.UserWrite));
+            fileattrib(program, "+w", "u");
             fclose(fopen(program, "w"));   % as MATLAB Online leaves it
             emptied = dir(program);
             test.assertEqual(emptied.bytes, 0);
@@ -104,8 +107,11 @@ function quietly(f)
 evalc("f()");
 end
 
-function restoreProgram(saved, program)
+function restoreProgram(saved, program, writable)
 % Puts the toolbox's program back, as it was installed.
-copyfile(saved, program);
+copyfile(saved, program, "f");
 fileattrib(program, "+x", "u");
+if ~writable
+    fileattrib(program, "-w", "u");
+end
 end
