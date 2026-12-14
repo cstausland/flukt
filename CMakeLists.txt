@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(flukt
-    VERSION 0.5.1
+    VERSION 0.5.2
     DESCRIPTION "Flukt, a simulation framework for flying rigid bodies"
     LANGUAGES C CXX)
 

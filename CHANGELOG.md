@@ -2,7 +2,7 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, MATLAB, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
-## Unreleased
+## 0.5.2 (2026-12-14)
 
 - **Fixed: the MATLAB toolbox's `flukt` program works in MATLAB Online right after the install.** With 0.5.1 it was killed as it started (`flukt.run` then failed with a `jsondecode` error) until some minutes after the install. The toolbox now tries the installed program once per session and runs the packed copy where it does not run.
 - `flukt.run` in MATLAB says that the program ended without its report, with its status (`flukt:program`), where it used to fail in `jsondecode`.
