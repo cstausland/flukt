@@ -18,6 +18,14 @@ if echo
 else
     [status, output] = system(command);
 end
+if status == 137
+    % Killed (SIGKILL), which the program never does itself. MATLAB Online does it to programs
+    % that do not come with it, once they do more than start (docs/design/matlab_toolbox.md).
+    error("flukt:program", "the flukt program was stopped from outside (status 137). " + ...
+          "MATLAB Online stops programs that do not come with it, so flukt.run, " + ...
+          "flukt.program and flukt.download do not work there; flukt.Simulation, " + ...
+          "flukt.Model and flukt.Group run inside MATLAB (docs/matlab.md).");
+end
 end
 
 function q = quote(s)

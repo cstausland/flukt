@@ -20,37 +20,27 @@ classdef ProgramTest < FluktTestCase
             test.verifyError(@() quietly(@() flukt.program("no-such-command")), "flukt:program");
         end
 
-        function runsItsPackedCopyWhenTheProgramIsEmpty(test)
-            % MATLAB Online emptied the Linux program when it installed the toolbox (0.5.0); a
-            % packed toolbox (package_toolbox.m) carries it compressed too, and runs that.
-            program = replaceProgram(test, "");
-            emptied = dir(program);
-            test.assertEqual(emptied.bytes, 0);
-            verifyRunsThePackedCopy(test, program);
-        end
-
-        function runsItsPackedCopyWhenTheProgramIsKilled(test)
-            % MATLAB Online killed the Linux program it had installed, for some minutes after
-            % the install (0.5.1).
-            program = replaceProgram(test, "#!/bin/sh" + newline + "kill -9 $$" + newline);
-            verifyRunsThePackedCopy(test, program);
-        end
-
         function reportsAProgramThatStopsWithoutItsReport(test)
             % A program that ends without writing its report: flukt:program, with the status.
-            if ispc
-                program = fullfile(test.Folder, "stops.bat");
-                writelines("@exit /b 3", program);
-            else
-                program = fullfile(test.Folder, "stops");
-                writelines(["#!/bin/sh", "exit 3"], program);
-                fileattrib(program, "+x", "u");
-            end
-            previous = getenv("FLUKT_PROGRAM");
-            test.addTeardown(@() setenv("FLUKT_PROGRAM", previous));
-            setenv("FLUKT_PROGRAM", program);
+            useProgram(test, "stops", ["#!/bin/sh", "exit 3"], "@exit /b 3");
             test.verifyError(@() runWithOutput(test.example("flat_earth_rocket.jsonc"), ...
                                                Out=test.Folder), "flukt:program");
+        end
+
+        function reportsAProgramStoppedFromOutside(test)
+            % MATLAB Online kills programs that do not come with it (status 137): an error
+            % that says so, from every function that runs the program.
+            useProgram(test, "killed", ["#!/bin/sh", "kill -9 $$"], "@exit /b 137");
+            test.verifyError(@() runWithOutput(test.example("flat_earth_rocket.jsonc"), ...
+                                               Out=test.Folder), "flukt:program");
+            test.verifyError(@() quietly(@() flukt.program("version")), "flukt:program");
+            try
+                [~, ~] = flukt.program("version");
+                test.verifyFail("flukt.program returned for a program stopped from outside");
+            catch problem
+                test.verifyEqual(string(problem.identifier), "flukt:program");
+                test.verifySubstring(problem.message, "MATLAB Online");
+            end
         end
 
         function writesWhatTheMexFileComputes(test)
@@ -112,41 +102,18 @@ function quietly(f)
 evalc("f()");
 end
 
-function program = replaceProgram(test, content)
-% Replaces the installed Linux program of a packed toolbox with content, as MATLAB Online
-% leaves it, until the test ends.
-test.assumeTrue(isunix && ~ismac, "only the Linux program has a packed copy");
-info = flukt.info();
-program = fullfile(info.Folder, "+flukt", "private", "bin", "glnxa64", "flukt");
-test.assumeTrue(isfile(program + ".gz"), "not a packed toolbox");
-saved = fullfile(test.Folder, "flukt");
-copyfile(program, saved);
-% Newer releases install add-ons read-only.
-[~, attributes] = fileattrib(program);
-test.addTeardown(@() restoreProgram(test, saved, program, attributes.UserWrite));
-fileattrib(program, "+w", "u");
-file = fopen(program, "w");
-fwrite(file, char(content));
-fclose(file);
+function useProgram(test, name, script, batch)
+% Makes FLUKT_PROGRAM name a stand-in for the flukt program until the test ends: a shell
+% script, or a batch file on Windows.
+if ispc
+    program = fullfile(test.Folder, name + ".bat");
+    writelines(batch, program);
+else
+    program = fullfile(test.Folder, name);
+    writelines(script, program);
+    fileattrib(program, "+x", "u");
 end
-
-function verifyRunsThePackedCopy(test, program)
-[status, output] = flukt.program("version");
-test.verifyEqual(status, 0);
-test.verifySubstring(output, flukt.version());
-info = flukt.info();
-test.verifyNotEqual(info.Program, string(program));
-test.verifyTrue(startsWith(info.Program, tempdir));
-summary = flukt.run(test.example("flat_earth_rocket.jsonc"), Out=fullfile(test.Folder, "out"));
-test.verifyTrue(summary.ok);
-end
-
-function restoreProgram(test, saved, program, writable)
-% Puts the toolbox's program back, as it was installed, and sees that it is run again.
-copyfile(saved, program, "f");
-fileattrib(program, "+x", "u");
-if ~writable
-    fileattrib(program, "-w", "u");
-end
-test.verifyEqual(flukt.info().Program, string(program));
+previous = getenv("FLUKT_PROGRAM");
+test.addTeardown(@() setenv("FLUKT_PROGRAM", previous));
+setenv("FLUKT_PROGRAM", program);
 end

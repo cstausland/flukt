@@ -28,7 +28,7 @@ file = websave("flukt-<version>.mltbx", ...
 matlab.addons.install(file);
 ```
 
-MATLAB Online cannot run the `flukt` program it installs with the toolbox, at least for some minutes after the install. So the toolbox carries a compressed copy too: the first time the program is needed in a session it is tried, and where it does not run, the copy is unpacked into a temporary folder and run instead (from 0.5.2; with 0.5.0, `flukt.run`, `flukt.program` and `flukt.download` do not work there, and with 0.5.1 not in the first minutes after the install).
+In MATLAB Online the toolbox runs simulations, callbacks and FMU export, but not the `flukt` program: MATLAB Online stops programs that do not come with it once they do more than start. So `flukt.run`, `flukt.program` and `flukt.download` do not work there, and say so (from 0.5.3). `flukt.Simulation`, `flukt.Model` and `flukt.Group` run the same configurations inside MATLAB.
 
 To build it from the source, configure with `-DFLUKT_BUILD_MATLAB=ON` (CMake finds MATLAB; `Matlab_ROOT_DIR` chooses one), build, and `addpath("<build>/matlab/toolbox")`.
 

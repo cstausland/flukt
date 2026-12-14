@@ -2,6 +2,10 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, MATLAB, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
+## 0.5.3 (2026-12-14)
+
+- **MATLAB Online: the toolbox's `flukt` program does not run there, and the toolbox now says so.** Tests with 0.5.2 showed that MATLAB Online stops programs that do not come with it once they do more than start; 0.5.1 and 0.5.2 had blamed the install. Where the program is stopped from outside, `flukt.run`, `flukt.program` and `flukt.download` raise an error that says so (`flukt:program`). Simulations, callbacks and FMU export work in MATLAB Online. The compressed copy of the Linux program that 0.5.1 added is gone again, and the toolbox no longer tries the program once per session.
+
 ## 0.5.2 (2026-12-14)
 
 - **Fixed: the MATLAB toolbox's `flukt` program works in MATLAB Online right after the install.** With 0.5.1 it was killed as it started (`flukt.run` then failed with a `jsondecode` error) until some minutes after the install. The toolbox now tries the installed program once per session and runs the packed copy where it does not run.
