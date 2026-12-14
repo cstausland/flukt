@@ -33,7 +33,13 @@ if nargout == 0
     return
 end
 [status, output] = runProgram([args, "--json"], false);
-answer = jsondecode(output);
+try
+    answer = jsondecode(output);
+catch
+    % The program stopped without its report (it was killed, for example).
+    error("flukt:program", "flukt run ended with status %d and wrote no report: %s", status, ...
+          strtrim(output));
+end
 if isfield(answer, "error")
     % The identifiers of the toolbox's other errors: flukt:config for a configuration or file
     % that is wrong, flukt:usage for a wrong call, flukt:error for anything else.

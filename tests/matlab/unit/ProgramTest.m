@@ -21,31 +21,36 @@ classdef ProgramTest < FluktTestCase
         end
 
         function runsItsPackedCopyWhenTheProgramIsEmpty(test)
-            % MATLAB Online empties the Linux program when it installs the toolbox; a packed
-            % toolbox (package_toolbox.m) carries it compressed too, and runs that instead.
-            test.assumeTrue(isunix && ~ismac, "only the Linux program has a packed copy");
-            info = flukt.info();
-            program = fullfile(info.Folder, "+flukt", "private", "bin", "glnxa64", "flukt");
-            test.assumeTrue(isfile(program + ".gz"), "not a packed toolbox");
-            saved = fullfile(test.Folder, "flukt");
-            copyfile(program, saved);
-            % Newer releases install add-ons read-only.
-            [~, attributes] = fileattrib(program);
-            test.addTeardown(@() restoreProgram(saved, program, attributes.UserWrite));
-            fileattrib(program, "+w", "u");
-            fclose(fopen(program, "w"));   % as MATLAB Online leaves it
+            % MATLAB Online emptied the Linux program when it installed the toolbox (0.5.0); a
+            % packed toolbox (package_toolbox.m) carries it compressed too, and runs that.
+            program = replaceProgram(test, "");
             emptied = dir(program);
             test.assertEqual(emptied.bytes, 0);
+            verifyRunsThePackedCopy(test, program);
+        end
 
-            [status, output] = flukt.program("version");
-            test.verifyEqual(status, 0);
-            test.verifySubstring(output, flukt.version());
-            info = flukt.info();
-            test.verifyNotEqual(info.Program, string(program));
-            test.verifyTrue(startsWith(info.Program, tempdir));
-            summary = flukt.run(test.example("flat_earth_rocket.jsonc"), ...
-                                Out=fullfile(test.Folder, "out"));
-            test.verifyTrue(summary.ok);
+        function runsItsPackedCopyWhenTheProgramIsKilled(test)
+            % MATLAB Online killed the Linux program it had installed, for some minutes after
+            % the install (0.5.1).
+            program = replaceProgram(test, "#!/bin/sh" + newline + "kill -9 $$" + newline);
+            verifyRunsThePackedCopy(test, program);
+        end
+
+        function reportsAProgramThatStopsWithoutItsReport(test)
+            % A program that ends without writing its report: flukt:program, with the status.
+            if ispc
+                program = fullfile(test.Folder, "stops.bat");
+                writelines("@exit /b 3", program);
+            else
+                program = fullfile(test.Folder, "stops");
+                writelines(["#!/bin/sh", "exit 3"], program);
+                fileattrib(program, "+x", "u");
+            end
+            previous = getenv("FLUKT_PROGRAM");
+            test.addTeardown(@() setenv("FLUKT_PROGRAM", previous));
+            setenv("FLUKT_PROGRAM", program);
+            test.verifyError(@() runWithOutput(test.example("flat_earth_rocket.jsonc"), ...
+                                               Out=test.Folder), "flukt:program");
         end
 
         function writesWhatTheMexFileComputes(test)
@@ -107,11 +112,41 @@ function quietly(f)
 evalc("f()");
 end
 
-function restoreProgram(saved, program, writable)
-% Puts the toolbox's program back, as it was installed.
+function program = replaceProgram(test, content)
+% Replaces the installed Linux program of a packed toolbox with content, as MATLAB Online
+% leaves it, until the test ends.
+test.assumeTrue(isunix && ~ismac, "only the Linux program has a packed copy");
+info = flukt.info();
+program = fullfile(info.Folder, "+flukt", "private", "bin", "glnxa64", "flukt");
+test.assumeTrue(isfile(program + ".gz"), "not a packed toolbox");
+saved = fullfile(test.Folder, "flukt");
+copyfile(program, saved);
+% Newer releases install add-ons read-only.
+[~, attributes] = fileattrib(program);
+test.addTeardown(@() restoreProgram(test, saved, program, attributes.UserWrite));
+fileattrib(program, "+w", "u");
+file = fopen(program, "w");
+fwrite(file, char(content));
+fclose(file);
+end
+
+function verifyRunsThePackedCopy(test, program)
+[status, output] = flukt.program("version");
+test.verifyEqual(status, 0);
+test.verifySubstring(output, flukt.version());
+info = flukt.info();
+test.verifyNotEqual(info.Program, string(program));
+test.verifyTrue(startsWith(info.Program, tempdir));
+summary = flukt.run(test.example("flat_earth_rocket.jsonc"), Out=fullfile(test.Folder, "out"));
+test.verifyTrue(summary.ok);
+end
+
+function restoreProgram(test, saved, program, writable)
+% Puts the toolbox's program back, as it was installed, and sees that it is run again.
 copyfile(saved, program, "f");
 fileattrib(program, "+x", "u");
 if ~writable
     fileattrib(program, "-w", "u");
 end
+test.verifyEqual(flukt.info().Program, string(program));
 end
