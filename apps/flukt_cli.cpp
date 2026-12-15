@@ -195,65 +195,7 @@ std::string short_number(const json& v) {
 
 /// Prints warnings, one paragraph each.
 void print_warnings(const json& warnings) {
-    for (const json& w : warnings) {
-        const std::string where = w.at("where").get<std::string>();
-        std::printf("Warning (%s): %s%s\n", w.at("code").get<std::string>().c_str(),
-                    where.empty() ? "" : (where + ": ").c_str(),
-                    w.at("message").get<std::string>().c_str());
-    }
-}
-
-/// Prints the summary of one recording (summary.hpp), column by column.
-void print_recording(const std::string& title, const json& r) {
-    const json& columns = r.at("columns");
-    const bool timed = columns.contains("time");
-    std::string line = title + ": " + std::to_string(r.at("rows").get<std::size_t>()) + " rows";
-    if (timed && r.at("rows").get<std::size_t>() > 0) {
-        line += ", from " + short_number(columns.at("time").at("first")) + " to " +
-                short_number(columns.at("time").at("last")) + " s";
-    }
-    std::printf("%s\n", line.c_str());
-    if (r.at("rows").get<std::size_t>() == 0) {
-        return;
-    }
-    for (const json& n : r.at("names")) {
-        const std::string name = n.get<std::string>();
-        const json& c = columns.at(name);
-        if (name == "time") {
-            continue;
-        }
-        const std::string unit = c.at("unit").get<std::string>();
-        std::string text = "  " + name + (unit.empty() ? "" : " [" + unit + "]") + ": " +
-                           short_number(c.at("first")) + " to " + short_number(c.at("last")) +
-                           "; min " + short_number(c.at("min"));
-        if (timed && c.at("min").is_number()) {
-            text += " at " + short_number(c.at("min_time")) + " s";
-        }
-        text += ", max " + short_number(c.at("max"));
-        if (timed && c.at("max").is_number()) {
-            text += " at " + short_number(c.at("max_time")) + " s";
-        }
-        if (c.at("nan_count").get<std::size_t>() > 0) {
-            text += "; " + std::to_string(c.at("nan_count").get<std::size_t>()) + " not numbers";
-        }
-        std::printf("%s\n", text.c_str());
-    }
-}
-
-/// Prints the end of a run and its recordings' summaries (summary.hpp), after the events.
-void print_run_summary(const json& s, const std::string& indent = "") {
-    std::string end = indent + "At the end, " + short_number(s.at("time")) + " s in phase '" +
-                      s.at("phase").get<std::string>() + "'";
-    std::string values;
-    for (const auto& [name, v] : s.at("end_values").items()) {
-        const std::string unit = v.at("unit").get<std::string>();
-        values += (values.empty() ? ": " : ", ") + name + " " + short_number(v.at("value")) +
-                  (unit.empty() ? "" : " " + unit);
-    }
-    std::printf("%s%s\n", end.c_str(), values.c_str());
-    for (const auto& [name, r] : s.at("recorders").items()) {
-        print_recording(indent + "Recorder '" + name + "'", r);
-    }
+    std::fputs(warnings_report(warnings).c_str(), stdout);
 }
 
 /// The path of a file name in UTF-8.
@@ -364,12 +306,7 @@ int download(const std::vector<std::string>& args) {
     }
     std::vector<const DataFile*> wanted;
     for (const std::string& n : names) {
-        const DataFile* found = nullptr;
-        for (const DataFile& f : data_files()) {
-            if (f.name == n || f.file == n) {
-                found = &f;
-            }
-        }
+        const DataFile* found = find_data_file(n);
         if (found == nullptr) {
             std::fprintf(stderr, "Unknown data file '%s'; \"flukt download\" lists them.\n",
                          n.c_str());
@@ -415,17 +352,7 @@ int download(const std::vector<std::string>& args) {
             std::ifstream in(part, std::ios::binary);
             std::ostringstream content;
             content << in.rdbuf();
-            if (f->kind == "spk") {
-                JplEphemeris check(content.str(), f->file);
-            } else if (f->kind == "pck") {
-                JplOrientation check(content.str(), f->file);
-            } else if (f->kind == "space_weather") {
-                SpaceWeather::parse_celestrak(content.str());
-            } else if (f->kind == "eop") {
-                read_earth_orientation(content.str());
-            } else if (content.str().find("Doodson Darw") == std::string::npos) {
-                throw Error("it is not the IERS file of ocean tide coefficients");
-            }
+            check_data_file(*f, content.str());
         } catch (const std::exception& e) {
             std::filesystem::remove(part);
             std::fprintf(stderr, "The file fetched from %s cannot be read: %s\n", f->url.c_str(),
@@ -466,28 +393,7 @@ int run_group(const std::string& path, const std::string& folder, bool all, File
         print_json(out);
         return status.failed() ? 2 : 0;
     }
-    for (const LogEntry& e : group.events()) {
-        std::printf("%14.6f s  %-16s %s\n", e.time, e.phase.c_str(), e.text.c_str());
-    }
-    std::printf("\n");
-    for (const std::string& name : group.member_names()) {
-        const RunStatistics stats = group.member(name).statistics();
-        std::printf("member %-16s %lld steps (%lld rejected), %lld evaluations\n", name.c_str(),
-                    stats.steps, stats.rejected_steps, stats.evaluations);
-    }
-    for (const auto& [name, r] : summary.at("recorders").items()) {
-        std::printf("\n");
-        print_recording("Group recorder '" + name + "'", r);
-    }
-    for (const auto& [name, s] : summary.at("members").items()) {
-        std::printf("\nMember %s. ", name.c_str());
-        print_run_summary(s);
-    }
-    std::printf("\n");
-    for (const std::string& written : files) {
-        std::printf("wrote %s\n", written.c_str());
-    }
-    print_warnings(summary.at("warnings"));
+    std::fputs(group_report(group, summary, files).c_str(), stdout);
     if (status.failed()) {
         std::fprintf(stderr, "\nThe group failed: %s\n", status.message.c_str());
         return 2;
@@ -582,18 +488,7 @@ int run(const std::vector<std::string>& args) {
         print_json(out);
         return status.failed() ? 2 : 0;
     }
-    for (const LogEntry& e : sim.events()) {
-        std::printf("%14.6f s  %-16s %s\n", e.time, e.phase.c_str(), e.text.c_str());
-    }
-    const RunStatistics stats = sim.statistics();
-    std::printf("\n%lld steps (%lld rejected), %lld evaluations\n\n", stats.steps,
-                stats.rejected_steps, stats.evaluations);
-    print_run_summary(summary);
-    std::printf("\n");
-    for (const std::string& path : files) {
-        std::printf("wrote %s\n", path.c_str());
-    }
-    print_warnings(summary.at("warnings"));
+    std::fputs(run_report(summary, files).c_str(), stdout);
     if (status.failed()) {
         std::fprintf(stderr, "\nThe run failed: %s\n", status.message.c_str());
         return 2;

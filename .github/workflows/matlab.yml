@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: >
           cmake -S . -B build/matlab -DCMAKE_BUILD_TYPE=Release -DFLUKT_BUILD_MATLAB=ON
-          -DFLUKT_BUILD_CLI=ON -DFLUKT_BUILD_FMU=ON -DFLUKT_BUILD_TESTS=OFF
+          -DFLUKT_BUILD_CLI=OFF -DFLUKT_BUILD_FMU=ON -DFLUKT_BUILD_TESTS=OFF
           -DFLUKT_BUILD_BENCHMARKS=OFF -DFLUKT_BUILD_C_API=OFF -DFLUKT_INSTALL=OFF
           -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
           -DMatlab_ROOT_DIR="${{ steps.matlab.outputs.matlabroot }}"
@@ -74,7 +74,7 @@ jobs:
         if: matrix.name == 'linux'
         run: |
           {
-            echo "### The Linux MEX file, program and FMU library"
+            echo "### The Linux MEX file and FMU library"
             for f in build/matlab/matlab/toolbox/+flukt/private/flukt_mex.mexa64 \
                      build/matlab/matlab/toolbox/+flukt/private/bin/glnxa64/*; do
               echo "- $(basename $f): $(objdump -p $f | awk '/NEEDED/ {print $2}' | tr '\n' ' ')," \
@@ -86,7 +86,7 @@ jobs:
         if: matrix.name == 'macos'
         run: |
           {
-            echo "### The macOS MEX file, program and FMU library"
+            echo "### The macOS MEX file and FMU library"
             echo '```'
             otool -L build/matlab/matlab/toolbox/+flukt/private/flukt_mex.mexmaca64 \
                      build/matlab/matlab/toolbox/+flukt/private/bin/maca64/*

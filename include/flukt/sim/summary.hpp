@@ -8,6 +8,7 @@
 #include <flukt/core/error.hpp>
 #include <flukt/io/json.hpp>
 
+#include <string>
 #include <vector>
 
 namespace flukt {
@@ -56,6 +57,20 @@ json run_summary(const Simulation& sim);
 /// group's and its members', each member's named in its "where"; a member's "nothing_recorded"
 /// is left out when the group records.
 json group_summary(const Group& group);
+
+/// What `flukt run` prints after a run, from its summary (run_summary) and the files written:
+/// the event log, the integrator's statistics, the end and each recorded column's range, the
+/// files and the warnings. The MATLAB toolbox's flukt.run prints the same.
+std::string run_report(const json& summary, const std::vector<std::string>& files);
+
+/// The same for a group's run, from its summary (group_summary): the group's events, each
+/// member's statistics (in the group's order), the group's recordings, each member's end and
+/// recordings, the files and the warnings.
+std::string group_report(const Group& group, const json& summary,
+                         const std::vector<std::string>& files);
+
+/// Warnings as a JSON list (to_json) in text, one line each: "Warning (code): where: message".
+std::string warnings_report(const json& warnings);
 
 /// Statistics of each number column of a table, such as the table of a Monte Carlo study:
 /// {name: {"unit", "count" (of numbers), "mean", "sd" (the sample standard deviation), "min",

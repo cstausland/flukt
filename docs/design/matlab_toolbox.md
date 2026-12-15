@@ -43,11 +43,11 @@ lin = sim.linearize(Inputs=[...], Outputs=[...]);   % matrices and modes; an ss 
                                                     % the Control System Toolbox is installed
 ```
 
-- **Classes.** `flukt.Model`, `flukt.Simulation` and `flukt.Group`, as handle classes, and `flukt.LinearModel`. The functions `flukt.run`, `flukt.program`, `flukt.exportFmu`, `flukt.readVehicle`, `flukt.checkVehicle`, `flukt.convert`, `flukt.magneticField`, `flukt.readJsonc`, `flukt.example`, `flukt.version` and `flukt.download`.
+- **Classes.** `flukt.Model`, `flukt.Simulation` and `flukt.Group`, as handle classes, and `flukt.LinearModel`. The functions `flukt.run`, `flukt.exportFmu`, `flukt.readVehicle`, `flukt.checkVehicle`, `flukt.convert`, `flukt.magneticField`, `flukt.readJsonc`, `flukt.example`, `flukt.version` and `flukt.download`.
 - **Names follow MATLAB's conventions:** `fromFile`, `advanceTo`, `monteCarlo`, with options as name-value arguments.
 - **Results are tables.** Each column is named as the variable is (`r.("geo.altitude")`) and carries its unit. Studies give a table of samples and one of outputs.
 - **Errors.** Flukt's errors become MATLAB errors. The identifier says the kind (`flukt:config`), and the message says where in the file and what to do, as everywhere else.
-- **The program and FMUs.** The toolbox carries the `flukt` program and the FMU libraries, as the Python package does. `flukt.run("file.jsonc")` runs the program, and `flukt.exportFmu` packs a configuration into an FMU for Simulink.
+- **What the program does, and FMUs.** `flukt.run("file.jsonc")` runs a configuration or group file as `flukt run` does, and `flukt.download` fetches data files as `flukt download` does, both inside MATLAB through the MEX file. The toolbox carries the FMU libraries, and `flukt.exportFmu` packs a configuration into an FMU for Simulink. It does not carry the `flukt` program (0.5.x did; see "No program" below).
 - **MATLAB functions as callbacks.** A controller or a variable can be a MATLAB function, as it can be a Python function. A configuration names it (`{"callback": "schedule"}`), and the simulation is given the function handles. They run on MATLAB's own thread. A study that uses them runs its flights one after the other, since MATLAB cannot be called from Flukt's worker threads. Studies without callbacks use all cores.
 - **Documentation.** `help flukt.Simulation` works, and `docs/matlab.md` is the guide. MATLAB versions of the examples' Python scripts go in `examples/matlab`.
 
@@ -90,7 +90,7 @@ These are MATLAB's platforms today, since R2026a no longer runs on Intel Macs. T
 
 One toolbox holds the MEX files of all three platforms, so the same file installs everywhere. `bindings/matlab/package_toolbox.m` packs the folders that the three builds make (`<build>/matlab/toolbox`) into `flukt-<version>.mltbx`, and declares the platforms whose MEX files are there. The toolbox carries Flukt's licence and those of the libraries built into it, as the wheels do.
 
-A toolbox file does not keep the permission to run a program on Linux and macOS, so the toolbox gives it back to its `flukt` program the first time it runs it. On Linux it runs the program without MATLAB's library path, which leads to MATLAB's older C++ runtime.
+**No program.** Up to 0.5.3 the toolbox also carried the `flukt` program, for `flukt.run`, `flukt.program` and `flukt.download`. It needed care of its own: a toolbox file does not keep the permission to run a program on Linux and macOS, and on Linux the program had to run without MATLAB's library path, which leads to MATLAB's older C++ runtime. And MATLAB Online does not let it run (below). From 0.6.0 the MEX file does what those functions need, with the library's code that the program uses, so `flukt.run` writes and shows what `flukt run` writes and shows; the toolbox is a third smaller (the three programs were 8.1 of its 21.6 MB). `flukt.program` is gone: the program's other commands have counterparts in the classes, and the guide and documentation are on GitHub. The Python package keeps the program, which is Flukt's main interface there and which the MCP server runs.
 
 ## Testing and CI
 
@@ -101,7 +101,7 @@ One sentence in MathWorks' terms needed checking first: "Public project and MATL
 The trial (below) answered it: **MEX files run under the public-project licence**, on all three runners, with R2022b, R2023b and R2026b. So CI builds the toolbox and runs its tests on every push, as the other interfaces are tested.
 
 The tests (`tests/matlab/unit`, MATLAB's unit test framework; `tests/matlab/run_tests.m` runs them) check that:
-- the program and the MEX file write the same recording of an example, byte for byte, since both run the same C++ code;
+- `flukt.run` writes the recordings that a simulation computes, bit for bit, and the files and report of `flukt run`, for configurations and groups, also for runs that fail and with callbacks; `flukt.download` knows the data files (`RunTest`);
 - results, studies, linear models, sensitivities, groups, saving and restoring, and errors come through as described, with the answers that `tests/python` checks where it has them;
 - MATLAB functions as definitions give what the same expression gives, bit for bit, and as controllers set, log and stop as described; errors and wrong results in them fail the run; studies with them run on one thread, and a group on threads says why it cannot; a callback cannot use its own simulation but can run another; saved runs continue with their callbacks; and nothing is kept once the simulations go (`CallbacksTest`);
 - the MATLAB examples run, with their answers (`ExamplesTest`);
@@ -124,7 +124,7 @@ December 2026: a first MEX file and the script `tests/matlab/trial.m`, run by th
 
 Three things had to change on the way, all described above: the Windows runtime (`_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR`, for all of Flukt), MATLAB's engine library on macOS, and the platform names of `ToolboxOptions`.
 
-**MATLAB Online**, which CI cannot run, was tried by hand with 0.5.0 to 0.5.2 (December 2026, with a free account): the toolbox installs, and its Linux MEX file runs simulations, callbacks and FMU export. The `flukt` program does not run there. With 0.5.0 the installed program was empty after the install (the only one of 124 files); 0.5.1 and 0.5.2 carried a compressed copy to unpack into `/tmp` and run instead, but tests with 0.5.2 showed what happens: MATLAB Online kills (SIGKILL, status 137) programs that do not come with it once they do more than start. The installed program arrived whole (the same checksum as in the `.mltbx`); `flukt --help` and `flukt version` finish before they are stopped, while `check`, `run`, `docs` and `schema` never do, from `/MATLAB Add-Ons` and from `/tmp` alike, and a copy of MATLAB Online's own `ls` with one byte appended was killed while it listed `/usr/lib`. It is not memory: `dd` took 1 GB in the same shell. So from 0.5.3 the toolbox carries the program as before, without a compressed copy, and `flukt.run`, `flukt.program` and `flukt.download` say when the program was stopped from outside (`+flukt/private/runProgram.m`, status 137, which the program never ends with itself).
+**MATLAB Online**, which CI cannot run, was tried by hand with 0.5.0 to 0.5.2 (December 2026, with a free account): the toolbox installs, and its Linux MEX file runs simulations, callbacks and FMU export. The `flukt` program does not run there. With 0.5.0 the installed program was empty after the install (the only one of 124 files); 0.5.1 and 0.5.2 carried a compressed copy to unpack into `/tmp` and run instead, but tests with 0.5.2 showed what happens: MATLAB Online kills (SIGKILL, status 137) programs that do not come with it once they do more than start. The installed program arrived whole (the same checksum as in the `.mltbx`); `flukt --help` and `flukt version` finish before they are stopped, while `check`, `run`, `docs` and `schema` never do, from `/MATLAB Add-Ons` and from `/tmp` alike, and a copy of MATLAB Online's own `ls` with one byte appended was killed while it listed `/usr/lib`. It is not memory: `dd` took 1 GB in the same shell. So 0.5.3 carried the program as before, without a compressed copy, and `flukt.run`, `flukt.program` and `flukt.download` said when the program was stopped from outside (status 137, which the program never ends with itself). From 0.6.0 the toolbox runs no program (above), and everything in it works in MATLAB Online; there `flukt.download` fetches with MATLAB's `websave`, which works there too.
 
 ## Releasing
 
@@ -134,7 +134,7 @@ The release workflow (`release.yml`) runs `matlab.yml` as one of its jobs: it bu
   - the toolbox's version must be the release's, as major.minor.patch; labels such as `2-beta` are not recognised;
   - the `.mltbx` must be attached when the release is made: a release that File Exchange has taken without one is offered as the source zip;
   - licences other than BSD (here MIT) are allowed for submissions linked to GitHub.
-- **MATLAB Online.** The toolbox declares that it works there, as tried (above), all but the `flukt` program; File Exchange gives every entry a button that opens it in MATLAB Online.
+- **MATLAB Online.** The toolbox declares that it works there, as tried (above); File Exchange gives every entry a button that opens it in MATLAB Online.
 
 ## The plan
 
@@ -153,5 +153,6 @@ Made in review, December 2026:
 3. **File Exchange:** yes. The repository's releases are linked to File Exchange from the maintainer's MathWorks account, after the first release with a toolbox.
 4. **Simulink:** through the FMU block, checked in the trial, with an example. A block of Flukt's own comes later, if the FMU block falls short.
 5. **Order:** the format review first, released as Flukt 0.4.0; the toolbox after it.
+6. **No program in the toolbox** (December 2026, after 0.5.3): `flukt.run` and `flukt.download` work through the MEX file, and `flukt.program` goes, so that everything works in MATLAB Online and the toolbox is smaller. Released as 0.6.0, before the toolbox was put on File Exchange.
 
 A MATLAB R2022b on the maintainer's Windows computer runs the trial and the tests locally, besides CI.

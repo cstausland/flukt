@@ -27,7 +27,7 @@ The last line should print the version and `True True`: ERFA (precise Earth orie
 
 ### The MATLAB toolbox
 
-For MATLAB R2022b or later (R2023b on macOS), the GitHub Releases from 0.5.0 on carry the toolbox `flukt-<version>.mltbx`, one file for Windows, Linux and macOS, with the program `flukt` inside. Open it in MATLAB, or `matlab.addons.install("flukt-<version>.mltbx")`, and check it with `flukt.info()`. It needs no Python; `matlab.md` describes it.
+For MATLAB R2022b or later (R2023b on macOS), the GitHub Releases from 0.5.0 on carry the toolbox `flukt-<version>.mltbx`, one file for Windows, Linux and macOS. Open it in MATLAB, or `matlab.addons.install("flukt-<version>.mltbx")`, and check it with `flukt.info()`. It needs no Python and works in MATLAB Online too; `flukt.run("rocket.jsonc")` there does what `flukt run rocket.jsonc` does here. `matlab.md` describes it.
 
 ### From the source code
 

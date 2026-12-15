@@ -15,10 +15,10 @@ The GitHub Releases of Flukt from 0.5.0 on carry the toolbox, `flukt-<version>.m
 
 ```matlab
 matlab.addons.install("flukt-<version>.mltbx");
-flukt.info()      % its version, its folder, and the program and FMU library it carries
+flukt.info()      % its version, its folder, and the FMU library it carries
 ```
 
-It needs MATLAB R2022b or later on Windows (x86-64) and Linux (x86-64, glibc 2.26 or later), and R2023b or later on macOS 13.3 or later (Apple silicon). No other toolbox: with the Control System Toolbox, a linear model becomes an `ss` object; with Simulink, Flukt's FMUs run in its FMU block. The toolbox carries the `flukt` program and the FMU library too, so nothing else needs installing. A new version installs over the old one; the Add-On Manager uninstalls it. Restart MATLAB before updating or uninstalling if Flukt has been used since it started: on Windows, MATLAB holds the toolbox's MEX file until it exits, so the old files cannot be removed and stay behind.
+It needs MATLAB R2022b or later on Windows (x86-64) and Linux (x86-64, glibc 2.26 or later), and R2023b or later on macOS 13.3 or later (Apple silicon). No other toolbox: with the Control System Toolbox, a linear model becomes an `ss` object; with Simulink, Flukt's FMUs run in its FMU block. The toolbox carries the FMU library too, so nothing else needs installing; it does not need the `flukt` program (from 0.6.0 it does not carry it). A new version installs over the old one; the Add-On Manager uninstalls it. Restart MATLAB before updating or uninstalling if Flukt has been used since it started: on Windows, MATLAB holds the toolbox's MEX file until it exits, so the old files cannot be removed and stay behind.
 
 In MATLAB Online, download and install it in one go:
 
@@ -28,7 +28,7 @@ file = websave("flukt-<version>.mltbx", ...
 matlab.addons.install(file);
 ```
 
-In MATLAB Online the toolbox runs simulations, callbacks and FMU export, but not the `flukt` program: MATLAB Online stops programs that do not come with it once they do more than start. So `flukt.run`, `flukt.program` and `flukt.download` do not work there, and say so (from 0.5.3). `flukt.Simulation`, `flukt.Model` and `flukt.Group` run the same configurations inside MATLAB.
+Everything in the toolbox works in MATLAB Online from 0.6.0 on. Before, `flukt.run`, `flukt.program` and `flukt.download` ran the `flukt` program, which MATLAB Online stops: it stops programs that do not come with it once they do more than start.
 
 To build it from the source, configure with `-DFLUKT_BUILD_MATLAB=ON` (CMake finds MATLAB; `Matlab_ROOT_DIR` chooses one), build, and `addpath("<build>/matlab/toolbox")`.
 
@@ -149,7 +149,6 @@ Flukt's errors are MATLAB errors with an identifier, and the message says where 
 |---|---|
 | `flukt:config` | A configuration, group or vehicle file is wrong, or a file it names cannot be read |
 | `flukt:simulation` | A run failed: the run's message says why (also in `Status` and `Message`) |
-| `flukt:program` | The `flukt` program failed (`flukt.program`) |
 | `flukt:usage` | A call is wrong, or an object no longer exists |
 | `flukt:error` | Anything else that Flukt reports |
 
@@ -163,9 +162,14 @@ catch e
 end
 ```
 
-## The program, FMUs and Simulink
+## As the program does, FMUs and Simulink
 
-The toolbox carries the `flukt` program (`user_guide.md`). `flukt.run("rocket.jsonc", Out="results")` runs a configuration or group file as `flukt run` does, writing its files, and returns what the run did; `flukt.program(...)` runs any command of the program: `flukt.program("check", "rocket.jsonc")`, `flukt.program("guide")`, `flukt.program("docs", "matlab")`. `flukt.download("de440s")` fetches data files that Flukt does not ship.
+Two functions do inside MATLAB what the `flukt` program does on the command line (`user_guide.md`):
+
+- `flukt.run("rocket.jsonc", Out="results")` runs a configuration or group file as `flukt run` does: it writes the recorders' files and the resolved configuration (`rocket.resolved.json`) into the folder, and returns what the run did, a struct with `ok`, `kind`, the run's summary and `files`. Without an output it shows what `flukt run` shows: the event log, the integrator's statistics, the end, each recorded column's range, the files and any warnings. `All=true` and `Format=` write every recorder, as `--all` and `--format` do, and `Callbacks=` gives the MATLAB functions that the configuration names. A run that fails writes its files, then raises `flukt:simulation`.
+- `flukt.download("de440s")` fetches data files that Flukt does not ship, such as JPL's ephemerides, into the data folder `FLUKT_DATA` (or `To=`), and checks each before putting it in place; `flukt.download()` lists them.
+
+The program's other commands have their counterparts in the classes: setting up a simulation (`flukt.Simulation.fromFile`) finds what is wrong in a configuration, as `flukt check` does, and `warnings` lists what is allowed but probably not meant; `resolvedConfig` resolves it, `flukt.Model` runs Monte Carlo studies, and `linearize` makes linear models. The guide to writing configurations and the rest of the documentation are on GitHub (`user_guide.md`).
 
 `flukt.exportFmu` packs a configuration into an FMU for co-simulation (`fmu.md`), which Simulink's FMU block (Simulink Extras, FMU Import) runs:
 
@@ -174,7 +178,7 @@ flukt.exportFmu(flukt.example("f16.jsonc"), "f16.fmu", FmiVersion=2, ...
                 Inputs="f16_control.altCmd", Outputs=["geo.altitude", "aero.airspeed"]);
 ```
 
-The block takes the name of an FMU on MATLAB's path. `examples/matlab/simulink_fmu.m` builds a model around the F-16's FMU, with a Step block that tells its autopilot to climb, and runs it. Simulink in R2022b runs FMUs of FMI 1.0 and 2.0 only: use `FmiVersion=2` there. It does load an FMU of FMI 3.0, with a warning that it cannot read the version, but a run whose input changes goes wrong. The newest release runs both versions. An FMU cannot call MATLAB functions: a configuration with callbacks cannot become one, and the program cannot run it.
+The block takes the name of an FMU on MATLAB's path. `examples/matlab/simulink_fmu.m` builds a model around the F-16's FMU, with a Step block that tells its autopilot to climb, and runs it. Simulink in R2022b runs FMUs of FMI 1.0 and 2.0 only: use `FmiVersion=2` there. It does load an FMU of FMI 3.0, with a warning that it cannot read the version, but a run whose input changes goes wrong. The newest release runs both versions. An FMU cannot call MATLAB functions: a configuration with callbacks cannot become one.
 
 ## Other functions
 
@@ -190,4 +194,4 @@ The block takes the name of an FMU on MATLAB's path. `examples/matlab/simulink_f
 
 ## How it works
 
-The toolbox is a thin layer over one compiled MEX file per platform, built from Flukt's C++ library as the Python module is: the same code gives the same results, and its tests (`tests/matlab`) check that the program and the toolbox write the same recordings, byte for byte. `flukt.Simulation`, `flukt.Model` and `flukt.Group` are handle classes holding a C++ object, which goes when MATLAB deletes the last copy of the handle. The design and its decisions are in `design/matlab_toolbox.md`.
+The toolbox is a thin layer over one compiled MEX file per platform, built from Flukt's C++ library as the Python module is: the same code gives the same results, and `flukt.run` writes and shows what the `flukt` program writes and shows for the same file. `flukt.Simulation`, `flukt.Model` and `flukt.Group` are handle classes holding a C++ object, which goes when MATLAB deletes the last copy of the handle. The design and its decisions are in `design/matlab_toolbox.md`.

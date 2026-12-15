@@ -1,9 +1,10 @@
 #pragma once
 
 // Data files that Flukt can use but does not ship, because they are large or change often:
-// what `flukt download` fetches, and from where.
+// what `flukt download` and the MATLAB toolbox's flukt.download fetch, and from where.
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace flukt {
@@ -20,5 +21,12 @@ struct DataFile {
 
 /// The files `flukt download` knows.
 const std::vector<DataFile>& data_files();
+
+/// The data file asked for by its name ("de440s") or its file name ("de440s.bsp"), or null.
+const DataFile* find_data_file(std::string_view name);
+
+/// Checks that the content fetched for a data file is that file and can be read: throws Error
+/// if not.
+void check_data_file(const DataFile& file, const std::string& content);
 
 } // namespace flukt

@@ -1,4 +1,8 @@
+#include <flukt/core/error.hpp>
+#include <flukt/frames/jpl.hpp>
+#include <flukt/frames/orientation.hpp>
 #include <flukt/io/downloads.hpp>
+#include <flukt/models/space_weather.hpp>
 
 namespace flukt {
 
@@ -34,6 +38,29 @@ const std::vector<DataFile>& data_files() {
          "space_weather"},
     };
     return files;
+}
+
+const DataFile* find_data_file(std::string_view name) {
+    for (const DataFile& f : data_files()) {
+        if (f.name == name || f.file == name) {
+            return &f;
+        }
+    }
+    return nullptr;
+}
+
+void check_data_file(const DataFile& file, const std::string& content) {
+    if (file.kind == "spk") {
+        const JplEphemeris check(content, file.file);
+    } else if (file.kind == "pck") {
+        const JplOrientation check(content, file.file);
+    } else if (file.kind == "space_weather") {
+        SpaceWeather::parse_celestrak(content);
+    } else if (file.kind == "eop") {
+        read_earth_orientation(content);
+    } else if (content.find("Doodson Darw") == std::string::npos) {
+        throw Error("it is not the IERS file of ocean tide coefficients");
+    }
 }
 
 } // namespace flukt

@@ -1,63 +1,78 @@
 function summary = run(file, options)
-%RUN Runs a configuration or group file with the flukt program, as `flukt run` does: writes
-%   its recorders' files and the resolved configuration into a folder (Out=, default the
-%   current folder), and returns what the run did (a struct, as flukt.Simulation/summary).
-%   Without an output, it shows the program's report instead.
+%RUN Runs a configuration or group file as `flukt run` does, inside MATLAB: writes its
+%   recorders' files and the resolved configuration (<name>.resolved.json) into a folder
+%   (Out=, default the current folder), and returns what the run did: a struct with ok, kind
+%   ("configuration" or "group"), the run's summary (as flukt.Simulation/summary) and files.
+%   Without an output, it shows what `flukt run` shows instead: the event log, the
+%   integrator's statistics, the end, each recorded column's range, the files and warnings.
 %
 %   flukt.run("rocket.jsonc", Out="results")
 %   s = flukt.run("rocket.jsonc", All=true, Format="mat");
 %
-%   Out     the folder for the files
-%   All     also write recorders without a "file", as <recorder>.json or in Format
-%   Format  json, csv, parquet or mat
+%   Out        the folder for the files
+%   All        also write recorders without a "file", as <recorder>.json or in Format
+%   Format     json, csv, parquet or mat
+%   Callbacks  the MATLAB functions that the configuration names with "callback", as for
+%              flukt.Simulation.fromFile
 %
-%   See also flukt.Simulation, flukt.program.
+%   A run that fails writes its files and then raises an error (flukt:simulation).
+%
+%   See also flukt.Simulation, flukt.Group.
 arguments
     file {mustBeTextScalar}
-    options.Out {mustBeTextScalar} = ""
+    options.Out {mustBeTextScalar} = "."
     options.All (1,1) logical = false
-    options.Format {mustBeTextScalar} = ""
+    options.Format {mustBeTextScalar} = "json"
+    options.Callbacks = struct()
 end
-args = ["run", string(file)];
-if options.Out ~= ""
-    args = [args, "--out", string(options.Out)];
+file = string(file);
+out = string(options.Out);
+if out == ""
+    out = ".";
 end
-if options.All
-    args = [args, "--all"];
+format = string(options.Format);
+if format == ""
+    format = "json";
 end
-if options.Format ~= ""
-    args = [args, "--format", string(options.Format)];
+[~, name] = fileparts(file);
+
+config = flukt.readJsonc(file);
+if isstruct(config) && isscalar(config) && isfield(config, "kind") && ...
+        (ischar(config.kind) || isstring(config.kind)) && string(config.kind) == "group"
+    kind = "group";
+    flight = flukt.Group.fromFile(file, Callbacks=options.Callbacks);
+    prefix = "group";
+else
+    kind = "configuration";
+    flight = flukt.Simulation.fromFile(file, Callbacks=options.Callbacks);
+    prefix = "sim";
 end
-if nargout == 0
-    flukt.program(args{:});
-    return
-end
-[status, output] = runProgram([args, "--json"], false);
+
+% A run that fails still writes its files, as flukt run does; the error comes after.
+failure = [];
 try
-    answer = jsondecode(output);
-catch
-    % The program stopped without its report (it was killed, for example).
-    error("flukt:program", "flukt run ended with status %d and wrote no report: %s", status, ...
-          strtrim(output));
-end
-if isfield(answer, "error")
-    % The identifiers of the toolbox's other errors: flukt:config for a configuration or file
-    % that is wrong, flukt:usage for a wrong call, flukt:error for anything else.
-    switch string(answer.error.kind)
-        case {"configuration", "not_found"}
-            id = "flukt:config";
-        case "usage"
-            id = "flukt:usage";
-        otherwise
-            id = "flukt:error";
+    flight.run();
+catch problem
+    if problem.identifier ~= "flukt:simulation"
+        rethrow(problem);
     end
-    error(id, "%s", answer.error.message);
+    failure = problem;
 end
-if isfield(answer, "ok") && ~answer.ok
-    error("flukt:simulation", "%s", answer.message);
+files = flukt_mex(prefix + "_write_outputs", flight.Id, char(out), options.All, ...
+                  char(format), char(name + ".resolved.json"));
+files = reshape(string(files), [], 1);
+
+if nargout == 0
+    fprintf("%s", flukt_mex(prefix + "_report", flight.Id, files));
+else
+    summary = struct("ok", isempty(failure), "kind", kind);
+    details = flight.summary();
+    for field = string(fieldnames(details))'
+        summary.(field) = details.(field);
+    end
+    summary.files = files;
 end
-if status ~= 0
-    error("flukt:program", "flukt run ended with status %d", status);
+if ~isempty(failure)
+    rethrow(failure);
 end
-summary = answer;
 end

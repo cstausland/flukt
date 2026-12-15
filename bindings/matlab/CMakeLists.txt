@@ -2,7 +2,7 @@
 # in <build>/matlab/toolbox, the toolbox for this platform:
 #   +flukt/                    the classes and functions (copied from toolbox/+flukt)
 #   +flukt/private/flukt_mex.* the MEX file on Flukt's C++ library
-#   +flukt/private/bin/<arch>/ the flukt program and the FMU library, if they are built
+#   +flukt/private/bin/<arch>/ the FMU library, if it is built
 #   examples/                  the examples
 #   LICENSE, licenses/         Flukt's licence, and those of the libraries built into it
 # addpath("<build>/matlab/toolbox") makes it usable. Building needs MATLAB's headers and
@@ -68,25 +68,15 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT APPLE)
     target_link_options(flukt_mex PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
-# The program and the FMU library, for flukt.run, flukt.program and flukt.exportFmu.
+# The FMU library, for flukt.exportFmu. The toolbox carries no flukt program: the MEX file does
+# what flukt.run and flukt.download need, and MATLAB Online stops programs that do not come
+# with it (docs/design/matlab_toolbox.md).
 set(FLUKT_MATLAB_BIN "${FLUKT_MATLAB_TOOLBOX}/+flukt/private/bin/${FLUKT_MATLAB_ARCH}")
-set(copies "")
-foreach(target IN ITEMS flukt_cli flukt_fmu)
-    if(TARGET ${target})
-        list(APPEND copies COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:${target}>"
-             "${FLUKT_MATLAB_BIN}/")
-    endif()
-endforeach()
-if(copies)
+if(TARGET flukt_fmu)
     add_custom_target(flukt_matlab_bin ALL
         COMMAND ${CMAKE_COMMAND} -E make_directory "${FLUKT_MATLAB_BIN}"
-        ${copies}
-        COMMENT "Copying the program and the FMU library into the toolbox"
+        COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:flukt_fmu>" "${FLUKT_MATLAB_BIN}/"
+        COMMENT "Copying the FMU library into the toolbox"
         VERBATIM)
-    foreach(target IN ITEMS flukt_cli flukt_fmu)
-        if(TARGET ${target})
-            add_dependencies(flukt_matlab_bin ${target})
-        endif()
-    endforeach()
-    add_dependencies(flukt_matlab_bin flukt_matlab_files)
+    add_dependencies(flukt_matlab_bin flukt_fmu flukt_matlab_files)
 endif()

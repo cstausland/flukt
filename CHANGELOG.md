@@ -2,6 +2,14 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, MATLAB, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
+## 0.6.0 (2026-12-15)
+
+The MATLAB toolbox runs no program any more, so all of it works in MATLAB Online. Nothing changed for Python, C++, the format or the results.
+
+- **Changed: in MATLAB, `flukt.run` and `flukt.download` work inside MATLAB**, through the toolbox's MEX file, instead of running the `flukt` program. `flukt.run` writes the same files and shows the same report as `flukt run`, and takes `Callbacks=` now, as the classes do; its result has `ok`, `kind`, the run's summary and `files` (a string array). A run that fails writes its files, then raises `flukt:simulation`. `flukt.download` fetches with MATLAB's `websave` (no curl needed) and checks each file before putting it in place; `flukt.download()` with an output returns the files it knows as a table.
+- **Removed: `flukt.program`**, and the `flukt` program from the toolbox, which is a third smaller. The program's other commands have counterparts in the classes (`docs/matlab.md`), and the guide and documentation are on GitHub. `flukt.info()` no longer has `Program`, and the `flukt:program` error is gone.
+- `run_report`, `group_report` and `warnings_report` (`flukt/sim/summary.hpp`) give the text that `flukt run` prints, and `find_data_file` and `check_data_file` (`flukt/io/downloads.hpp`) what `flukt download` checks, for C++ programs and the toolbox.
+
 ## 0.5.3 (2026-12-14)
 
 - **MATLAB Online: the toolbox's `flukt` program does not run there, and the toolbox now says so.** Tests with 0.5.2 showed that MATLAB Online stops programs that do not come with it once they do more than start; 0.5.1 and 0.5.2 had blamed the install. Where the program is stopped from outside, `flukt.run`, `flukt.program` and `flukt.download` raise an error that says so (`flukt:program`). Simulations, callbacks and FMU export work in MATLAB Online. The compressed copy of the Linux program that 0.5.1 added is gone again, and the toolbox no longer tries the program once per session.

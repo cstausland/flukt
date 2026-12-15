@@ -13,7 +13,7 @@ end
 info = flukt.info();
 fprintf("MATLAB %s on %s\nFlukt %s (%s) from %s\n", version, computer, info.Version, ...
         info.Revision, info.Folder);
-fprintf("Program: %s\nFMU library: %s\n", info.Program, info.FmuLibrary);
+fprintf("FMU library: %s\n", info.FmuLibrary);
 
 unit = fullfile(fileparts(mfilename("fullpath")), "unit");
 addpath(unit);

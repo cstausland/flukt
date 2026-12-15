@@ -2,8 +2,9 @@ function outputFile = package_toolbox(toolboxFolder, output)
 %PACKAGE_TOOLBOX Packs Flukt's MATLAB toolbox into a .mltbx file, for MATLAB's Add-On Manager
 %   and File Exchange. toolboxFolder holds the toolbox as the builds make it
 %   (bindings/matlab/CMakeLists.txt), merged from the platforms: +flukt with a MEX file and a
-%   bin/<arch> folder for each, examples, LICENSE and licenses. The toolbox declares the
-%   platforms whose MEX files are there, and takes its version from the MEX file of this one.
+%   bin/<arch> folder (the FMU library) for each, examples, LICENSE and licenses. The toolbox
+%   declares the platforms whose MEX files are there, and takes its version from the MEX file
+%   of this one.
 %   output is the file to write, or a folder to write flukt-<version>.mltbx into (default: the
 %   current folder); the file written is returned. Packing needs MATLAB R2023a or later
 %   (ToolboxOptions); the toolbox runs on R2022b and later.
@@ -16,16 +17,17 @@ end
 toolboxFolder = string(toolboxFolder);
 fprintf("MATLAB %s on %s\n", version, computer);
 
-% The platforms: MATLAB's name for each, and its MEX file and program.
+% The platforms: MATLAB's name for each, and its MEX file and FMU library.
 platforms = struct("field", {"Win64", "Glnxa64", "Mac"}, ...
                    "mex", {"flukt_mex.mexw64", "flukt_mex.mexa64", "flukt_mex.mexmaca64"}, ...
-                   "program", {"bin/win64/flukt.exe", "bin/glnxa64/flukt", "bin/maca64/flukt"});
+                   "fmu", {"bin/win64/flukt_fmu.dll", "bin/glnxa64/flukt_fmu.so", ...
+                           "bin/maca64/flukt_fmu.dylib"});
 private = fullfile(toolboxFolder, "+flukt", "private");
 present = false(size(platforms));
 for k = 1:numel(platforms)
     present(k) = isfile(fullfile(private, platforms(k).mex));
-    fprintf("%-8s MEX file %-20s %s, program %s\n", platforms(k).field, platforms(k).mex, ...
-            yesNo(present(k)), yesNo(isfile(fullfile(private, platforms(k).program))));
+    fprintf("%-8s MEX file %-20s %s, FMU library %s\n", platforms(k).field, platforms(k).mex, ...
+            yesNo(present(k)), yesNo(isfile(fullfile(private, platforms(k).fmu))));
 end
 assert(any(present), "flukt:package", "no MEX files in %s", private);
 

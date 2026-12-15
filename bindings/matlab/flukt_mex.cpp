@@ -137,6 +137,8 @@ public:
             {"read_vehicle", &M::read_vehicle},
             {"check_vehicle", &M::check_vehicle},
             {"export_fmu", &M::export_fmu},
+            {"data_files", &M::data_files},
+            {"check_data_file", &M::check_data_file},
 
             {"model_from_file", &M::model_from_file},
             {"model_from_text", &M::model_from_text},
@@ -185,6 +187,7 @@ public:
             {"sim_write_outputs", &M::sim_write_outputs},
             {"sim_statistics", &M::sim_statistics},
             {"sim_summary", &M::sim_summary},
+            {"sim_report", &M::sim_report},
             {"sim_warnings", &M::sim_warnings},
             {"sim_clone", &M::sim_clone},
 
@@ -207,6 +210,7 @@ public:
             {"group_events", &M::group_events},
             {"group_set_snapshot_variables", &M::group_set_snapshot_variables},
             {"group_summary", &M::group_summary},
+            {"group_report", &M::group_report},
             {"group_provenance", &M::group_provenance},
             {"group_resolved_config", &M::group_resolved_config},
             {"group_save", &M::group_save},
@@ -316,6 +320,15 @@ private:
         if (c.size() != n) {
             fail("flukt:usage", "flukt_mex " + c.command + " takes " + std::to_string(n) +
                                     " arguments, not " + std::to_string(c.size()));
+        }
+    }
+
+    /// From `least` to `most` arguments.
+    void need(Call& c, std::size_t least, std::size_t most) {
+        if (c.size() < least || c.size() > most) {
+            fail("flukt:usage", "flukt_mex " + c.command + " takes " + std::to_string(least) +
+                                    " to " + std::to_string(most) + " arguments, not " +
+                                    std::to_string(c.size()));
         }
     }
 
@@ -855,6 +868,32 @@ private:
             json_text(flukt::check_vehicle(text(c[0], "the path"), logical(c[1], "run")));
     }
 
+    /// The data files that Flukt does not ship (flukt.download): name, file, url, description
+    /// and kind of each.
+    void data_files(Call& c) {
+        need(c, 0);
+        flukt::json list = flukt::json::array();
+        for (const flukt::DataFile& f : flukt::data_files()) {
+            list.push_back({{"name", f.name},
+                            {"file", f.file},
+                            {"url", f.url},
+                            {"description", f.description},
+                            {"kind", f.kind}});
+        }
+        c.outputs[0] = json_text(list);
+    }
+
+    /// Checks a file fetched for a data file (its name, and the path of what was fetched).
+    void check_data_file(Call& c) {
+        need(c, 2);
+        const std::string name = text(c[0], "the name");
+        const flukt::DataFile* file = flukt::find_data_file(name);
+        if (file == nullptr) {
+            fail("flukt:usage", "Flukt knows no data file '" + name + "'");
+        }
+        flukt::check_data_file(*file, flukt::DiskFileProvider().read(text(c[1], "the path"), ""));
+    }
+
     void export_fmu(Call& c) {
         need(c, 10);
         flukt::FmuOptions o;
@@ -1326,11 +1365,15 @@ private:
         c.outputs[0] = json_text(simulation(c[0])->resolved_config(text(c[1], "the phase")));
     }
 
+    /// The folder, all, the format, and optionally the name of the resolved configuration's
+    /// file (flukt.run gives flukt run's, <name>.resolved.json).
     void sim_write_outputs(Call& c) {
-        need(c, 4);
+        need(c, 4, 5);
+        const std::string resolved =
+            c.size() > 4 ? text(c[4], "the name") : std::string("resolved_configuration.json");
         c.outputs[0] = strings(flukt::write_outputs(
-            *simulation(c[0]), text(c[1], "the folder"), "resolved_configuration.json",
-            logical(c[2], "all"), flukt::format_named(text(c[3], "the format"))));
+            *simulation(c[0]), text(c[1], "the folder"), resolved, logical(c[2], "all"),
+            flukt::format_named(text(c[3], "the format"))));
     }
 
     void sim_statistics(Call& c) {
@@ -1345,6 +1388,14 @@ private:
     void sim_summary(Call& c) {
         need(c, 1);
         c.outputs[0] = json_text(flukt::run_summary(*simulation(c[0])));
+    }
+
+    /// What flukt run prints after the run, with the files written (flukt.run).
+    void sim_report(Call& c) {
+        need(c, 2);
+        auto s = simulation(c[0]);
+        c.outputs[0] =
+            char_array(flukt::run_report(flukt::run_summary(*s), texts(c[1], "the files")));
     }
 
     void sim_warnings(Call& c) {
@@ -1468,9 +1519,11 @@ private:
     }
 
     void group_write_outputs(Call& c) {
-        need(c, 4);
+        need(c, 4, 5);
+        const std::string resolved =
+            c.size() > 4 ? text(c[4], "the name") : std::string("resolved_group.json");
         c.outputs[0] = strings(flukt::write_group_outputs(
-            *group(c[0]), text(c[1], "the folder"), "resolved_group.json", logical(c[2], "all"),
+            *group(c[0]), text(c[1], "the folder"), resolved, logical(c[2], "all"),
             flukt::format_named(text(c[3], "the format"))));
     }
 
@@ -1487,6 +1540,13 @@ private:
     void group_summary(Call& c) {
         need(c, 1);
         c.outputs[0] = json_text(flukt::group_summary(*group(c[0])));
+    }
+
+    void group_report(Call& c) {
+        need(c, 2);
+        auto g = group(c[0]);
+        c.outputs[0] = char_array(
+            flukt::group_report(*g, flukt::group_summary(*g), texts(c[1], "the files")));
     }
 
     void group_provenance(Call& c) {

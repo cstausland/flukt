@@ -30,7 +30,7 @@ arguments
 end
 binary = string(options.Binary);
 if binary == ""
-    binary = binaryFile("fmu");
+    binary = fmuLibrary();
 end
 report = jsondecode(flukt_mex("export_fmu", char(configuration), char(output), ...
                               options.FmiVersion, options.Inputs, options.Parameters, ...

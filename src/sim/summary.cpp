@@ -341,4 +341,152 @@ json table_summary(const ResultTable& table) {
     return out;
 }
 
+namespace {
+
+/// A number as people read it ("%.6g", without "-0"); "NaN" for null.
+std::string short_number(const json& v) {
+    if (!v.is_number()) {
+        return "NaN";
+    }
+    const double x = v.get<double>();
+    char text[64];
+    std::snprintf(text, sizeof text, "%.6g", x == 0.0 ? 0.0 : x);
+    return text;
+}
+
+/// Text padded with spaces to a width, as printf's "%-16s" does.
+std::string padded(std::string text, std::size_t width) {
+    if (text.size() < width) {
+        text.append(width - text.size(), ' ');
+    }
+    return text;
+}
+
+double time_of(const json& v) {
+    return v.is_number() ? v.get<double>() : std::nan("");
+}
+
+std::string events_report(const json& events) {
+    std::string out;
+    for (const json& e : events) {
+        char time[64];
+        std::snprintf(time, sizeof time, "%14.6f", time_of(e.at("time")));
+        out += std::string(time) + " s  " + padded(e.at("phase").get<std::string>(), 16) + " " +
+               e.at("text").get<std::string>() + "\n";
+    }
+    return out;
+}
+
+std::string statistics_text(const json& s) {
+    return std::to_string(s.at("steps").get<long long>()) + " steps (" +
+           std::to_string(s.at("rejected_steps").get<long long>()) + " rejected), " +
+           std::to_string(s.at("evaluations").get<long long>()) + " evaluations";
+}
+
+/// The summary of one recording (recording_summary), column by column.
+std::string recording_report(const std::string& title, const json& r) {
+    const json& columns = r.at("columns");
+    const bool timed = columns.contains("time");
+    const std::size_t rows = r.at("rows").get<std::size_t>();
+    std::string out = title + ": " + std::to_string(rows) + " rows";
+    if (timed && rows > 0) {
+        out += ", from " + short_number(columns.at("time").at("first")) + " to " +
+               short_number(columns.at("time").at("last")) + " s";
+    }
+    out += "\n";
+    if (rows == 0) {
+        return out;
+    }
+    for (const json& n : r.at("names")) {
+        const std::string name = n.get<std::string>();
+        const json& c = columns.at(name);
+        if (name == "time") {
+            continue;
+        }
+        const std::string unit = c.at("unit").get<std::string>();
+        out += "  " + name + (unit.empty() ? "" : " [" + unit + "]") + ": " +
+               short_number(c.at("first")) + " to " + short_number(c.at("last")) + "; min " +
+               short_number(c.at("min"));
+        if (timed && c.at("min").is_number()) {
+            out += " at " + short_number(c.at("min_time")) + " s";
+        }
+        out += ", max " + short_number(c.at("max"));
+        if (timed && c.at("max").is_number()) {
+            out += " at " + short_number(c.at("max_time")) + " s";
+        }
+        if (c.at("nan_count").get<std::size_t>() > 0) {
+            out += "; " + std::to_string(c.at("nan_count").get<std::size_t>()) + " not numbers";
+        }
+        out += "\n";
+    }
+    return out;
+}
+
+/// The end of a run and its recordings (run_summary), after the events.
+std::string end_report(const json& s) {
+    std::string out = "At the end, " + short_number(s.at("time")) + " s in phase '" +
+                      s.at("phase").get<std::string>() + "'";
+    std::string values;
+    for (const auto& [name, v] : s.at("end_values").items()) {
+        const std::string unit = v.at("unit").get<std::string>();
+        values += (values.empty() ? ": " : ", ") + name + " " + short_number(v.at("value")) +
+                  (unit.empty() ? "" : " " + unit);
+    }
+    out += values + "\n";
+    for (const auto& [name, r] : s.at("recorders").items()) {
+        out += recording_report("Recorder '" + name + "'", r);
+    }
+    return out;
+}
+
+std::string files_report(const std::vector<std::string>& files) {
+    std::string out;
+    for (const std::string& f : files) {
+        out += "wrote " + f + "\n";
+    }
+    return out;
+}
+
+} // namespace
+
+std::string warnings_report(const json& warnings) {
+    std::string out;
+    for (const json& w : warnings) {
+        const std::string where = w.at("where").get<std::string>();
+        out += "Warning (" + w.at("code").get<std::string>() + "): " +
+               (where.empty() ? std::string() : where + ": ") +
+               w.at("message").get<std::string>() + "\n";
+    }
+    return out;
+}
+
+std::string run_report(const json& summary, const std::vector<std::string>& files) {
+    std::string out = events_report(summary.at("events"));
+    out += "\n" + statistics_text(summary.at("statistics")) + "\n\n";
+    out += end_report(summary);
+    out += "\n" + files_report(files);
+    out += warnings_report(summary.at("warnings"));
+    return out;
+}
+
+std::string group_report(const Group& group, const json& summary,
+                         const std::vector<std::string>& files) {
+    std::string out = events_report(summary.at("events"));
+    out += "\n";
+    const json& members = summary.at("members");
+    for (const std::string& name : group.member_names()) {
+        out += "member " + padded(name, 16) + " " +
+               statistics_text(members.at(name).at("statistics")) + "\n";
+    }
+    for (const auto& [name, r] : summary.at("recorders").items()) {
+        out += "\n" + recording_report("Group recorder '" + name + "'", r);
+    }
+    for (const auto& [name, s] : members.items()) {
+        out += "\nMember " + name + ". " + end_report(s);
+    }
+    out += "\n" + files_report(files);
+    out += warnings_report(summary.at("warnings"));
+    return out;
+}
+
 } // namespace flukt

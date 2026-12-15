@@ -23,9 +23,8 @@
 %   parseJsonc     - Parses JSON text with comments
 %   exportFmu      - Packs a configuration into an FMU, for Simulink's FMU block
 %
-% The program
+% As the flukt program does
 %   run            - Runs a configuration or group file, writing its files (flukt run)
-%   program        - Runs the flukt program with any command: guide, docs, check, ...
 %   download       - Fetches data files that Flukt does not ship, such as JPL's ephemerides
 %
 % More
@@ -36,8 +35,9 @@
 %   loadPlugin     - Loads a plugin with more model and controller types
 %   plugins        - The plugins loaded
 %   version        - Flukt's version
-%   info           - What this toolbox is: version, Lua, ERFA, its folder and program
+%   info           - What this toolbox is: version, Lua, ERFA, its folder and FMU library
 %
 % Errors have identifiers: flukt:config (a configuration or file is wrong), flukt:simulation
 % (a run failed), flukt:error (anything else from Flukt), flukt:usage (a call is wrong).
-% The guide is flukt.program("guide"); the documentation, flukt.program("docs").
+% The guide to writing configurations and the documentation are at
+% https://github.com/cstausland/flukt (docs/user_guide.md, docs/matlab.md).
