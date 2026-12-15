@@ -61,8 +61,9 @@ opts.AuthorName = "cstausland";
 opts.ToolboxMatlabPath = toolboxFolder;
 opts.MinimumMatlabRelease = "R2022b";
 opts.OutputFile = outputFile;
-image = fullfile(fileparts(mfilename("fullpath")), "..", "..", "brand", "logo", "png", ...
-                 "flukt-logo-stacked-color-400w.png");
+% The toolbox's image, which File Exchange and the Add-On Explorer show in a square: the mark.
+image = fullfile(fileparts(mfilename("fullpath")), "..", "..", "brand", "mark", "png", ...
+                 "flukt-mark-color-1024.png");
 if isfile(image)
     opts.ToolboxImageFile = image;
 end

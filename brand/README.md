@@ -59,6 +59,7 @@ The name is set in Manrope ExtraBold (free, from Google Fonts), with the letters
 
 - `README.md`: `logo/flukt-logo-horizontal-color.svg`, and `flukt-logo-horizontal-color-on-dark.svg` in a dark theme.
 - The browser demonstration (`cmake/MakeDemo.cmake`) and [WebFlukt](https://github.com/cstausland/webflukt): `app-icon/dark/flukt-icon-dark-small.svg` as the page's icon.
+- The MATLAB toolbox (`bindings/matlab/package_toolbox.m`): `mark/png/flukt-mark-color-1024.png` as its image, which MATLAB File Exchange and the Add-On Explorer show in a square.
 
 ## License
 

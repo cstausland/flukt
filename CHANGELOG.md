@@ -2,6 +2,10 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, MATLAB, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
+## 0.6.1 (2026-12-15)
+
+- The MATLAB toolbox's image is the square mark (`brand/mark`), which MATLAB File Exchange and the Add-On Explorer show in a square; it was the stacked logo, which is taller than wide. Nothing else changed.
+
 ## 0.6.0 (2026-12-15)
 
 The MATLAB toolbox runs no program any more, so all of it works in MATLAB Online. Nothing changed for Python, C++, the format or the results.
