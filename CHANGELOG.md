@@ -2,7 +2,9 @@
 
 Every change that a user of Flukt may notice: in the configuration format, the command-line program, the Python, MATLAB, C, C++ and JavaScript interfaces, and the results. Versions before 1.0 may change the format and the interfaces; each such change is listed here, with what to do about it.
 
-## Unreleased
+## 0.6.2 (2026-12-19)
+
+For C++ programs only: nothing changed for the command-line program, Python, MATLAB, C, JavaScript, the format or the results.
 
 - **C++: Flukt's units are a library of their own, `flukt::units`,** which needs only the standard library, so that other programs can use Flukt's units without the rest of Flukt (`docs/cpp.md`). `flukt::flukt` links it, so nothing changes for a program that uses `flukt::flukt`. `flukt::Error` is now declared in `flukt/core/error_base.hpp`, which `flukt/core/error.hpp` includes.
 - C++: `has_unit`, `without_unit` and `number_in`, which read values with units from configurations, moved from `flukt/core/units.hpp` to `flukt/core/units_json.hpp`, and `units.hpp` no longer includes the JSON header. A program that includes `<flukt/flukt.hpp>` notices nothing; one that includes `units.hpp` for these functions includes `units_json.hpp` instead.
