@@ -82,11 +82,28 @@ add_custom_target(flukt_revision
     COMMENT "Reading the Git revision"
     VERBATIM)
 
+# The units, a library of their own that needs only the standard library (units.hpp), so that
+# other programs can use Flukt's units without the rest of Flukt: flukt::units.
+set(FLUKT_UNITS_FILES
+    "${PROJECT_SOURCE_DIR}/src/core/units.cpp"
+    "${PROJECT_SOURCE_DIR}/include/flukt/core/units.hpp"
+    "${PROJECT_SOURCE_DIR}/include/flukt/core/error_base.hpp")
+add_library(flukt_units STATIC ${FLUKT_UNITS_FILES})
+add_library(flukt::units ALIAS flukt_units)
+set_target_properties(flukt_units PROPERTIES EXPORT_NAME units POSITION_INDEPENDENT_CODE ON)
+target_compile_features(flukt_units PUBLIC cxx_std_20)
+target_include_directories(flukt_units
+    PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>"
+           "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+flukt_target_options(flukt_units)
+
 # The library.
 file(GLOB_RECURSE FLUKT_SOURCES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/*.cpp")
 file(GLOB_RECURSE FLUKT_HEADERS CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/include/flukt/*.hpp"
     "${PROJECT_SOURCE_DIR}/src/*.hpp")
+list(REMOVE_ITEM FLUKT_SOURCES ${FLUKT_UNITS_FILES})
+list(REMOVE_ITEM FLUKT_HEADERS ${FLUKT_UNITS_FILES})
 add_library(flukt STATIC ${FLUKT_SOURCES} ${FLUKT_HEADERS})
 add_library(flukt::flukt ALIAS flukt)
 # Programs that use Flukt's C++ headers need C++20 too.
@@ -96,7 +113,7 @@ target_include_directories(flukt
     PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>"
            "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
     PRIVATE "${PROJECT_SOURCE_DIR}/src" "${FLUKT_GENERATED_DIR}")
-target_link_libraries(flukt PUBLIC flukt_json)
+target_link_libraries(flukt PUBLIC flukt_units flukt_json)
 # Plugins are loaded with dlopen, which older C libraries keep in libdl.
 if(CMAKE_DL_LIBS)
     target_link_libraries(flukt PRIVATE ${CMAKE_DL_LIBS})
@@ -156,7 +173,7 @@ endif()
 # projects can use find_package(flukt) (cpp.md). Wheels install the Python package instead.
 if(FLUKT_INSTALL AND NOT SKBUILD AND NOT EMSCRIPTEN)
     include(CMakePackageConfigHelpers)
-    set(FLUKT_INSTALL_TARGETS flukt flukt_json flukt_plugin flukt_geodesic)
+    set(FLUKT_INSTALL_TARGETS flukt flukt_units flukt_json flukt_plugin flukt_geodesic)
     if(FLUKT_WITH_LUA)
         list(APPEND FLUKT_INSTALL_TARGETS flukt_lua)
     endif()

@@ -2,8 +2,14 @@
 
 // Units of measurement: the units Flukt reads in configurations ({"value": 35000, "unit": "ft"})
 // and writes results in. Inside, every value is in the unit of its variable, which is SI.
+//
+// This header and src/core/units.cpp are a library of their own (flukt::units) that needs only
+// the standard library and error_base.hpp, so that other programs can use Flukt's units without
+// the rest of Flukt, or copy the three files unchanged. units_json.hpp reads values with
+// units from configurations. Every function here may be called from several threads at once:
+// the only state is constant tables made on first use, which nothing changes after.
 
-#include <flukt/io/json.hpp>
+#include <flukt/core/error_base.hpp> // flukt::Error, which unit_of and conversion throw
 
 #include <array>
 #include <optional>
@@ -68,20 +74,5 @@ struct UnitSymbol {
 };
 /// Every symbol Flukt knows, in the order of the reference.
 [[nodiscard]] const std::vector<UnitSymbol>& unit_symbols();
-
-/// True for a value with a unit: an object {"value": ..., "unit": "..."}.
-[[nodiscard]] bool has_unit(const json& value);
-
-/// A value with a unit ({"value": number or list of numbers, "unit": "ft"}) in `target`, the
-/// unit the value is wanted in: a number, or a list of numbers. Any other value is returned as
-/// it is. Throws ConfigError, located at `where`, if the value is malformed, a unit is unknown,
-/// or the dimensions differ. `what` names what wants the value, for messages ("'vehicle.mass'").
-[[nodiscard]] json without_unit(const json& value, std::string_view target,
-                                const std::string& where, const std::string& what = "");
-
-/// A number from the configuration in `target` units: a plain number, or a value with a unit.
-/// Throws ConfigError as without_unit does, or if the value is not a number.
-[[nodiscard]] double number_in(const json& value, std::string_view target,
-                               const std::string& where);
 
 } // namespace flukt

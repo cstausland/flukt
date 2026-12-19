@@ -1,6 +1,6 @@
 #include "initial_state.hpp"
 
-#include <flukt/core/units.hpp>
+#include <flukt/core/units_json.hpp>
 #include <flukt/core/error.hpp>
 #include <flukt/frames/earth.hpp>
 #include <flukt/frames/ephemeris.hpp>

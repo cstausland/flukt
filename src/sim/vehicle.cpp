@@ -2,7 +2,7 @@
 // flies it (docs/vehicles.md, docs/design/vehicle_files.md).
 
 #include <flukt/core/error.hpp>
-#include <flukt/core/units.hpp>
+#include <flukt/core/units_json.hpp>
 #include <flukt/io/files.hpp>
 #include <flukt/io/sha256.hpp>
 #include <flukt/io/tables.hpp>

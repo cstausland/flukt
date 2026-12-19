@@ -1,18 +1,13 @@
 #pragma once
 
-#include <stdexcept>
+#include <flukt/core/error_base.hpp> // flukt::Error
+
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 namespace flukt {
-
-/// Base class of all exceptions thrown by Flukt.
-class Error : public std::runtime_error {
-public:
-    using std::runtime_error::runtime_error;
-};
 
 /// A problem in the configuration, found during setup.
 ///

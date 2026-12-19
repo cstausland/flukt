@@ -3,6 +3,8 @@
 // Everything a user of the library normally needs.
 
 #include <flukt/core/error.hpp>
+#include <flukt/core/units.hpp>
+#include <flukt/core/units_json.hpp>
 #include <flukt/frames/ephemeris.hpp>
 #include <flukt/frames/jpl.hpp>
 #include <flukt/frames/orientation.hpp>

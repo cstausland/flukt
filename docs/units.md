@@ -49,7 +49,7 @@ flukt.convert(35000, "ft", "m")                    # 10668.0; NumPy arrays too
 flukt.unit_symbols()                               # the symbols, as in the reference
 ```
 
-In C, `flukt_convert(value, "ft", "m", &result)`; in JavaScript, `flukt.convert(value, "ft", "m")`; in C++, `flukt::convert` and `flukt::conversion` (`include/flukt/core/units.hpp`).
+In C, `flukt_convert(value, "ft", "m", &result)`; in JavaScript, `flukt.convert(value, "ft", "m")`; in C++, `flukt::convert` and `flukt::conversion` (`include/flukt/core/units.hpp`, also a library of its own, `flukt::units`, that needs only the standard library: [cpp.md](cpp.md)).
 
 ## How the units are checked
 

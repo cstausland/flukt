@@ -28,6 +28,8 @@ The installed package has the library, its headers, the `flukt` program, the C i
 
 The target `flukt::flukt` brings its include folder and its need for C++20 with it. One header has everything: `#include <flukt/flukt.hpp>`. Problems in a configuration throw `flukt::ConfigError` (with `where()`, the place in the configuration, and `message()`), other errors `flukt::Error`.
 
+Flukt's units are also a library of their own, `flukt::units`, for a program that wants them without the rest of Flukt (`#include <flukt/core/units.hpp>`: reading units, converting and naming dimensions, as [units.md](units.md) describes). It needs only the standard library: `src/core/units.cpp`, `include/flukt/core/units.hpp` and `include/flukt/core/error_base.hpp` (`flukt::Error`, which it throws) can also be copied into another project unchanged. Flukt's tests build them with nothing else of Flukt, and its functions may be called from several threads at once.
+
 ## A first program
 
 ```cpp

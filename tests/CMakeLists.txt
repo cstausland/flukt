@@ -71,3 +71,18 @@ if(TARGET flukt_c)
     endif()
     add_test(NAME c_api COMMAND flukt_c_test)
 endif()
+
+# Flukt's units on their own (flukt::units), as other programs may copy them: units.cpp and
+# a test built with only units.hpp and error_base.hpp on the include path, so that the build
+# fails if the units come to need more of Flukt.
+set(FLUKT_UNITS_ALONE_INCLUDE "${CMAKE_CURRENT_BINARY_DIR}/units_alone/include")
+foreach(header units.hpp error_base.hpp)
+    configure_file("${PROJECT_SOURCE_DIR}/include/flukt/core/${header}"
+        "${FLUKT_UNITS_ALONE_INCLUDE}/flukt/core/${header}" COPYONLY)
+endforeach()
+add_executable(flukt_units_alone units_alone/units_alone.cpp
+    "${PROJECT_SOURCE_DIR}/src/core/units.cpp")
+target_include_directories(flukt_units_alone PRIVATE "${FLUKT_UNITS_ALONE_INCLUDE}")
+target_compile_features(flukt_units_alone PRIVATE cxx_std_20)
+flukt_program_options(flukt_units_alone)
+add_test(NAME units_alone COMMAND flukt_units_alone)
